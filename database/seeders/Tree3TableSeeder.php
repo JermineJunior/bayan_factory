@@ -100,10 +100,10 @@ class Tree3TableSeeder extends Seeder
         $tree3->save();
 
         $tree3 = new Tree3();
-        $tree3->tree3_code = 2302;
-        $tree3->tree3_name = 'العمال';
-        $tree3->tree2_id = 9;
-        $tree3->tree2_code = 23;
+        $tree3->tree3_code = 1206;
+        $tree3->tree3_name = 'مدينون المناديب ';
+        $tree3->tree2_id = 2;
+        $tree3->tree2_code = 12;
         $tree3->save();
     }
 }

@@ -4,9 +4,88 @@
     <!-- Internal Notify -->
     <link href="{{ URL::asset('assets/plugins/notify/css/notifIt.css') }}" rel="stylesheet" />
     <link rel="stylesheet" href="{{ asset('assets/plugins/select2/css/select2.min.css') }}" rel="stylesheet">
+   
+           <!-- Internal Data table css -->
+    <link href="{{ URL::asset('assets/plugins/datatable/css/dataTables.bootstrap4.min.css') }}" rel="stylesheet" />
+    <link href="{{ URL::asset('assets/plugins/datatable/css/buttons.bootstrap4.min.css') }}" rel="stylesheet">
+    <link href="{{ URL::asset('assets/plugins/datatable/css/responsive.bootstrap4.min.css') }}" rel="stylesheet" />
+    <link href="{{ URL::asset('assets/plugins/datatable/css/jquery.dataTables.min.css') }}" rel="stylesheet">
+    <link href="{{ URL::asset('assets/plugins/datatable/css/responsive.dataTables.min.css') }}" rel="stylesheet">
+
+   
+   <style>
+        .scrollable-card {
+            max-height: 400px;
+            /* أو أي ارتفاع يناسبك */
+            overflow-y: hidden;
+            /* نخفي الاسكرول افتراضيًا */
+            scrollbar-width: none;
+            /* لإخفاء الأسهم في فايرفوكس */
+        }
+
+        /* إظهار الاسكرول عند الـ hover */
+        .scrollable-card:hover {
+            overflow-y: auto;
+            /* نعيده عند تمرير الماوس */
+            scrollbar-width: thin;
+            /* فايرفوكس */
+            scrollbar-color: #888 #f1f1f1;
+            /* ألوان الاسكرول */
+        }
+
+        /* تنسيق الاسكرول في كروم وباقي المتصفحات */
+        .scrollable-card::-webkit-scrollbar {
+            width: 8px;
+            display: none;
+            /* نخفيه افتراضيًا */
+        }
+
+        .scrollable-card:hover::-webkit-scrollbar {
+            display: block;
+            /* نظهره عند hover */
+        }
+
+        .scrollable-card::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        .scrollable-card::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+
+        .scrollable-card::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        .content-info{
+        height: 30vh;
+        background: #ECF0FA63;
+        overflow: scroll;
+        }
+
+        .content-total{
+        font-size: 16px;
+        padding: 6px 0;
+        display: grid;
+        }
+
+        .content-total input ,.content-info input{
+        /* height: 35px; */
+        }
+
+        .display-table{
+        display: inline-table;
+        }
+
+    .dataTables_filter label{
+        margin: 0 !important;
+        padding: 0 !important;
+    }    
+    </style>
 @endsection
 
-@section('page-header')
+{{-- @section('page-header')
     <!-- breadcrumb -->
     <div class="breadcrumb-header justify-content-between">
         <div class="my-auto">
@@ -17,96 +96,91 @@
         </div>
     </div>
     <!-- breadcrumb -->
-@endsection
+@endsection --}}
 
 @section('content')
 
     <!-- row opened -->
-    <div class="row row-sm">
-        <div class="col-xl-12">
-            <div class="card">
-                <div class="card-header pb-0">
-                    @if ($errors->any())
-                        <div class="alert alert-outline-warning" role="alert">
-                            <button aria-label="Close" class="close" data-dismiss="alert" type="button">
-                                <span aria-hidden="true">&times;</span></button>
-                            @foreach ($errors->all() as $error)
-                                <strong>خطأ!</strong> {{ $error }} <br />
-                            @endforeach
-                        </div>
-                    @endif
-                    @if (session()->has('success_created'))
-                        <script>
-                            window.onload = function() {
-                                notif({
-                                    msg: " تم حفط البيانات بنجاح",
-                                    type: "success"
-                                })
-                            }
-                        </script>
-                    @endif
 
-                    @if (session()->has('success_updated'))
-                        <script>
-                            window.onload = function() {
-                                notif({
-                                    msg: " تم تحديث البيانات بنجاح",
-                                    type: "success"
-                                })
-                            }
-                        </script>
-                    @endif
-                    @if (session()->has('success_deleted'))
-                        <script>
-                            window.onload = function() {
-                                notif({
-                                    msg: " تم حذف البيانات بنجاح",
-                                    type: "success"
-                                })
-                            }
-                        </script>
-                    @endif
-                    {{-- <p class="tx-12 tx-gray-500 mb-2">Example of Valex Simple Table. <a href="">Learn more</a></p>  --}}
-                </div>
-                <div class="card-body">
-                    <form id="invoiceForm" action="{{ route('sale_invoice.store') }}" method="POST">
-                        @csrf
+    <form id="invoiceForm" action="{{ route('sale_invoice.store') }}" method="POST">
+        @csrf
+        <div class="row">
+            <div class="col-12 col-xl-12">
+                <div class="card" style="margin-bottom: 0">
+                    <div class="card-header">
+                        @if ($errors->any())
+                            <div class="alert alert-outline-danger" role="alert">
+                                <button aria-label="Close" class="close" data-dismiss="alert" type="button">
+                                    <span aria-hidden="true">&times;</span></button>
+                                @foreach ($errors->all() as $error)
+                                    <strong>خطأ!</strong> {{ $error }} <br />
+                                @endforeach
+                            </div>
+                        @endif
+                        @if (session('error'))
+                            <div class="alert alert-danger">
+                                {{ session('error') }}
+                            </div>
+                        @endif
+
+                        @if (session()->has('error'))
+                            <script>
+                            <div class="alert alert-danger">
+                                {{ session('error') }}
+                            </div>
+                            </script>
+                        @endif
+
+                        @if (session()->has('success_created'))
+                            <script>
+                                window.onload = function() {
+                                    notif({
+                                        msg: " تم حفط البيانات بنجاح",
+                                        type: "success"
+                                    })
+                                }
+                            </script>
+                        @endif
+
+                        @if (session()->has('success_updated'))
+                            <script>
+                                window.onload = function() {
+                                    notif({
+                                        msg: " تم تحديث البيانات بنجاح",
+                                        type: "success"
+                                    })
+                                }
+                            </script>
+                        @endif
+                        @if (session()->has('success_deleted'))
+                            <script>
+                                window.onload = function() {
+                                    notif({
+                                        msg: " تم حذف البيانات بنجاح",
+                                        type: "success"
+                                    })
+                                }
+                            </script>
+                        @endif
+                        {{-- <p class="tx-12 tx-gray-500 mb-2">Example of Valex Simple Table. <a href="">Learn more</a></p>  --}}
+                    </div>
+                    <div class="card-body">
                         <div class="row">
-                            <div class="col-md-4">
+                            <div class="col-md-2">
                                 <div class="form-group">
                                     <label for="invoice_date">تاريخ الفاتورة</label>
                                     <input type="date" name="invoice_date" id="invoice_date" class="form-control"
                                         value="{{ \Carbon\Carbon::now()->toDateString() }}" readonly>
                                 </div>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-2">
                                 <div class="form-group">
                                     <label for="invoice_number">رقم الفاتورة</label>
                                     <input type="text" name="invoice_number" id="invoice_number" class="form-control"
                                         value="{{ $invoice_number }}" readonly>
                                 </div>
                             </div>
-                            <div class="col-md-4">
-                                <div class="form-group">
-                                    <label for="customer_id">العميل</label>
-                                    <select name="customer_id" id="customer_id" class="form-control">
-                                        <option value="">عميل كاش</option>
-                                        @foreach ($customers as $customer)
-                                            <option value="{{ $customer->id }}">{{ $customer->tree4_name }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label for="payment_status">الحالة</label>
-                                    <select name="payment_status" id="payment_status" class="form-control">
-                                        <option value="0">مدفوع</option>
-                                        <option value="1">آجل</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
+                            <div class="col-md-3">
                                 <div class="form-group">
                                     <label for="stock_id">المخزن</label>
                                     <select name="stock_id" id="stock_id" class="form-control">
@@ -116,138 +190,335 @@
                                     </select>
                                 </div>
                             </div>
-                        </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label for="customer_id">العميل</label>
+                                    <div class="d-flex align-items-start gap-1">
+                                        {{-- زر الإضافة --}}
+                                        <a class="modal-effect btn btn-outline-info" data-target="#customerModal"
+                                            data-toggle="modal" href="#customerModal" data-id=""
+                                            title="اضافة عميل جديد">
+                                            <i class="fa fa-plus"></i>
+                                        </a>
 
-                        <div class="row my-4">
-                            <div class="col-md-12">
-                                <input type="text" id="add-product" class="form-control"
-                                    placeholder="قم بالبحث عن طريق الباركود أو الاسم">
-                                <div id="error-message" class="error-message"></div>
-
-                            </div>
-                        </div>
-
-                        <div class="table-responsive">
-                            <table class="table">
-                                <thead>
-                                    <tr>
-                                        <th>#</th>
-                                        <th>الاسم</th>
-                                        <th>الوحدة</th>
-                                        <th>الكمية</th>
-                                        <th>السعر</th>
-                                        <th>الإجمالي</th>
-                                        <th>الإجراءات</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="product-rows"></tbody>
-                                <tfoot>
-                                    <tr>
-                                        <td colspan="4"></td>
-                                        <th>الاجمالي قبل الضريبة</th>
-                                        <td colspan="2"><input type="number" class="form-control sub_total"
-                                                id="sub_total" name="sub_total" min="0" readonly></td>
-                                    </tr>
-                                    <tr>
-                                        <td colspan="4"></td>
-                                        <th>قيمة الضريبة(17%)</th>
-                                        <td colspan="2"><input type="number" class="form-control tax" id="tax"
-                                                name="tax" min="0" readonly></td>
-                                    </tr>
-                                    <tr>
-                                        <td colspan="4"></td>
-                                        <th>الخصم</th>
-                                        <td colspan="2"><input type="number" class="form-control discount"
-                                                id="discount" name="discount" step="0.01" value="0.00" min="0">
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td colspan="4"></td>
-                                        <th> الاجمالي النهائي</th>
-                                        <td colspan="2"><input type="number" class="form-control total"
-                                                id="total" name="total" min="0" readonly></td>
-                                    </tr>
-                            </table>
-                        </div>
-
-                        <div class="row mt-4">
-                            <div class="col-md-12 text-right">
-                                <button type="button" class="btn btn-primary" id="save-invoice">حفظ الفاتورة</button>
-                            </div>
-                        </div>
-                        <!-- زر الحفظ -->
-
-                        <!-- Modal -->
-                        <div class="modal fade" id="paymentModal" tabindex="-1" role="dialog"
-                            aria-labelledby="paymentModalLabel" aria-hidden="true">
-                            <div class="modal-dialog" role="document">
-                                <div class="modal-content">
-                                    <div class="modal-header">
-                                        <h5 class="modal-title" id="paymentModalLabel">وسيلة الدفع</h5>
-                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                            <span aria-hidden="true">&times;</span>
-                                        </button>
-                                    </div>
-                                    <div class="modal-body">
-                                        {{-- <form id="payment-form"> --}}
-                                        <div class="form-group">
-                                            <label for="payment_method">اختر وسيلة الدفع</label>
-                                            <select name="payment_method" id="payment_method" class="form-control"
-                                                style="width: 100%" required>
-                                                <option value="">-- اختر وسيلة الدفع --</option>
-                                                <option value="1">نقداً</option>
-                                                <option value="2">بنكي</option>
-                                                <option value="3">كاش وبنكك</option>
+                                        {{-- الحقل داخل div عشان يتحكم فيه بالعرض الكامل --}}
+                                        <div class="flex-grow-1">
+                                            <select name="customer_id" id="customer_id" class="form-control select2">
+                                                <option value="">-- اختر اسم العميل --</option>
+                                                @foreach ($customers as $customer)
+                                                    <option value="{{ $customer->id }}">{{ $customer->tree4_name }}
+                                                    </option>
+                                                @endforeach
                                             </select>
-                                        </div>
 
-                                        <div class="form-group d-none" id="cash-list">
-                                            <label for="cash_name">اختر الخزينة</label>
-                                            <select name="cash_id" id="cash_name" class="form-control"
-                                                style="width: 100%"></select>
-                                        </div>
-
-                                        <div class="form-group d-none" id="bank-list">
-                                            <label for="bank_name">اختر البنك</label>
-                                            <select name="bank_id" id="bank_name" class="form-control"
-                                                style="width: 100%"></select>
-                                        </div>
-
-                                        <div class="form-group d-none" id="cash-input">
-                                            <label for="cash_amount">المبلغ نقداً</label>
-                                            <input type="number" name="cash_amount" id="cash_amount"
-                                                class="form-control" min="0" placeholder="المبلغ نقداً">
-                                        </div>
-
-                                        <div class="form-group d-none" id="cash-id">
-                                            <label for="cash_amount">اختر الخزينة</label>
-                                            <div class="input-group">
-                                                <select name="cash_id" id="cash_id" class="form-control"
-                                                    style="width: 100%"></select>
-                                            </div>
-                                        </div>
-                                        <div class="form-group d-none" id="bank-input">
-                                            <label for="bank_amount">المبلغ عبر البنك</label>
-                                            <input type="number" name="bank_amount" id="bank_amount"
-                                                class="form-control" min="0" placeholder="المبلغ بالبنك">
-                                        </div>
-                                        <div class="form-group d-none" id="bank-id">
-                                            <label for="bank_amount"> اختر البنك</label>
-                                            <select name="bank_id" id="bank_id" class="form-control"
-                                                style="width: 100%"></select>
-                                        </div>
-                                        <div class="modal-footer d-flex justify-content-start">
-                                            <button type="button" class="btn btn-primary" id="confirm-payment">تأكيد
-                                                وحفظ</button>
-                                            <button type="button" class="btn btn-secondary"
-                                                data-dismiss="modal">إغلاق</button>
+                                            {{-- خطأ التحقق تحت السلكت فقط --}}
+                                            @error('customer_id')
+                                                <span class="text-danger small">{{ $message }}</span>
+                                            @enderror
                                         </div>
                                     </div>
                                 </div>
                             </div>
+                            <div class="col-md-2">
+                                <div class="form-group">
+                                    <label for="representative_id">المندوب</label>
+                                    <div class="d-flex">
+                                        <a class="modal-effect btn btn-outline-info" data-target="#representativeModal"
+                                            data-toggle="modal" href="#representativeModal" data-id=""
+                                            title="اضافة مندوب جديد">
+                                            <i class="fa fa-plus">
+                                            </i></a>
+                                        <select name="representative_id" id="representative_id" class="form-control">
+                                            <option value="">-- اختر اسم المندوب -- </option>
+                                            @foreach ($representatives as $representative)
+                                                <option value="{{ $representative->id }}">
+                                                    {{ $representative->tree4_name }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                             <div class="col-md-2">
+                                <div class="form-group">
+                                    <label for="invoice_number">المستلم</label>
+                                    <input type="text" name="recipient_name" id="recipient_name" class="form-control"
+                                    >
+                                </div>                                
+                             </div>
+
                         </div>
-                    </form>
+                    </div>
                 </div>
+            </div>
+
+            <div class="col-12 col-xl-4">
+                <div class="card">
+                    <div class="card-body scrollable-card">
+                        <input type="text" name="search" id="search" class="form-control search"
+                                placeholder="قم بالبحث هنا " style="display: none">
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-hover" id="example1">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>المنتج</th>
+                                        {{-- <th>المتوفر</th> --}}
+                                        <th>المتوفر</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="body_search">
+                                    @foreach ($products as $product)
+                                        <tr>
+                                            <th style="width: 7%;">{{ $loop->iteration }}</th>
+                                            <th>{{ $product->name }}</th>
+                                            {{-- <th>{{ $product->convertQuantity($product->stocks()->first()->pivot->quantity) }}
+                                            </th> --}}
+                                            <th>{{$product->available}}</th>
+                                            {{-- <th>{{ $product->convertQuantity($product->stocks->sum('pivot.quantity')) }} --}}
+                                            </th>
+                                            <th style="width: 10%; padding:4px"><a href="#" class="btn btn-primary btn-add-invoice "
+                                                    data-id="{{ $product->id }}"><i class="fa fa-plus"></i></a>
+                                            </th>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-xl-8">
+                <div class="card">
+                    <div class="card-body">
+                        <input type="text" id="add-product" class="form-control"
+                        style="display: none"
+                            placeholder="قم بالبحث عن طريق الباركود أو اسم المنتج">
+                        <div id="error-message" class="error-message"></div>
+                         <div class="col-md-12 content-info">
+                            <div class="table-responsive" style="padding-top: 5px;">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th>الاسم</th>
+                                            <th>الوحدة</th>
+                                            <th>الكمية</th> <!-- صغير -->
+                                            <th>البونص</th>
+                                            <th>تاريخ الصلاحية</th>
+                                            <th>السعر</th> <!-- أكبر -->
+                                            <th>الإجمالي</th> <!-- أكبر -->
+                                            <th>حذف</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="product-rows"></tbody>
+                           
+                                </table>
+
+                            </div>
+                        </div>
+                        <div class="col-md-12" style="padding: 10px;">
+                            <table class="content-total" >
+                                <tbody class="display-table">
+                                   
+                                    <tr>
+                                        <td></td>
+                                        <th colspan="4">الاجمالي قبل الضريبة</th>
+                                        <td colspan="5"><input type="text" class="form-control sub_total text-left"
+                                                id="sub_total" name="sub_total"readonly>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                         <td></td>
+                                        <th colspan="5">
+                                            قيمة الضريبة (17%)
+                                            <label style="margin-right: 10px;">
+                                                <input type="checkbox" name="tax_status" 
+                                                id="apply_tax">
+                                                تطبيق الضريبة
+                                            </label>
+                                        </th>
+                                        <td colspan="4">
+                                            <input type="text" class="form-control tax input-sm text-left" id="tax" name="tax"
+                                                value="0.00" readonly>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td></td>
+                                        <th colspan="5">الخصم</th>
+                                        <td colspan="4"><input type="text" class="form-control discount text-left" 
+                                                id="discount" name="discount" value="0.00">
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td></td>
+                                        <th colspan="5"> الاجمالي النهائي</th>
+                                        <td colspan="4"><input type="text" class="form-control total input-sm text-left"
+                                                id="total" name="total" readonly></td>
+                                    </tr>
+                                    <tr>
+                                        <td></td>
+                                        <th colspan="5">المدفوع كاش</th>
+                                        <td><select name="cash_name" id="cash_name" class="form-control input-sm"
+                                                style="width:100%">
+                                                @foreach ($safes as $safe)
+                                                    <option value="{{ $safe->id }}">{{ $safe->tree4_name }}
+                                                    </option>
+                                                @endforeach
+                                            </select></td>
+                                        <td colspan="4">
+                                            <input type="text" name="cash_amount_total" id="cash_amount_total"
+                                                class="form-control" placeholder="المبلغ نقداً">
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td></td>
+                                        <th colspan="5">المدفوع بالبنك</th>
+                                        <td><select name="bank_name" id="bank_name" class="form-control text-left"
+                                                style="width:100%">
+                                                @foreach ($banks as $bank)
+                                                    <option value="{{ $bank->id }}">{{ $bank->tree4_name }} -
+                                                        {{ $bank->no_bank }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </td>
+                                        <td colspan="4">
+                                            <input type="text" name="bank_amount_total" id="bank_amount_total"
+                                                class="form-control" placeholder="المبلغ بالبنك">
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td></td>
+                                        <th colspan="5">رقم العملية للاشعار</th>
+                                        <td colspan="4">
+                                            <input type="number" name="process_no" id="process_no" class="form-control"
+                                                min="0" placeholder="رقم العملية للاشعار">
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td></td>
+                                        <th colspan="5"> الاجل</th>
+                                        <td colspan="4">
+                                            <input type="text" name="deferend_amount" id="deferend_amount"
+                                                class="form-control text-left" value="0.00" placeholder="المبلغ بالاجل" readonly>
+                                        </td>
+                                    </tr>
+
+                                </tbody>
+                            </table>
+
+                            <div class="col-12" style="text-align: end;padding-left:0">
+                                <span class="form-check-inline" 
+                                style="">  معاينه
+
+                                <input type="checkbox" class="form-check-input"
+                                 style="width:20px"
+                                    name="invoice_save_type">
+                                </span>                                
+                                <button type="submit" class="btn btn-primary" id="save-invoice">حفظ
+                                    الفاتورة</button>
+                                <a href="javascript:history.back()" class="btn btn-warning">
+                                    <i class="fa fa-arrow-right"></i>&nbsp;&nbsp;رجوع
+                                </a>
+                            </div>                            
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    </div>
+    </div>
+    </div>
+
+    <div class="modal" id="customerModal">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content modal-content-demo">
+                <div class="modal-header">
+                    <h6 class="modal-title">إضافة عميل جديد </h6><button aria-label="Close" class="close"
+                        data-dismiss="modal" type="button"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <form id="addCustomer" action="#" method="post">
+                    @csrf
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <span class="tx-danger">*</span><label for="exampleInputEmail1">إسم العميل </label>
+                            <input type="text" name="name" id="name" class="form-control"
+                                autocomplete="off">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="exampleInputEmail1">البريد الالكتروني للعميل
+                            </label>
+                            <input type="text" name="email" id="email" class="form-control"
+                                autocomplete="off">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="exampleInputEmail1">رقم هاتف العميل </label>
+                            <input type="number" name="phone" id="phone" class="form-control"
+                                autocomplete="off">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="exampleInputEmail1">عنوان العميل </label>
+                            <input type="text" name="address" id="address" class="form-control"
+                                autocomplete="off">
+                        </div>
+
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-primary" id="btnAddCustomer">إضافة </button>
+                        <button class="btn btn-secondary" data-dismiss="modal" type="button">إغلاق</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="representativeModal">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content modal-content-demo">
+                <div class="modal-header">
+                    <h6 class="modal-title">إضافة مندوب جديد </h6><button aria-label="Close" class="close"
+                        data-dismiss="modal" type="button"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <form id="addRepresentative" action="#" method="post">
+                    @csrf
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <span class="tx-danger">*</span><label for="exampleInputEmail1">إسم المندوب </label>
+                            <input type="text" name="name_representative" id="name_representative"
+                                class="form-control" autocomplete="off">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="exampleInputEmail1">البريد الالكتروني للعميل
+                            </label>
+                            <input type="text" name="email_representative" id="email_representative"
+                                class="form-control" autocomplete="off">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="exampleInputEmail1">رقم هاتف المندوب </label>
+                            <input type="number" name="phone_representative" id="phone_representative"
+                                class="form-control" autocomplete="off">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="exampleInputEmail1">عنوان المندوب </label>
+                            <input type="text" name="address_representative" id="address_representative"
+                                class="form-control" autocomplete="off">
+                        </div>
+
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-primary" id="btnAddRepresentative">إضافة </button>
+                        <button class="btn btn-secondary" data-dismiss="modal" type="button">إغلاق</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
@@ -263,17 +534,24 @@
     <script src="{{ URL::asset('assets/plugins/form_validation/additional-methods.min.js') }}"></script>
     <script src="{{ URL::asset('assets/plugins/form_validation/messages_ar.js') }}"></script>
 
+    <script src="{{ URL::asset('assets/plugins/datatable/js/jquery.dataTables.min.js') }}"></script>
+    <script src="{{ URL::asset('assets/plugins/datatable/js/dataTables.dataTables.min.js') }}"></script>
+    <script src="{{ URL::asset('assets/plugins/datatable/js/dataTables.responsive.min.js') }}"></script>
+    <script src="{{ URL::asset('assets/plugins/datatable/js/responsive.dataTables.min.js') }}"></script>
+    <script src="{{ URL::asset('assets/plugins/datatable/js/jquery.dataTables.js') }}"></script>
+    <script src="{{ URL::asset('assets/plugins/datatable/js/dataTables.bootstrap4.js') }}"></script>
+    <script src="{{ URL::asset('assets/plugins/datatable/js/dataTables.buttons.min.js') }}"></script>
+ <script src="{{ URL::asset('assets/js/table-data.js') }}"></script>
+
+
     <script>
+
+        let newArray=[];
         document.addEventListener('DOMContentLoaded', function() {
 
             document.getElementById('add-product').focus();
             $('select').select2();
-
-            $('#payment_method').select2({
-                dropdownParent: $('#paymentModal'),
-                dir: 'rtl',
-                placeholder: 'قم باختيار وسيلة الدفع'
-            });
+            let addedProducts = [];
 
             let debounceTimer;
             $('#add-product').on('input', function() {
@@ -289,7 +567,7 @@
                                 },
                                 body: JSON.stringify({
                                     name: productName,
-                                    stock_id:$('#stock_id').val()
+                                    stock_id: $('#stock_id').val()
                                 })
                             })
                             .then(response => response.json())
@@ -303,22 +581,28 @@
                                         <tr>
                                             <td>${rowCount}</td>
                                             <td>
-                                                <input type="text" id="product_name_${unitIndex}" name="product_name[${unitIndex}]" class="form-control product_name" value="${data.product.name}" readonly>
+                                                <input type="text" id="product_name_${unitIndex}" style="width:130px" name="product_name[${unitIndex}]" class="form-control product_name" value="${data.product.name}" readonly>
                                                 <input type="hidden" id="product_id_${unitIndex}" name="product_id[${unitIndex}]" class="product_id" value="${data.product.id}">
                                             </td>
                                             <td>
-                                                <select id="unit_id_${unitIndex}" class="form-control unit_id" name="unit_id[${unitIndex}]" data-product-id="${data.product.id}">
+                                                <select id="unit_id_${unitIndex}" class="form-control unit_id" style="width:120px" name="unit_id[${unitIndex}]" data-product-id="${data.product.id}">
                                                     ${data.units.map(unit => `<option value="${unit.id}">${unit.name}</option>`).join('')}
                                                 </select>
                                             </td>
                                             <td>
-                                                <input type="number" id="qty_${unitIndex}" class="form-control qty" name="qty[${unitIndex}]" step="1" min="1" value="1">
+                                                <input type="text" id="qty_${unitIndex}" class="form-control qty" style="width:90px" name="qty[${unitIndex}]" value="1">
                                             </td>
                                             <td>
-                                                <input type="number" id="price_${unitIndex}" class="form-control price" name="price[${unitIndex}]" step="0.01" min="0" value="${data.product.units[0].pivot.price}" readonly>
+                                                <input type="text" id="bounce_${unitIndex}" class="form-control bounce" style="width:90px" name="bounce[${unitIndex}]" value="0">
                                             </td>
                                             <td>
-                                                <input type="number" id="row_sub_total_${unitIndex}" class="form-control row_sub_total" name="row_sub_total[${unitIndex}]" step="0.01" value="${data.product.units[0].pivot.price}" readonly>
+                                                <input type="date" name="expire_date[${unitIndex}]" id="expire_date${unitIndex}" class="form-control" value="${data.product.expire_date}">
+                                            </td>
+                                            <td>
+                                            <input type="text" id="price_${unitIndex}" class="form-control price" style="width:120px" name="price[${unitIndex}]" value="${Number(data.product.units[0].pivot.price).toLocaleString('en-US', {minimumFractionDigits: 2,maximumFractionDigits: 2})}">
+                                            </td>
+                                            <td>
+                                                <input type="text" id="row_sub_total_${unitIndex}" class="form-control row_sub_total" style="width:130px" name="row_sub_total[${unitIndex}]" value="${Number(data.product.units[0].pivot.price).toLocaleString('en-US', {minimumFractionDigits: 2,maximumFractionDigits: 2})}" readonly>
                                             </td>
                                             <td>
                                                 <button type="button" class="btn btn-danger remove-product"><i class="fa fa-trash"></i></button>
@@ -337,11 +621,29 @@
                                                 .unit_id,
                                             product_id: data.product.id,
                                             qty: 1,
-                                            stock_id: $('#stock_id').val(), 
+                                            stock_id: $('#stock_id').val(),
                                         })
                                     }).done(function(result) {
                                         if (result.success) {
                                             tbody.append(row);
+                                            attachCommaFormatter(`#qty_${unitIndex}`);
+                                            attachCommaFormatter(
+                                                `#bounce_${unitIndex}`);
+                                            attachCommaFormatter(`#price_${unitIndex}`);
+                                            $('.btn-add-invoice').each(function(index,
+                                                button) {
+                                                const $btn = $(
+                                                    button
+                                                ); // تحويل العنصر إلى jQuery object
+
+                                                if ($btn.data('id') == result
+                                                    .product.id) {
+                                                    $btn.addClass(
+                                                        'btn-white disabled'
+                                                    ).removeClass(
+                                                        'btn-primary');
+                                                }
+                                            });
                                             $('.unit_id').select2();
                                             $('#add-product').val('');
                                             $(`#product_name_${unitIndex}`).rules(
@@ -361,33 +663,31 @@
 
                                             $(`#qty_${unitIndex}`).rules('add', {
                                                 required: true,
-                                                number: true,
-                                                min: 1,
                                                 messages: {
                                                     required: "يرجى إدخال الكمية",
-                                                    number: "الكمية يجب أن تكون رقمًا",
-                                                    min: "يجب أن تكون الكمية 1 أو أكثر"
                                                 }
                                             });
 
+                                            // $(`#bounce_${unitIndex}`).rules('add', {
+                                            //     required: true,
+                                            //     messages: {
+                                            //         required: "يجب ان يكون البونص على الاقل يساوي الصفر كاقل قيمة ممكنة",
+                                            //     }
+                                            // });
+
                                             $(`#price_${unitIndex}`).rules('add', {
                                                 required: true,
-                                                number: true,
-                                                min: 0,
+
                                                 messages: {
-                                                    required: "يرجى إدخال السعر",
-                                                    number: "السعر يجب أن يكون رقمًا",
-                                                    min: "يجب أن يكون السعر 0 أو أكثر"
+                                                    required: "يرجى إدخال السعر"
                                                 }
                                             });
 
                                             $(`#row_sub_total_${unitIndex}`).rules(
                                                 'add', {
                                                     required: true,
-                                                    number: true,
                                                     messages: {
                                                         required: "يرجى إدخال المجموع الفرعي",
-                                                        number: "المجموع الفرعي يجب أن يكون رقمًا"
                                                     }
                                                 });
                                             totalPrice();
@@ -399,7 +699,7 @@
                                         }
                                     }).fail(function() {
                                         notif({
-                                            msg: "حدث خطأ أثناء الاتصال بالسيرفر.",
+                                            msg: data.message,
                                             type: 'error'
                                         });
                                     });
@@ -423,7 +723,37 @@
 
             $(document).on('click', '.remove-product', function() {
                 let currentRow = $(this).closest('tr');
+                let productId = currentRow.find('.product_id').val();
+                addedProducts = addedProducts.filter(id => id !== productId);
                 currentRow.remove();
+
+                /////////////  Remove item from array items ///////////////
+                for (let i = 0; i < addedProducts.length; i++) {
+                    if (addedProducts[i] != productId) {
+                        newArray.push(addedProducts[i])
+                    }
+                }
+                if (newArray.lenth >= 1) {
+                    addedProducts = [];
+                    for (let i = 0; i < newArray.length; i++) {
+                        addedProducts.productId.push(newArray[1]);                           
+                    }
+                }else{
+                    addedProducts = [];
+                }
+                /////////////  Remove item from array items ///////////////                
+                $('.btn-add-invoice').each(function(index,
+                    button) {
+                    const $btn = $(
+                        button); // تحويل العنصر إلى jQuery object
+
+                    if ($btn.data('id') == currentRow.find('.product_id').val()) {
+                        $btn.addClass(
+                            'btn-primary'
+                        ).removeClass(
+                            'btn-white disabled');
+                    }
+                });
                 totalPrice();
             });
 
@@ -433,6 +763,7 @@
                 let productId = unitSelect.data('product-id');
                 const currentRow = unitSelect.closest('tr');
                 const qtyInput = currentRow.find('.qty');
+                const qtyBounce = currentRow.find('.bounce');
                 let oldPrice = currentRow.find('.price').val();
 
                 $.ajax({
@@ -449,18 +780,25 @@
                 }).done(function(data) {
                     if (data.success) {
                         const price = parseFloat(data.price) || 0;
-                        const qty = parseFloat(qtyInput.val()) || 0;
-                        const subTotal = (price * qty).toFixed(2);
-                        currentRow.find('.price').val(price.toFixed(2));
-                        currentRow.find('.row_sub_total').val(subTotal);
+                        const qty = parseFloat(qtyInput.val().replace(/,/g, '')) || 0;
+                        const subTotal = (price * qty);
+                        currentRow.find('.price').val(Number(price).toLocaleString('en-US', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                        }));
+                        currentRow.find('.row_sub_total').val(Number(subTotal).toLocaleString(
+                            'en-US', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2
+                            }));
                         totalPrice();
-                        checkQuantity(unitSelect, productId, qtyInput, data.firstPrice);
+                        checkQuantity(unitSelect, productId, qtyInput, qtyBounce, data.firstPrice);
                     } else {
                         notif({
                             msg: data.message,
                             type: 'error',
                         });
-                        resetSelect2(unitSelect, qtyInput, data.firstPrice);
+                        resetSelect2(unitSelect, qtyInput, qtyBounce, data.firstPrice);
                         totalPrice();
                     }
                 }).fail(function() {
@@ -473,13 +811,21 @@
 
             $('#product-rows').on('blur', '.qty', function() {
                 const currentRow = $(this).closest('tr');
-                const price = parseFloat(currentRow.find('.price')
-                    .val()) || 0;
-                const qty = parseFloat($(this).val()) || 0;
-                const subTotal = (price * qty).toFixed(2);
+
+                const unformat = str => parseFloat(String(str).replace(/,/g, '')) || 0;
+                const format = num => num.toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+
+                const price = unformat(currentRow.find('.price').val());
+                const qty = unformat($(this).val()); // لو الكمية تُعرض بفواصل لاحقًا
+                const subTotal = price * qty;
+
                 let unitSelect = currentRow.find('.unit_id'); // تحديد الـ select
                 let productId = currentRow.find('.product_id'); // قيمة المنتج
                 let qtyInput = currentRow.find('.qty'); // حقل الكمية
+                let qtyBounce = currentRow.find('.bounce');
 
                 $.ajax({
                     url: '{{ route('product.checkQty') }}',
@@ -491,7 +837,9 @@
                     data: JSON.stringify({
                         unit_id: unitSelect.val(),
                         product_id: productId.val(),
-                        qty: qtyInput.val(),
+                        qty: parseFloat(qtyInput.val().replace(/,/g, '')) + parseFloat(
+                            qtyBounce.val().replace(
+                                /,/g, '')),
                         stock_id: $('#stock_id').val()
                     })
                 }).done(function(result) {
@@ -506,14 +854,27 @@
                         unitSelect.val(firstOption).trigger(
                             'change.select2'); // إعادة تعيين الـ select
                         qtyInput.val(1); // إعادة تعيين الكمية إلى 1
-                        unitSelect.closest('tr').find('.price').val(result.product.units[0].pivot
-                            .price);
-                        unitSelect.closest('tr').find('.row_sub_total').val((result.product.units[0]
-                            .pivot.price * 1).toFixed(2));
+                        qtyBounce.val(0);
+                        unitSelect.closest('tr').find('.price').val(Number(result.product.units[0]
+                            .pivot
+                            .price).toLocaleString('en-US', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                        }));
+                        unitSelect.closest('tr').find('.row_sub_total').val(Number(result.product
+                            .units[0]
+                            .pivot.price * 1).toLocaleString('en-US', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                        }));
                         totalPrice();
 
                     } else {
-                        currentRow.find('.row_sub_total').val(subTotal);
+                        currentRow.find('.row_sub_total').val(Number(subTotal).toLocaleString(
+                            'en-US', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2
+                            }));
                         totalPrice();
                     }
                 }).fail(function() {
@@ -524,12 +885,107 @@
                     let firstOption = unitSelect.find('option:first').val();
                     unitSelect.val(firstOption).trigger('change.select2'); // إعادة تعيين الـ select
                     qtyInput.val(1); // إعادة تعيين الكمية إلى 1
-                    unitSelect.closest('tr').find('.price').val(parseFloat(oldPrice));
-                    unitSelect.closest('tr').find('.row_sub_total').val((parseFloat(oldPrice) * 1)
+                    qtyBounce.val(0);
+                    unitSelect.closest('tr').find('.price').val(unformat(oldPrice));
+                    unitSelect.closest('tr').find('.row_sub_total').val((unformat(oldPrice) * 1)
                         .toFixed(2));
                     totalPrice();
                 });
 
+            });
+
+            $('#product-rows').on('blur', '.price', function() {
+                let currentRow = $(this).closest('tr');
+
+                let ID = $(this).data('id');
+                let qty_data = $('#qty_'+ID).val();                
+                let price_data = $('#price_'+ID).val(); 
+
+                const unformat = str => parseFloat(String(str).replace(/,/g, '')) || 0;
+                const format = num => num.toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+
+                let price = unformat(price_data) || 0;
+                let qty = unformat(qty_data) || 0;
+                let subTotal = (price * qty).toFixed(2);
+                
+                currentRow.find('.row_sub_total').val(Number(subTotal).toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                }));
+                totalPrice();
+            });        
+
+            $('#product-rows').on('blur', '.bounce', function() {
+                const currentRow = $(this).closest('tr');
+                let unitSelect = currentRow.find('.unit_id'); // تحديد الـ select
+                let productId = currentRow.find('.product_id'); // قيمة المنتج
+                let qtyInput = currentRow.find('.qty'); // حقل الكمية
+                let qtyBounce = currentRow.find('.bounce');
+
+                $.ajax({
+                    url: '{{ route('product.checkQty') }}',
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    data: JSON.stringify({
+                        unit_id: unitSelect.val(),
+                        product_id: productId.val(),
+                        qty: parseFloat(qtyInput.val().replace(/,/g, '')) + parseFloat(
+                            qtyBounce.val().replace(
+                                /,/g, '')),
+                        stock_id: $('#stock_id').val()
+                    })
+                }).done(function(result) {
+                    if (!result.success) {
+                        notif({
+                            msg: result
+                                .message, // رسالة الخطأ
+                            type: 'error',
+                        });
+
+                        let firstOption = unitSelect.find('option:first').val();
+                        unitSelect.val(firstOption).trigger(
+                            'change.select2'); // إعادة تعيين الـ select
+                        qtyInput.val(1); // إعادة تعيين الكمية إلى 1
+                        qtyBounce.val(0);
+                        unitSelect.closest('tr').find('.price').val(Number(result.product.units[0]
+                            .pivot
+                            .price).toLocaleString('en-US', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                        }));
+                        unitSelect.closest('tr').find('.row_sub_total').val(Number(result.product
+                            .units[0]
+                            .pivot.price * 1).toLocaleString('en-US', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                        }));
+
+                    } else {
+                        currentRow.find('.row_sub_total').val(Number(subTotal).toLocaleString(
+                            'en-US', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2
+                            }));
+                    }
+                }).fail(function() {
+                    notif({
+                        msg: 'حدث خطأ أثناء الاتصال بالسيرفر.',
+                        type: 'error',
+                    });
+                    let firstOption = unitSelect.find('option:first').val();
+                    unitSelect.val(firstOption).trigger('change.select2'); // إعادة تعيين الـ select
+                    qtyInput.val(1); // إعادة تعيين الكمية إلى 1
+                    qtyBounce.val(0);
+                    unitSelect.closest('tr').find('.price').val(unformat(oldPrice));
+                    unitSelect.closest('tr').find('.row_sub_total').val((unformat(oldPrice) * 1)
+                        .toFixed(2));
+                });
             });
 
             document.getElementById('discount').addEventListener('input', function() {
@@ -548,32 +1004,30 @@
                     },
                     customer_id: {
                         required: function(element) {
-                            return document.getElementById('payment_status').value == 1;
+                            return document.getElementById('deferend_amount').value != '0.00' ||
+                                document.getElementById('representative_id').value != '';
                         },
                         number: true
                     },
-                    payment_status: {
-                        required: true,
-                        number: true
-                    },
                     sub_total: {
-                        required: true,
-                        number: true,
-                        min: 0
+                        required: true
                     },
                     tax: {
-                        required: true,
-                        number: true,
-                        min: 0
-                    },
-                    discount: {
-                        number: true,
-                        min: 0
+                        required: true
                     },
                     total: {
                         required: true,
-                        number: true,
-                        min: 0
+
+                    },
+                    deferend_amount: {
+                        required: true,
+                        nonNegativeDefer: true
+                    },
+                    cash_amount_total: {
+                        requiredCashNameIfAmount: true
+                    },
+                    bank_amount_total: {
+                        requiredBankNameIfAmount: true
                     },
 
                 },
@@ -586,40 +1040,26 @@
                         required: "يرجى إدخال رقم الفاتورة.",
                         number: "يجب أن يكون رقم الفاتورة عدداً."
                     },
-                    customer_id: {
-                        required: "يرجى إدخال اسم العميل.",
-                        number: "يجب أن يكون اسم العميل عدداً."
-                    },
-                    payment_status: {
-                        required: "يرجى إدخال حالة الفاتورة.",
-                        number: "يجب أن تكون حالة الفاتورة عدداً."
-                    },
+                    // customer_id: {
+                    //     required: "يرجى إدخال اسم العميل.",
+                    //     number: "يجب أن يكون اسم العميل عدداً."
+                    // },
                     sub_total: {
-                        required: "يرجى إدخال الاجمالي قبل الضريبة للفاتورة.",
-                        number: "يجب أن يكون الاجمالي قبل الضريبة للفاتورة عدداً.",
-                        min: "يجب ان يكون اجمالي الضريبةاكبر من الصفراً."
+                        required: "يرجى إدخال الاجمالي قبل الضريبة للفاتورة."
                     },
                     tax: {
-                        required: "يرجى إدخال قيمة الضريبة للفاتورة.",
-                        number: "يجب أن تكون قيمة الضريبة للفاتورة عدداً.",
-                        min: "يجب أن تكون قيمة الضريبة اكبر من الصفر."
-                    },
-                    discount: {
-                        number: "يجب أن يكون خصم الفاتورة عدداً.",
-                        min: "يجب أن يكون الخصم اكبر من الصفر."
+                        required: "يرجى إدخال قيمة الضريبة للفاتورة."
                     },
                     total: {
-                        required: "يرجى إدخال الاجمالي للفاتورة.",
-                        number: "يجب أن يكون الاجمالي للفاتورة عدداً.",
-                        min: "يجب أن يكون الاجمالي اكبر من الصفر."
+                        required: "يرجى إدخال الاجمالي للفاتورة."
                     }
                 },
                 errorPlacement: function(error, element) {
                     if (element.closest('.input-group').length) {
                         error.insertAfter(element.closest('.input-group'));
                     } else if (element.hasClass('select2-hidden-accessible')) {
-                        // ✅ التعامل مع `select2`
-                        error.insertAfter(element.next('.select2'));
+                        // أضف رسالة الخطأ بعد الغلاف الأساسي لـ Select2
+                        error.insertAfter(element.next('span.select2'));
                     } else {
                         error.insertAfter(element);
                     }
@@ -634,131 +1074,633 @@
                 }
             });
 
-            document.getElementById('save-invoice').addEventListener('click', function() {
-                if ($('#invoiceForm').valid()) {
-                    let paymentStatusVal = $('#payment_status').val();
-                    if (paymentStatusVal == 1) {
-                        $('#invoiceForm').submit();
-                    } else {
-                        $('#paymentModal').modal('show');
+
+            $(document).ready(function() {
+                $.validator.addMethod("requiredCashNameIfAmount", function(value, element) {
+                    const cashAmount = ($('#cash_amount_total').val() || '').trim();
+                    const cashName = ($('#cash_name').val() || '').trim();
+
+                    if (cashAmount !== '' && cashName === '') {
+                        return false;
                     }
-                }
-            });
 
-            $('#confirm-payment').on('click', function() {
-                const paymentMethod = $('#payment_method').val();
-                if (!paymentMethod) {
-                    $('#payment_method').rules(
-                        'add', {
+                    return true;
+                }, "يرجى إدخال اسم الخزينة إذا قمت بإدخال المبلغ نقداً.");
+
+
+                $.validator.addMethod("requiredBankNameIfAmount", function(value, element) {
+                    const bankAmount = ($('#bank_amount_total').val() || '').trim();
+                    const bankName = ($('#bank_name').val() || '').trim();
+
+                    if (bankAmount !== '' && bankName === '') {
+                        return false;
+                    }
+
+                    return true;
+                }, "يرجى إدخال اسم البنك إذا قمت بإدخال المبلغ بالبنك.");
+
+
+                $.validator.addMethod(
+                    "nonNegativeDefer",
+                    function(value, element) {
+                        const unformat = v => parseFloat(String(v).replace(/,/g, '')) || 0;
+                        const defer = unformat(value);
+                        return defer >= 0;
+                    },
+                    "المبلغ الآجل لا يمكن أن يكون أقل من الصفر"
+                );
+
+                $.validator.addMethod("uniqueEmailCustomer", function(value, element) {
+                    let isValid = false;
+                    if (isValid == '') {
+                        return isValid = true;
+                    }
+                    $.ajax({
+                        url: '{{ route('customer.checkEmail') }}',
+                        data: {
+                            email: value
+                        },
+                        type: 'GET',
+                        async: false, // تأكد من أن التحقق يتم بشكل متزامن
+                        success: function(response) {
+                            isValid = response.isUnique;
+                        }
+                    });
+                    return isValid;
+                }, "هذا البريد الالكتروني موجود بالفعل في النظام.");
+
+                $.validator.addMethod("uniquePhoneCustomer", function(value, element) {
+                    let isValid = false;
+                    if (isValid == '') {
+                        return isValid = true;
+                    }
+                    $.ajax({
+                        url: '{{ route('customer.checkPhone') }}',
+                        data: {
+                            phone: value
+                        },
+                        type: 'GET',
+                        async: false, // تأكد من أن التحقق يتم بشكل متزامن
+                        success: function(response) {
+                            isValid = response.isUnique;
+                        }
+                    });
+                    return isValid;
+                }, "هذا رقم العميل موجود بالفعل في النظام.");
+
+                $.validator.addMethod("uniqueNameCustomer", function(value, element) {
+                    let isValid = false;
+                    $.ajax({
+                        url: '{{ route('customer.checkName') }}',
+                        data: {
+                            name: value
+                        },
+                        type: 'GET',
+                        async: false, // تأكد من أن التحقق يتم بشكل متزامن
+                        success: function(response) {
+                            isValid = response.isUnique;
+                        }
+                    });
+                    return isValid;
+                }, "هذا الاسم  موجود بالفعل في النظام.");
+
+                $('#addCustomer').validate({
+                    rules: {
+                        name: {
                             required: true,
-                            messages: {
-                                required: "يرجى إدخال وسيلة الدفع"
-                            }
+                            uniqueNameCustomer: true,
+                        },
+                        email: {
+                            uniqueEmailCustomer: true,
+                            email: true,
+                        },
+                        phone: {
+                            uniquePhoneCustomer: true,
+                            number: true
+                        }
+                    },
+                    messages: {
+                        name: {
+                            required: "يرجى إدخال اسم العميل.",
+                        },
+                        email: {
+                            email: "الرجاء إدخال بريد إلكتروني صالح.",
+                        },
+                        phone: {
+                            number: "يجب أن يكون رقم العميل عدداً."
+                        }
+                    },
+                    errorPlacement: function(error, element) {
+                        if (element.closest('.input-group').length) {
+                            error.insertAfter(element.closest('.input-group'));
+                        } else if (element.hasClass('select2-hidden-accessible')) {
+                            error.insertAfter(element.next('.select2'));
+                        } else {
+                            error.insertAfter(element);
+                        }
+                    },
+                    errorElement: "span",
+                    errorClass: "text-danger",
+                    highlight: function(element) {
+                        $(element).closest('.form-group').addClass('has-error');
+                    },
+                    unhighlight: function(element) {
+                        $(element).closest('.form-group').removeClass('has-error');
+                    },
+                    submitHandler: function(form) {
+                        $.ajax({
+                            type: 'POST',
+                            url: '{{ route('add.customer') }}',
+                            data: $(form).serialize(),
+                            success: function(response) {
+                                if (response.success === true) {
+                                    notif({
+                                        msg: 'تم إضافة العميل بنجاح',
+                                        type: 'success'
+                                    });
+
+                                    // إخفاء المودال (تأكد من أن مودالك يحتوي على هذا ID)
+                                    $('#customerModal').modal('hide');
+
+                                    // إعادة تعيين الفورم
+                                    form.reset();
+
+                                    var newOption = new Option(response.newCustomer
+                                        .name, response.newCustomer.id, true,
+                                        true);
+                                    $('#customer_id').append(newOption).trigger(
+                                        'change');
+                                } else {
+                                    notif({
+                                        msg: ' لم يتم إضافة العميل',
+                                        type: 'error'
+                                    });
+                                }
+                            },
+
                         });
-                }
+                    }
+                });
 
+                // ربط الزر مع الفورم
+                $('#btnAddCustomer').on('click', function() {
+                    $('#addCustomer').submit();
+                });
 
-                $('#cash_name').rules(
-                    'add', {
-                        required: true,
-                        messages: {
-                            required: "يرجى ادخال اسم حساب الخزينة"
+                $.validator.addMethod("uniqueEmail", function(value, element) {
+                    let isValid = false;
+                    if (isValid == '') {
+                        return isValid = true;
+                    }
+                    $.ajax({
+                        url: '{{ route('representative.checkEmail') }}',
+                        data: {
+                            email: value
+                        },
+                        type: 'GET',
+                        async: false, // تأكد من أن التحقق يتم بشكل متزامن
+                        success: function(response) {
+                            isValid = response.isUnique;
                         }
                     });
+                    return isValid;
+                }, "هذا البريد الالكتروني موجود بالفعل في النظام.");
 
-                $('#bank_name').rules(
-                    'add', {
-                        required: true,
-                        messages: {
-                            required: "يرجى إدخال اسم حساب البنك"
+                $.validator.addMethod("uniquePhone", function(value, element) {
+                    let isValid = false;
+                    if (isValid == '') {
+                        return isValid = true;
+                    }
+                    $.ajax({
+                        url: '{{ route('representative.checkPhone') }}',
+                        data: {
+                            phone: value
+                        },
+                        type: 'GET',
+                        async: false, // تأكد من أن التحقق يتم بشكل متزامن
+                        success: function(response) {
+                            isValid = response.isUnique;
                         }
                     });
+                    return isValid;
+                }, "هذا رقم المندوب موجود بالفعل في النظام.");
 
-                $('#bank_id').rules(
-                    'add', {
-                        required: true,
-                        messages: {
-                            required: "يرجى إدخال اسم حساب البنك"
+                $.validator.addMethod("uniqueName", function(value, element) {
+                    let isValid = false;
+                    $.ajax({
+                        url: '{{ route('representative.checkName') }}',
+                        data: {
+                            name: value
+                        },
+                        type: 'GET',
+                        async: false, // تأكد من أن التحقق يتم بشكل متزامن
+                        success: function(response) {
+                            isValid = response.isUnique;
                         }
                     });
+                    return isValid;
+                }, "هذا الاسم موجود بالفعل في النظام.");
 
-                $('#bank_amount').rules(
-                    'add', {
-                        required: true,
-                        messages: {
-                            required: "يرجى إدخال اسم حساب الخزينة"
+                $('#addRepresentative').validate({
+                    rules: {
+                        name_representative: {
+                            required: true,
+                            uniqueName: true,
+                        },
+                        email_representative: {
+                            uniqueEmail: true,
+                            email: true,
+                        },
+                        phone_representative: {
+                            uniquePhone: true,
+                            number: true
                         }
-                    });
-
-                $('#cash_id').rules(
-                    'add', {
-                        required: true,
-                        messages: {
-                            required: "يرجى إدخال المبلغ بالكاش"
+                    },
+                    messages: {
+                        name_representative: {
+                            required: "يرجى إدخال اسم المندوب.",
+                        },
+                        email_representative: {
+                            email: "الرجاء إدخال بريد إلكتروني صالح.",
+                        },
+                        phone_representative: {
+                            number: "يجب أن يكون رقم المندوب عدداً."
                         }
-                    });
-
-                $('#cash_amount').rules(
-                    'add', {
-                        required: true,
-                        messages: {
-                            required: "يرجى إدخال المبلغ بالبنك"
+                    },
+                    errorPlacement: function(error, element) {
+                        if (element.closest('.input-group').length) {
+                            error.insertAfter(element.closest('.input-group'));
+                        } else if (element.hasClass('select2-hidden-accessible')) {
+                            error.insertAfter(element.next('.select2'));
+                        } else {
+                            error.insertAfter(element);
                         }
-                    });
+                    },
+                    errorElement: "span",
+                    errorClass: "text-danger",
+                    highlight: function(element) {
+                        $(element).closest('.form-group').addClass('has-error');
+                    },
+                    unhighlight: function(element) {
+                        $(element).closest('.form-group').removeClass('has-error');
+                    },
+                    submitHandler: function(form) {
+                        $.ajax({
+                            type: 'POST',
+                            url: '{{ route('add.representative') }}',
+                            data: {
+                                name: $('#name_representative').val(),
+                                email: $('#email_representative').val(),
+                                phone: $('#phone_representative')
+                                    .val(), // ← بدون علامات تنصيص
+                                address: $('#address_representative').val(),
+                                _token: '{{ csrf_token() }}'
 
-                $('#invoiceForm').submit();
+                            },
+
+                            success: function(response) {
+                                if (response.success === true) {
+                                    notif({
+                                        msg: 'تم إضافة المندوب بنجاح',
+                                        type: 'success'
+                                    });
+
+                                    // إخفاء المودال (تأكد من أن مودالك يحتوي على هذا ID)
+                                    $('#representativeModal').modal('hide');
+
+                                    // إعادة تعيين الفورم
+                                    form.reset();
+
+                                    var newOption = new Option(response
+                                        .newRepresentative
+                                        .name, response.newRepresentative.id,
+                                        true,
+                                        true);
+                                    $('#representative_id').append(newOption)
+                                        .trigger(
+                                            'change');
+                                } else {
+                                    notif({
+                                        msg: ' لم يتم إضافة المندوب',
+                                        type: 'error'
+                                    });
+                                }
+                            },
+
+                        });
+                    }
+                });
+
+                // ربط الزر مع الفورم
+                $('#btnAddRepresentative').on('click', function() {
+                    $('#addRepresentative').submit();
+                });
             });
 
-            $('#payment_method').on('change', function() {
-                let selectedMethod = $(this).val();
-                let selectMethod1 = selectedMethod;
+            $(document).on('click', '.btn-add-invoice', function(e) {
+                e.preventDefault();
 
-                $('#cash-list, #bank-list, #cash-input, #bank-input, #cash-id, #bank-id').addClass(
-                    'd-none');
-                $('#cash_amount, #bank_amount').val('');
-                $('#cash_name, #bank_name, #bank_id, #cash_id').val('').trigger('change');
+                const button = $(this);
+                const productId = button.data('id');
 
-                if (selectedMethod == '1') {
-                    $('#cash-list').removeClass('d-none');
-                } else if (selectedMethod === '2') {
-                    $('#bank-list').removeClass('d-none');
-                } else if (selectedMethod === '3') {
-                    $('#cash-input, #bank-input, #cash-id, #bank-id').removeClass('d-none');
+                // ✅ تحقق من القائمة المؤقتة بدل الـ DOM
+                if (addedProducts.includes(productId)) {
+                    notif({
+                        msg: '⚠️ هذا المنتج موجود بالفعل في الفاتورة',
+                        type: 'error'
+                    });
+                    return;
+                }
+
+                addedProducts.push(productId);
+                $.ajax({
+                    url: '{{ route('invoice.getProduct') }}',
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    data: JSON.stringify({
+                        product_id: button.data('id'),
+                        stock_id: $('#stock_id').val()
+                    }),
+                    success(data) {
+                        if (data.success) {
+                            const tbody = $('#product-rows');
+                            const rowCount = tbody.find('tr').length + 1;
+                            const unitIndex = rowCount;
+
+                            const row = `
+                                <tr>
+                                    <td>${rowCount}</td>
+                                    <td>
+                                        <input type="text" id="product_name_${unitIndex}" style="width:130px" name="product_name[${unitIndex}]" class="form-control product_name" value="${data.product.name}" readonly>
+                                        <input type="hidden" id="product_id_${unitIndex}" name="product_id[${unitIndex}]" class="product_id" value="${data.product.id}">
+                                    </td>
+                                    <td>
+                                        <select id="unit_id_${unitIndex}" class="form-control unit_id" style="width:120px" name="unit_id[${unitIndex}]" data-product-id="${data.product.id}">
+                                            ${Array.isArray(data.units) ? data.units.map(unit => `<option value="${unit.id}">${unit.name}</option>`).join('') : ''}
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input type="text" data-id="${unitIndex}" id="qty_${unitIndex}" class="form-control qty" style="width:90px" name="qty[${unitIndex}]" value="1">
+                                    </td>
+                                    <td>
+                                        <input type="text" data-id="${unitIndex}" id="bounce_${unitIndex}" class="form-control bounce" style="width:90px" name="bounce[${unitIndex}]" value="0">
+                                    </td>
+                                    <td>
+                                        <input type="date" data-id="${unitIndex}" name="expire_date[${unitIndex}]" id="expire_date${unitIndex}" class="form-control" value="${data.product.expire_date}">
+                                    </td>
+                                    <td>
+                                        <input type="text" data-id="${unitIndex}" id="price_${unitIndex}" class="form-control price" style="width:120px" name="price[${unitIndex}]" value="${Number(data.product.units[0].pivot.price).toLocaleString('en-US', {minimumFractionDigits: 2,maximumFractionDigits: 2})}">
+                                    </td>
+                                    <td>
+                                        <input type="text" data-id="${unitIndex}" id="row_sub_total_${unitIndex}" class="form-control row_sub_total" style="width:130px" name="row_sub_total[${unitIndex}]" value="${Number(data.product.units[0].pivot.price).toLocaleString('en-US', {minimumFractionDigits: 2,maximumFractionDigits: 2})}" readonly>
+                                    </td>
+                                    <td>
+                                        <button type="button" class="btn btn-danger remove-product"><i class="fa fa-trash"></i></button>
+                                    </td>
+                                </tr>
+                            `;
+
+                            $.ajax({
+                                url: '{{ route('product.checkQty') }}',
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                                },
+                                data: JSON.stringify({
+                                    unit_id: data.units[0].pivot.unit_id,
+                                    product_id: data.product.id,
+                                    qty: 1,
+                                    stock_id: $('#stock_id').val(),
+                                })
+                            }).done(function(result) {
+                                if (result.success) {
+                                    tbody.append(row);
+                                    attachCommaFormatter(`#qty_${unitIndex}`);
+                                    attachCommaFormatter(`#bounce_${unitIndex}`);
+                                    attachCommaFormatter(`#price_${unitIndex}`);
+                                    $('.unit_id').select2();
+                                    button.addClass('btn-white disabled').removeClass(
+                                        'btn-primary');
+
+                                    $(`#product_name_${unitIndex}`).rules('add', {
+                                        required: true,
+                                        messages: {
+                                            required: "يرجى إدخال اسم المنتج"
+                                        }
+                                    });
+
+                                    $(`#unit_id_${unitIndex}`).rules('add', {
+                                        required: true,
+                                        messages: {
+                                            required: "يرجى اختيار الوحدة"
+                                        }
+                                    });
+
+                                    $(`#qty_${unitIndex}`).rules('add', {
+                                        required: true,
+                                        messages: {
+                                            required: "يرجى إدخال الكمية",
+                                        }
+                                    });
+
+                                    // $(`#bounce_${unitIndex}`).rules('add', {
+                                    //     required: true,
+                                    //     messages: {
+                                    //         required: "يجب ان يكون البونص على الاقل يساوي الصفر كاقل قيمة ممكنة",
+                                    //     }
+                                    // });
+                                    $(`#price_${unitIndex}`).rules('add', {
+                                        required: true,
+                                        messages: {
+                                            required: "يرجى إدخال السعر"
+                                        }
+                                    });
+
+                                    $(`#row_sub_total_${unitIndex}`).rules('add', {
+                                        required: true,
+                                        messages: {
+                                            required: "يرجى إدخال المجموع الفرعي",
+                                        }
+                                    });
+
+                                    totalPrice();
+                                } else {
+                                    notif({
+                                        msg: result.message,
+                                        type: 'error'
+                                    });
+                                }
+                            }).fail(function() {
+                                notif({
+                                    msg: "حدث خطأ أثناء الاتصال بالسيرفر.",
+                                    type: 'error'
+                                });
+                            });
+
+                        } else {
+                            notif({
+                                msg: data.message,
+                                type: 'error'
+                            });
+                        }
+                    },
+                    error() {
+                        notif({
+                            msg: 'حدث خطأ ما، يرجى المحاولة لاحقًا',
+                            type: 'error'
+                        });
+                    }
+                });
+            });
+
+            $('#search').on('keyup', function() {
+                $.ajax({
+                    url: '{{ route('sale_invoice.search') }}',
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    data: {
+                        search: $('#search').val(),
+                        stock_id: $('#stock_id').val(),
+                        type: 1,
+                    },
+                    success: function(result) {
+                        let tbody = $('#body_search');
+                        tbody.empty();
+                        tbody.append(result);
+                    }
+                })
+            });
+
+            $('#apply_tax').on('change', function() {
+                if ($(this).is(':checked')) {
+                    // فعل الحقل وخليه يقبل القيمة
+                    totalPrice();
+                } else {
+                    // عطل الحقل وخلي القيمة بصفر
+                    $('#tax').val('0.00');
+                    totalPrice();
                 }
             });
-            select2list("#cash_name", "{{ route('sale_invoice.select2') }}", 1, 'قم باختيار حساب الخزينة');
-            select2list("#bank_name", "{{ route('sale_invoice.select2') }}", 2, 'قم باختيار حساب الينك');
-            select2list("#cash_id", "{{ route('sale_invoice.select2') }}", 1, 'قم باختيار حساب الخزينة');
-            select2list("#bank_id", "{{ route('sale_invoice.select2') }}", 2, 'قم باختيار حساب البنك');
+
+            $('#cash_amount_total').on('input', function() {
+                totalDeferend();
+            });
+
+            $('#bank_amount_total').on('input', function() {
+                totalDeferend();
+            });
+
+            attachCommaFormatter('#cash_amount_total');
+            attachCommaFormatter('#bank_amount_total');
+            attachCommaFormatter('#deferend_amount');
+            attachCommaFormatter('#discount');
+
+            document.getElementById('invoiceForm').addEventListener('submit', function(e) {
+                cleanNumbersBeforeSubmit();
+            });
+
+
         });
 
+        function attachCommaFormatter(selector) {
+
+            document.querySelectorAll(selector).forEach(input => {
+
+                input.addEventListener('input', function() {
+
+                    /* ـــ حالة المؤشر قبل التعديل ـــ */
+                    const oldPos = this.selectionStart;
+                    const oldVal = this.value;
+
+                    /* 1) إزالة كل ما ليس رقمًا أو نقطة */
+                    let cleaned = oldVal.replace(/[^0-9.]/g, '');
+
+                    /* 2) الاحتفاظ بأول نقطة فقط ومسح البقية */
+                    const firstDot = cleaned.indexOf('.');
+                    if (firstDot !== -1) {
+                        cleaned = cleaned.slice(0, firstDot + 1) +
+                            cleaned.slice(firstDot + 1).replace(/\./g, '');
+                    }
+
+                    /* 3) تقسيم إلى جزء صحيح وعشرى */
+                    const [rawInt = '', rawDec = ''] = cleaned.split('.');
+
+                    /* 4) إضافة فواصل للجزء الصحيح */
+                    const intPart = rawInt.replace(/^0+(?!$)/, ''); // أصفار زائدة
+                    const intWithCommas = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+                    /* 5) إعادة التجميع */
+                    let formatted = intWithCommas;
+                    if (firstDot !== -1) {
+                        // لو المستخدم كتب نقطة ولم يكتب أرقام بعدها نحافظ على النقطة
+                        formatted += '.' + rawDec;
+                    }
+
+                    this.value = formatted;
+
+                    /* 6) إعادة المؤشر لموضعه الطبيعى */
+                    const diff = formatted.length - oldVal.length;
+                    this.setSelectionRange(oldPos + diff, oldPos + diff);
+                });
+
+            });
+        }
 
         function totalPrice() {
+            const unformat = str => parseFloat(String(str).replace(/,/g, '')) || 0;
+            const format = num => num.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
             let subTotal = 0;
             document.querySelectorAll('.row_sub_total').forEach(function(selector) {
-                let rowSubTotal = parseFloat(selector.value) || 0; // تحويل القيمة إلى رقم والتعامل مع القيم الفارغة
+                let rowSubTotal = unformat(selector.value) || 0; // تحويل القيمة إلى رقم والتعامل مع القيم الفارغة
                 subTotal += rowSubTotal; // جمع القيم
             });
 
             // تعيين القيمة النهائية مع التنسيق العشري
-            let sub_total = parseFloat(subTotal); // تأكد من تحويله إلى رقم
-            document.getElementById('sub_total').value = sub_total.toFixed(2);
+            let sub_total = unformat(subTotal); // تأكد من تحويله إلى رقم
+            document.getElementById('sub_total').value = format(sub_total);
 
-            let discount = parseFloat(document.getElementById('discount').value) || 0;
-            let tax = parseFloat(sub_total * 17 / 100) || 0;
-            document.getElementById('tax').value = tax.toFixed(2);
+            let discount = unformat(document.getElementById('discount').value) || 0;
+            let tax = $('#apply_tax').is(':checked') ? unformat(sub_total * 17 / 100) || 0 : 0;
+            document.getElementById('tax').value = format(tax);
 
-            let total = parseFloat(sub_total + tax - discount);
-            document.getElementById('total').value = total.toFixed(2);
+            let cash = unformat(document.getElementById('cash_amount_total').value) || 0;
+            let bank = unformat(document.getElementById('bank_amount_total').value) || 0;
+
+            let total = unformat(sub_total + tax - discount);
+            document.getElementById('total').value = format(total);
+            document.getElementById('deferend_amount').value = format(total - cash - bank);
 
             // 🔹 تأكد أن المقارنة مع رقم
             if (sub_total == 0) {
                 document.getElementById('total').value = '';
+                document.getElementById('deferend_amount').value = '0.00';
             }
         }
 
+        function totalDeferend() {
+            const unformat = str => parseFloat(String(str).replace(/,/g, '')) || 0;
+            const format = num => num.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+            let total = unformat($('#total').val());
+            let cash = unformat($('#cash_amount_total').val());
+            let bank = unformat($('#bank_amount_total').val());
+
+            $('#deferend_amount').val(format(total - cash - bank))
+        }
+
         // ✅ دالة التحقق من الكمية بعد تغيير الوحدة أو الكمية
-        function checkQuantity(unitSelect, productId, qtyInput, oldPrice) {
+        function checkQuantity(unitSelect, productId, qtyInput, qtyBounce, oldPrice) {
             $.ajax({
                 url: '{{ route('product.checkQty') }}',
                 method: 'POST',
@@ -768,7 +1710,8 @@
                 data: {
                     unit_id: unitSelect.val(),
                     product_id: productId,
-                    qty: qtyInput.val(),
+                    qty: parseFloat(qtyInput.val().replace(/,/g, '')) + parseFloat(qtyBounce.val().replace(/,/g,
+                        '')),
                     stock_id: $('#stock_id').val()
                 }
             }).done(function(result) {
@@ -777,7 +1720,7 @@
                         msg: result.message,
                         type: 'error',
                     });
-                    resetSelect2(unitSelect, qtyInput, oldPrice);
+                    resetSelect2(unitSelect, qtyInput, qtyBounce, oldPrice);
                 }
             }).fail(function() {
                 notif({
@@ -791,46 +1734,57 @@
             let firstOption = unitSelect.find('option:first').val();
             unitSelect.val(firstOption).trigger('change.select2'); // إعادة تعيين الـ select
             qtyInput.val(1); // إعادة تعيين الكمية إلى 1
+            qtyBounce.val(0);
             unitSelect.closest('tr').find('.price').val(parseFloat(oldPrice).toFixed(2));
             unitSelect.closest('tr').find('.row_sub_total').val((parseFloat(oldPrice) * 1).toFixed(2));
             totalPrice();
         }
 
-        function select2list(selector, url, selectMethod, placeholder) {
-            $(selector).select2({
-                language: {
-                    inputTooShort: function() {
-                        return 'ادخل حرف واحد على الاقل';
-                    }
-                },
-                dropdownParent: $('#paymentModal'),
-                ajax: {
-                    url: url,
-                    dataType: 'json',
-                    delay: 100,
-                    data: function(params) {
-                        return {
-                            q: params.term,
-                            page: params.page,
-                            selectMethod: selectMethod
-                        };
-                    },
-                    processResults: function(data, params) {
-                        console.log(data);
-                        params.page = params.page || 1;
-                        return {
-                            results: data,
-                            pagination: {
-                                more: ((data.total_count) > (params.page * 20))
-                            }
-                        };
-                    },
-                    cache: true
-                },
-                minimumInputLength: 1,
-                placeholder: placeholder
+        function cleanNumbersBeforeSubmit() {
+            // الحقول ذات الأسماء المتكررة كمصفوفات (price[], row_sub_total[], qty[] ... الخ)
+            // نفترض ان الفورم يحتوي على هذه الحقول، نمر عليها كلها
+            document.querySelectorAll('input[name^="price"]').forEach(el => {
+                if (el.value) {
+                    el.value = el.value.replace(/,/g, '');
+                }
+            });
+            document.querySelectorAll('input[name^="row_sub_total"]').forEach(el => {
+                if (el.value) {
+                    el.value = el.value.replace(/,/g, '');
+                }
+            });
+            document.querySelectorAll('input[name^="qty"]').forEach(el => {
+                if (el.value) {
+                    el.value = el.value.replace(/,/g, '');
+                }
+            });
+            document.querySelectorAll('input[name^="bounce"]').forEach(el => {
+                if (el.value) {
+                    el.value = el.value.replace(/,/g, '');
+                }
             });
 
+            // نفس الشيء للحقول الفردية:
+            let singleFields = ['cash_amount_total', 'bank_amount_total', 'discount', 'sub_total', 'tax', 'total',
+                'deferend_amount'
+            ];
+            singleFields.forEach(id => {
+                let el = document.getElementById(id);
+                if (el && el.value) {
+                    el.value = el.value.replace(/,/g, '');
+                }
+            });
         }
+
+        function toggleSidebarBasedOnScreen() {
+            if (window.innerWidth >= 768) {
+                document.body.classList.add('sidenav-toggled');
+            } else {
+                document.body.classList.remove('sidenav-toggled');
+            }
+        }
+
+        window.addEventListener('load', toggleSidebarBasedOnScreen);
+        window.addEventListener('resize', toggleSidebarBasedOnScreen);
     </script>
 @endsection

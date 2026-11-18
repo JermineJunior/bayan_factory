@@ -22,7 +22,7 @@ class Supplier extends Model
 
     public function details(): HasMany
     {
-        return $this->hasMany(PurchaseInvoiceDetail::class,'purchase_invoice_id');
+        return $this->hasMany(PurchaseInvoiceDetail::class, 'purchase_invoice_id');
     }
 
     public function operations(): HasMany

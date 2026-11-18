@@ -1,4 +1,4 @@
-<!-- resources/views/reports/low_stock_products.blade.php -->
+<!-- resources/views/report/low_stock_products.blade.php -->
 @extends('layouts.app')
 
 @section('content')

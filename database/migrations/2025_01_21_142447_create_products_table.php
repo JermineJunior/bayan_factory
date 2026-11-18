@@ -15,9 +15,8 @@ return new class extends Migration
             $table->id();
             $table->string('barcode')->unique();
             $table->string('name')->unique();
+            $table->string('name_en')->nullable()->unique();
             $table->foreignId('category_id')->constrained()->cascadeOnDelete();
-            $table->decimal('purchase_price',10,2)->nullable();
-            $table->tinyInteger('unit_purchase_price');
             $table->integer('reorder_level')->nullable()->nullable();
             $table->tinyInteger('unit_reorder_level');
             $table->date('expire_date')->nullable();

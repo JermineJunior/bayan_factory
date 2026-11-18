@@ -1,13 +1,21 @@
 @extends('layouts.app')
 @section('css')
-    <!-- Internal Data table css -->
-    <link href="{{ URL::asset('assets/plugins/datatable/css/dataTables.bootstrap4.min.css') }}" rel="stylesheet" />
-    <link href="{{ URL::asset('assets/plugins/datatable/css/buttons.bootstrap4.min.css') }}" rel="stylesheet">
-    <link href="{{ URL::asset('assets/plugins/datatable/css/responsive.bootstrap4.min.css') }}" rel="stylesheet" />
-    <link href="{{ URL::asset('assets/plugins/datatable/css/jquery.dataTables.min.css') }}" rel="stylesheet">
-    <link href="{{ URL::asset('assets/plugins/datatable/css/responsive.dataTables.min.css') }}" rel="stylesheet">
-    <!--Internal   Notify -->
+    <!--- Internal Select2 css-->
+    <link href="{{ URL::asset('assets/plugins/select2/css/select2.min.css') }}" rel="stylesheet">
+    {{-- notify css --}}
     <link href="{{ URL::asset('assets/plugins/notify/css/notifIt.css') }}" rel="stylesheet" />
+    <style>
+        .form-check-input:checked {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+        }
+
+        .form-check-label {
+            font-weight: 500;
+            font-size: 16px;
+            margin-left: 4px;
+        }
+    </style>
 @endsection
 
 @section('page-header')
@@ -15,8 +23,8 @@
     <div class="breadcrumb-header justify-content-between">
         <div class="my-auto">
             <div class="d-flex">
-                <h5 class="content-title mb-0 my-auto"> ادارة المخزون</h5><span class="text-muted mt-1 tx-13 mr-2 mb-0">/
-                    التحويل بين المخازن</span>
+                <h5 class="content-title mb-0 my-auto"> ادارة المخازن </h5><span class="text-muted mt-1 tx-13 mr-2 mb-0">/
+                    تقرير التحويل بين المخازن</span>
             </div>
         </div>
     </div>
@@ -27,16 +35,33 @@
     <div class="row row-sm">
         <div class="col-xl-12">
             <div class="card">
-                <div class="card-header pb-0">
-                    @if ($errors->any())
-                        <div class="alert alert-outline-warning" role="alert">
-                            <button aria-label="Close" class="close" data-dismiss="alert" type="button">
-                                <span aria-hidden="true">&times;</span></button>
-                            @foreach ($errors->all() as $error)
-                                <strong>خطأ!</strong> {{ $error }}
-                            @endforeach
+                    <div class="col-sm-6 col-md-4 col-xl-12 mg-t-20">
+                        <div class="d-flex justify-content-between gap-2">
+                            @can('اضافة فاتورة مبيعات')
+                                <a class="btn btn-primary" href="{{ route('stock.transform.create') }}"><i class="fa fa-plus">
+                                    </i>&nbsp;&nbsp;إضافة امر تحويل مخزني
+                                    </i></a>
+                            @endcan
+
+                            <a href="javascript:history.back()" class="btn btn-warning">
+                                <i class="fa fa-arrow-right"></i>&nbsp;&nbsp;رجوع
+                            </a>
                         </div>
+                    </div>
+
+                <div class="card-header pb-0">
+                    
+                    @if (session()->has('error_created'))
+                        <script>
+                            window.onload = function() {
+                                notif({
+                                    msg: " {{ session('error_created') }}",
+                                    type: "error"
+                                })
+                            }
+                        </script>
                     @endif
+
                     @if (session()->has('success_created'))
                         <script>
                             window.onload = function() {
@@ -48,6 +73,16 @@
                         </script>
                     @endif
 
+                    @if (session()->has('success_updated'))
+                        <script>
+                            window.onload = function() {
+                                notif({
+                                    msg: " تم تحديث البيانات بنجاح",
+                                    type: "success"
+                                })
+                            }
+                        </script>
+                    @endif
                     @if (session()->has('success_deleted'))
                         <script>
                             window.onload = function() {
@@ -58,14 +93,6 @@
                             }
                         </script>
                     @endif
-
-                    <div class="col-sm-6 col-md-4 col-xl-3 mg-t-20">
-                        @can('اضافة مخزون')
-                            <a class="btn btn-primary btn-block" href="{{ route('stock.transform.create') }}"><i
-                                    class="fa fa-plus"> </i>&nbsp;&nbsp;إضافة تحويل بين المخازن
-                                </i></a>
-                        @endcan
-                    </div>
                     {{-- <p class="tx-12 tx-gray-500 mb-2">Example of Valex Simple Table. <a href="">Learn more</a></p>  --}}
                 </div>
                 <div class="card-body">
@@ -73,111 +100,93 @@
                         <table class="table text-md-nowrap" id="example1">
                             <thead>
                                 <tr>
-                                    <th class="wd-5p border-bottom-0">#</th>
-                                    <th class="wd-20p border-bottom-0">اسم المنتج</th>
-                                    <th class="wd-10p">المخزن المحول منه</th>
-                                    <th class="wd-10p">المخزن المحول اليه</th>
-                                    <th class="wd-10p">الكمية</th>
-                                    <th class="wd-10p">الوحدة</th>
-                                    <th class="wd-15p border-bottom-0">العمليات </th>
-
+                                    <th class="wd-5p border-bottom-0">متسلسل</th>
+                                    <th class="wd-10p border-bottom-0">المنتج</th>
+                                    <th class="wd-15p border-bottom-0">تاريخ</th>
+                                    <th class="wd-5p border-bottom-0">العمليات</th>
                                 </tr>
                             </thead>
+
                             <tbody>
 
-                                @foreach ($stockTransforms as $stockTransform)
-                                    <tr data-id="{{ $stockTransform->id }}">
+                                @foreach ($products as $item)
+                                    <tr>
                                         <td>{{ $loop->iteration }}</td>
-                                        <td>{{ $stockTransform->product->name }}</td>
-                                        <td>{{ $stockTransform->stockFrom->name }}</td>
-                                        <td>{{ $stockTransform->stockTo->name }}</td>
-                                        <td>{{ $stockTransform->quantity }}</td>
-                                        <td>{{ $stockTransform->unit->name }}</td>
+                                        <td>{{ $item->name }}</td>
+                                        <td>{{ $item->created_at}}</td>
                                         <td>
-                                            @can('حذف المخزون')
-                                                <a class="modal-effect btn btn-outline-danger btn-sm" data-target="#deleteModal"
-                                                    data-toggle="modal" href="#deleteModal" data-id="{{ $stockTransform->id }}"
-                                                    title="حذف">حذف
+                                            @can('تعديل نشاط')
+                                                {{-- <a class="modal-effect btn btn-outline-success btn-sm"
+                                                    data-effect="effect-super-scaled" data-toggle="modal" href="#editModal"
+                                                    data-id="{{ $item->id }}"
+                                                    title="تعديل"> <i class="fa fa-edit">
+                                                    </i>&nbsp;&nbsp;تعديل </i></a> --}}           
+                                                <a class="btn btn-outline-info btn-sm" 
+                                                    href="{{route('stock-transform-detail',$item->id)}}"
+                                                    title="تفاصيل">تفاصيل</a>  
+                                                    
+                                                <a class="btn btn-outline-secondary btn-sm"
+                                                    href="{{route('stock-transform-print',$item->id)}}" title="طباعة">
+                                                    <i class="fa fa-print">طبع</i>
+                                                </a>                                                    
+                                                    
+                                                <a class="modal-effect btn btn-outline-danger btn-sm" data-target="#deleteModal_{{$loop->iteration}}"
+                                                    data-toggle="modal" href="#deleteModal_{{$loop->iteration}}"
+                                                    title="حذف">
                                                     <i class="fa fa-trash">
-                                                    </i></a>
+                                                    </i></a>                                                     
                                             @endcan
                                         </td>
                                     </tr>
+
+                                    <div class="modal" id="deleteModal_{{$loop->iteration}}">
+                                        <div class="modal-dialog modal-dialog-centered" role="document">
+                                            <div class="modal-content tx-size-sm">
+                                                <div class="modal-body tx-center pd-y-20 pd-x-20">
+                                                    <button aria-label="Close" class="close" data-dismiss="modal" type="button"><span
+                                                            aria-hidden="true">&times;</span></button> <i
+                                                        class="icon icon ion-ios-close-circle-outline tx-100 tx-danger lh-1 mg-t-20 d-inline-block"></i>
+                                                    <form action="stock-transform-main-delete" method="post">
+                                                        @csrf
+                                                        @method('POST')
+                                                        <h4 class="tx-danger mg-b-20">هل تريد الحذف بالفعل ؟</h4>
+                                                        <input type="hidden" value="{{$item->id}}" name="id" class="form-control">
+                                                        <p class="mg-b-20 mg-x-20">في حالة الموافقة لا يمكنك التراجع عن هذا الاجراء !</p>
+                                                        <button class="btn ripple btn-danger pd-x-25" type="submit">نعم , حذف</button>
+                                                        <button class="btn ripple btn-secondary" data-dismiss="modal" type="button">إلغاء</button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>                                    
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
                 </div>
+
             </div>
         </div>
         <!--/div-->
-
+        <!-- row closed -->
     </div>
-    </div>
-    <!-- row closed -->
-    </div>
-    {{-- // modal delete alert    --}}
-    <div class="modal" id="deleteModal">
-        <div class="modal-dialog modal-dialog-centered" role="document">
-            <div class="modal-content tx-size-sm">
-                <div class="modal-body tx-center pd-y-20 pd-x-20">
-                    <button aria-label="Close" class="close" data-dismiss="modal" type="button"><span
-                            aria-hidden="true">&times;</span></button> <i
-                        class="icon icon ion-ios-close-circle-outline tx-100 tx-danger lh-1 mg-t-20 d-inline-block"></i>
-                    <form action="stockTranformss/destroy" method="post" id="delete_stockTranforms">
-                        @csrf
-                        @method('DELETE')
-                        <h4 class="tx-danger mg-b-20">هل تريد حذف هذا السجل بالفعل ؟</h4>
-                        <input type="hidden" id="name" readonly name="name" class="form-control">
-                        <p class="mg-b-20 mg-x-20">في حالة الموافقة لا يمكنك التراجع عن هذا الاجراء !</p>
-                        <button class="btn ripple btn-danger pd-x-25" type="submit">نعم , حذف السجل</button>
-                        <button class="btn ripple btn-secondary" data-dismiss="modal" type="button">إلغاء</button>
-                    </form>
-                </div>
-            </div>
-        </div>
     </div>
     <!-- Container closed -->
     </div>
     <!-- main-content closed -->
 @endsection
 @section('js')
-    <!-- Internal Data tables -->
-    <script src="{{ URL::asset('assets/plugins/datatable/js/jquery.dataTables.min.js') }}"></script>
-    <script src="{{ URL::asset('assets/plugins/datatable/js/dataTables.dataTables.min.js') }}"></script>
-    <script src="{{ URL::asset('assets/plugins/datatable/js/dataTables.responsive.min.js') }}"></script>
-    <script src="{{ URL::asset('assets/plugins/datatable/js/responsive.dataTables.min.js') }}"></script>
-    <script src="{{ URL::asset('assets/plugins/datatable/js/jquery.dataTables.js') }}"></script>
-    <script src="{{ URL::asset('assets/plugins/datatable/js/dataTables.bootstrap4.js') }}"></script>
-    <script src="{{ URL::asset('assets/plugins/datatable/js/dataTables.buttons.min.js') }}"></script>
-    <script src="{{ URL::asset('assets/plugins/datatable/js/buttons.bootstrap4.min.js') }}"></script>
-    <script src="{{ URL::asset('assets/plugins/datatable/js/jszip.min.js') }}"></script>
-    <script src="{{ URL::asset('assets/plugins/datatable/js/pdfmake.min.js') }}"></script>
-    <script src="{{ URL::asset('assets/plugins/datatable/js/vfs_fonts.js') }}"></script>
-    <script src="{{ URL::asset('assets/plugins/datatable/js/buttons.html5.min.js') }}"></script>
-    <script src="{{ URL::asset('assets/plugins/datatable/js/buttons.print.min.js') }}"></script>
-    <script src="{{ URL::asset('assets/plugins/datatable/js/buttons.colVis.min.js') }}"></script>
-    <script src="{{ URL::asset('assets/plugins/datatable/js/dataTables.responsive.min.js') }}"></script>
-    <script src="{{ URL::asset('assets/plugins/datatable/js/responsive.bootstrap4.min.js') }}"></script>
-    <!--Internal  Datatable js -->
-    <script src="{{ URL::asset('assets/js/table-data.js') }}"></script>
-    {{-- modals  --}}
-    <script src="{{ URL::asset('assets/js/modal.js') }}"></script>
-    <!--Internal  Notify js -->
+    <!-- Internal Select2 js-->
+    <script src="{{ URL::asset('assets/plugins/select2/js/select2.min.js') }}"></script>
+    <!--Internal  Form-elements js-->
+    <script src="{{ URL::asset('assets/js/advanced-form-elements.js') }}"></script>
+    <!-- Internal form-elements js -->
+    <script src="{{ URL::asset('assets/js/form-elements.js') }}"></script>
+    {{-- notify js --}}
     <script src="{{ URL::asset('assets/plugins/notify/js/notifIt.js') }}"></script>
     <script src="{{ URL::asset('assets/plugins/notify/js/notifit-custom.js') }}"></script>
 
-    {{-- delete script  --}}
     <script>
-        $(document).ready(function() {
-            $('#deleteModal').on('show.bs.modal', function(event) {
-                var button = $(event.relatedTarget);
-                var id = button.data('id');
-                var modal = $(this);
-                $('#delete_stockTranforms').attr('action', '{{ route('stock.transform.delete', ':id') }}'
-                    .replace(
-                        ':id', id));
-            });
-        });
+        $('select').select2();
     </script>
 @endsection

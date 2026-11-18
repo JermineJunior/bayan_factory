@@ -18,6 +18,13 @@ class SupplierController extends Controller
     public function index(): View
     {
         $suppliers = Supplier::get();
+        foreach ($suppliers as $supplier) {
+            $tree_id = Tree4::where('tree4_name', $supplier->name)->first();
+            if (!$tree_id) {
+                continue;
+            }
+            $supplier->supplier_id = $tree_id->id;
+        }
         return view('supplier.index', compact('suppliers'));
     }
 
@@ -47,7 +54,7 @@ class SupplierController extends Controller
                 ],
             );
             DB::commit();
-            return back()->with('success_created', 'تمت اضافة البيانات بنجاح');
+            return redirect()->route('supplier.index')->with('success_created', 'تمت اضافة البيانات بنجاح');
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', 'حدث خطأ اثناء العملية');
@@ -58,7 +65,7 @@ class SupplierController extends Controller
     {
         try {
             DB::beginTransaction();
-            $tree4 = Tree4::whereTree4_name($supplier->name);
+            $tree4 = Tree4::whereTree4_name($supplier->name)->first();
             $supplier->update(
                 attributes: [
                     'name' => $request->name,
@@ -111,7 +118,7 @@ class SupplierController extends Controller
             ->when($search, function ($query) use ($search) {
                 $query->where('tree4_name', 'like', '%' . $search . '%');
             });
-            
+
         $tree4 = $query->whereTree3_code(2301)->get();
 
         $formattedResults = $tree4->map(function ($item) {
@@ -121,5 +128,69 @@ class SupplierController extends Controller
             ];
         });
         return response()->json($formattedResults);
+    }
+
+    public function addSupplier(Request $request): JsonResponse
+    {
+        try {
+            DB::beginTransaction();
+
+            Supplier::create([
+                'name' => $request->name,
+                'email' => $request->email,
+                'phone' => $request->phone,
+                'address' => $request->address,
+            ]);
+
+            $tree4 = Tree4::whereTree3_code(2301)->orderBy('id', 'DESC')->first();
+            $tree4_code = $tree4 ? $tree4->tree4_code + 1 : '230100001';
+
+            $supplier = Tree4::create([
+                'tree4_name' => $request->name,
+                'tree4_code' => $tree4_code,
+                'tree3_id' => 12,
+                'tree3_code' => 2301,
+                'user_id' => Auth::id(),
+            ]);
+
+            DB::commit();
+            return response()->json([
+                'success' => true,
+                'newSupplier' => [
+                    'id' => $supplier->id,
+                    'name' => $supplier->tree4_name,
+                ],
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(
+                [
+                    'success' => false,
+                    'message' => $e->getMessage(),
+                ],
+                500,
+            );
+        }
+    }
+
+    public function checkEmail(Request $request): JsonResponse
+    {
+        $id = $request->input('id');
+        $exists = Supplier::where('email', $request->email)->where('id', '!=', $id)->exists(); // تحقق من وجود الباركود في قاعدة البيانات
+        return response()->json(['isUnique' => !$exists]);
+    }
+
+    public function checkName(Request $request): JsonResponse
+    {
+        $id = $request->input('id');
+        $exists = Tree4::where('tree4_name', $request->name)->where('id', '!=', $id)->exists(); // تحقق من وجود الباركود في قاعدة البيانات
+        return response()->json(['isUnique' => !$exists]);
+    }
+
+    public function checkPhone(Request $request): JsonResponse
+    {
+        $id = $request->input('id');
+        $exists = Supplier::where('phone', $request->phone)->where('id', '!=', $id)->exists(); // تحقق من وجود الباركود في قاعدة البيانات
+        return response()->json(['isUnique' => !$exists]);
     }
 }

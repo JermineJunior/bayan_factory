@@ -22,10 +22,10 @@ class StoreCustomerRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' =>'required|string|max:255',
-            'email' =>'nullable|email|unique:customers,email',
-            'address' =>'required|string|max:255',
-            'phone' =>'required|unique:customers,phone',
+            'name' =>'required|string|max:255|unique:customers,name|unique:customers,name',
+            'email' =>'nullable|email|unique:customers,email|unique:customers,email',
+            'address' =>'nullable|string|max:255',
+            'phone' =>'nullable|unique:customers,phone|unique:customers,phone',
         ];
     }
 }

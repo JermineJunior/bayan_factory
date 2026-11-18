@@ -28,6 +28,7 @@
         <div class="col-xl-12">
             <div class="card">
                 <div class="card-header pb-0">
+
                     @if ($errors->any())
                         <div class="alert alert-outline-warning" role="alert">
                             <button aria-label="Close" class="close" data-dismiss="alert" type="button">
@@ -37,6 +38,16 @@
                                 <br>
                             @endforeach
                         </div>
+                    @endif
+                    @if (session()->has('error_created'))
+                        <script>
+                            window.onload = function() {
+                                notif({
+                                    msg: "هذا الاسم مستخدم من قبل",
+                                    type: "success"
+                                })
+                            }
+                        </script>
                     @endif
                     @if (session()->has('success_created'))
                         <script>
@@ -70,12 +81,18 @@
                         </script>
                     @endif
 
-                    <div class="col-sm-6 col-md-4 col-xl-3 mg-t-20">
-                        @can('اضافة خزنة')
-                            <a class="modal-effect btn btn-primary btn-block" data-effect="effect-super-scaled"
-                                data-toggle="modal" href="#addModal"><i class="fa fa-plus"> </i>&nbsp;&nbsp;إضافة خزنة
-                                </i></a>
-                        @endcan
+                    <div class="col-sm-6 col-md-4 col-xl-12 mg-t-20">
+                        <div class="d-flex justify-content-between gap-2">
+                            @can('اضافة خزنة')
+                                <a class="modal-effect btn btn-primary" data-effect="effect-super-scaled" data-toggle="modal"
+                                    href="#addModal"><i class="fa fa-plus"> </i>&nbsp;&nbsp;إضافة خزنة
+                                    </i></a>
+                            @endcan
+
+                            <a href="javascript:history.back()" class="btn btn-warning">
+                                <i class="fa fa-arrow-right"></i>&nbsp;&nbsp;رجوع
+                            </a>
+                        </div>
                     </div>
                     {{-- <p class="tx-12 tx-gray-500 mb-2">Example of Valex Simple Table. <a href="">Learn more</a></p>  --}}
                 </div>
@@ -140,12 +157,12 @@
                         <h6 class="modal-title">إضافة خزنة جديدة </h6><button aria-label="Close" class="close"
                             data-dismiss="modal" type="button"><span aria-hidden="true">&times;</span></button>
                     </div>
-                    <form action="{{ route('safe.store') }}" method="post">
+                    <form id="safeForm" action="{{ route('safe.store') }}" method="post">
                         @csrf
                         <div class="modal-body">
                             <div class="form-group">
                                 <span class="tx-danger">*</span><label for="exampleInputEmail1">إسم الخزنة </label>
-                                <input type="text" name="name" id="name" class="form-control" required>
+                                <input type="text" name="name" id="name" class="form-control" autocomplete="off">
                             </div>
 
                         </div>
@@ -170,9 +187,11 @@
                         @csrf
                         @method('PUT')
                         <div class="modal-body">
+                            <input type="hidden" value="" name="id" id="safe_id">
                             <div class="form-group">
                                 <span class="tx-danger">*</span><label>اسم الخزنة</label>
-                                <input id="name_ed" type="text" name="name" class="form-control" required>
+                                <input id="name_ed" type="text" name="name" class="form-control"
+                                    autocomplete="off" >
                             </div>
 
                             <div class="modal-footer">
@@ -240,6 +259,12 @@
     <script src="{{ URL::asset('assets/plugins/notify/js/notifIt.js') }}"></script>
     <script src="{{ URL::asset('assets/plugins/notify/js/notifit-custom.js') }}"></script>
 
+    {{-- form_validation --}}
+    <script src="{{ URL::asset('assets/plugins/form_validation/jquery.form.js') }}"></script>
+    <script src="{{ URL::asset('assets/plugins/form_validation/jquery.validate.min.js') }}"></script>
+    <script src="{{ URL::asset('assets/plugins/form_validation/additional-methods.min.js') }}"></script>
+    <script src="{{ URL::asset('assets/plugins/form_validation/messages_ar.js') }}"></script>
+
     {{-- delete script  --}}
     <script>
         $(document).ready(function() {
@@ -252,6 +277,7 @@
                 $('#edit_safe').attr('action', '{{ route('safe.update', ':id') }}'.replace(':id',
                     id));
                 modal.find('.modal-body #name_ed').val(name);
+                modal.find('.modal-body #safe_id').val(id);
             });
 
             $('#deleteModal').on('show.bs.modal', function(event) {
@@ -289,6 +315,97 @@
                     }
                 });
             });
+
+            $('#safeForm').validate({
+                rules: {
+                    name: {
+                        required: true,
+                        uniqueName:true,
+                    }
+
+                },
+                messages: {
+                    name: {
+                        required: "يرجى إدخال الاسم من فضلك.",
+                        uniqueName:'هذا الاسم موجود بالفعل في النظام.'
+                    },
+                    
+                },
+                errorPlacement: function(error, element) {
+                    if (element.closest('.input-group').length) {
+                        error.insertAfter(element.closest('.input-group'));
+                    } else if (element.hasClass('select2-hidden-accessible')) {
+                        // ✅ التعامل مع `select2`
+                        error.insertAfter(element.next('.select2'));
+                    } else {
+                        error.insertAfter(element);
+                    }
+                },
+                errorElement: "span",
+                errorClass: "text-danger",
+                highlight: function(element) {
+                    $(element).closest('.form-group').addClass('has-error');
+                },
+                unhighlight: function(element) {
+                    $(element).closest('.form-group').removeClass('has-error');
+                }
+            });
+
+            $('#edit_safe').validate({
+                rules: {
+                    name: {
+                        required: true,
+                        uniqueName:true,
+                    }
+
+                },
+                messages: {
+                    name: {
+                        required: "يرجى إدخال الاسم من فضلك.",
+                        uniqueName:'هذا الاسم موجود بالفعل في النظام.'
+                    },
+                    
+                },
+                errorPlacement: function(error, element) {
+                    if (element.closest('.input-group').length) {
+                        error.insertAfter(element.closest('.input-group'));
+                    } else if (element.hasClass('select2-hidden-accessible')) {
+                        // ✅ التعامل مع `select2`
+                        error.insertAfter(element.next('.select2'));
+                    } else {
+                        error.insertAfter(element);
+                    }
+                },
+                errorElement: "span",
+                errorClass: "text-danger",
+                highlight: function(element) {
+                    $(element).closest('.form-group').addClass('has-error');
+                },
+                unhighlight: function(element) {
+                    $(element).closest('.form-group').removeClass('has-error');
+                }
+            });
+
+            $.validator.addMethod("uniqueName", function(value, element) {
+                if (value == '') {
+                    return isValid = true;
+                }
+                let isValid = false;
+                $.ajax({
+                    url: '{{ route('safe.checkName') }}', // مسار التحقق من الباركود
+                    data: {
+                        name: value,
+                        id: $('#safe_id').val()
+                    },
+                    type: 'GET',
+                    async: false, // تأكد من أن التحقق يتم بشكل متزامن
+                    success: function(response) {
+                        isValid = response.isUnique; // إذا كانت النتيجة صحيحة (فريد)
+                    }
+                });
+                return isValid;
+            }, "هذا الاسم موجود بالفعل في النظام.");
+
         });
     </script>
 @endsection

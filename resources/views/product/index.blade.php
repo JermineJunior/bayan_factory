@@ -15,8 +15,8 @@
     <div class="breadcrumb-header justify-content-between">
         <div class="my-auto">
             <div class="d-flex">
-                <h5 class="content-title mb-0 my-auto"> ادارة المنتجات</h5><span class="text-muted mt-1 tx-13 mr-2 mb-0">/
-                    قائمة المنتجات</span>
+                <h5 class="content-title mb-0 my-auto"> ادارة المنتجات و الخام</h5><span class="text-muted mt-1 tx-13 mr-2 mb-0">/
+                    قائمة المنتجات و الخام</span>
             </div>
         </div>
     </div>
@@ -37,6 +37,14 @@
                             @endforeach
                         </div>
                     @endif
+
+                    @if (session()->has('error'))
+                        <div class="alert alert-danger">
+                            {{ session('error') }}
+                        </div>                    
+                    @endif                    
+
+                    
                     @if (session()->has('success_created'))
                         <script>
                             window.onload = function() {
@@ -69,12 +77,18 @@
                         </script>
                     @endif
 
-                    <div class="col-sm-6 col-md-4 col-xl-3 mg-t-20">
-                        @can('اضافة منتج')
-                            <a class="btn btn-primary btn-block" href="{{ route('product.create') }}"><i class="fa fa-plus">
-                                </i>&nbsp;&nbsp;إضافة منتج
-                                </i></a>
-                        @endcan
+                    <div class="col-sm-6 col-md-4 col-xl-12 mg-t-20">
+                        <div class="d-flex justify-content-between gap-2">
+                            @can('اضافة منتج')
+                                <a class="btn btn-primary" href="{{ route('product.create') }}"><i class="fa fa-plus">
+                                    </i>&nbsp;&nbsp;إضافة
+                                    </i></a>
+                            @endcan
+
+                            <a href="javascript:history.back()" class="btn btn-warning">
+                                <i class="fa fa-arrow-right"></i>&nbsp;&nbsp;رجوع
+                            </a>
+                        </div>
                     </div>
                     {{-- <p class="tx-12 tx-gray-500 mb-2">Example of Valex Simple Table. <a href="">Learn more</a></p>  --}}
                 </div>
@@ -83,11 +97,12 @@
                         <table class="table text-md-nowrap" id="example1">
                             <thead>
                                 <tr>
-                                    <th class="wd-5p border-bottom-0">#</th>
-                                    <th class="wd-10p border-bottom-0">الاسم</th>
+                                    <th style="text-align: center; width:7%">#</th>
+                                    <th >الاسم</th>
+                                    {{-- <th >الاسم العلمي</th> --}}
                                     <th class="wd-25p border-bottom-0">الكمية</th>
-                                    <th class="wd-20p border-bottom-0">القسم</th>
-                                    <th class="wd-20p border-bottom-0">تاريخ الصلاحية</th>
+                                    <th class="wd-15p border-bottom-0">التصنيف</th>
+                                    {{-- <th class="wd-20p border-bottom-0">تاريخ الصلاحية</th> --}}
                                     <th class="wd-5p">الحالة</th>
                                     <th class="wd-15p border-bottom-0">العمليات </th>
 
@@ -97,11 +112,13 @@
 
                                 @foreach ($products as $product)
                                     <tr data-id="{{ $product->id }}">
-                                        <td>{{ $loop->iteration }}</td>
+                                        <td style="text-align: center">{{ $loop->iteration }}</td>
                                         <td>{{ $product->name }}</td>
-                                        <td>{{ $product->convertQuantity($product->stocks->sum('pivot.quantity'))  }}</td>
+                                        {{-- <td>{{ $product->name_en }}</td> --}}
+                                        <td>{{$product->available }}</td>
+                                        {{-- <td>{{ $product->convertQuantity($product->available) }}</td> --}}
                                         <td>{{ $product->category->name }}</td>
-                                        <td>{{ $product->expire_date }}</td>
+                                        {{-- <td>{{ $product->expire_date }}</td> --}}
                                         <!-- عرض عدد الحجاج في هذه الحملة -->
                                         <td>
                                             <button
@@ -112,7 +129,8 @@
                                         </td>
                                         <td>
                                             @can('تعديل منتج')
-                                                <a class="btn btn-outline-success btn-sm" href="{{ route('product.edit',$product->id) }}" title="تعديل">
+                                                <a class="btn btn-outline-success btn-sm"
+                                                    href="{{ route('product.edit', $product->id) }}" title="تعديل">
                                                     <i class="fa fa-edit">
                                                     </i></a>
                                             @endcan
@@ -123,13 +141,13 @@
                                                     <i class="fa fa-trash">
                                                     </i></a>
                                             @endcan
-                                            @can('الارصدة الافتتاحية للمنتجات')
+                                            {{-- @can('الارصدة الافتتاحية للمنتجات')
                                                 <a class="btn btn-outline-info btn-sm"
                                                      href="{{ route('product.opening',$product->id) }}" data-id="{{ $product->id }}"
                                                     title="الارصدة الافتتاحية للمنتجات">
                                                     <i class="fa fa-box">
                                                     </i></a>
-                                            @endcan
+                                            @endcan --}}
                                         </td>
                                     </tr>
                                 @endforeach
@@ -139,6 +157,8 @@
                 </div>
             </div>
         </div>
+    </div>
+    </div>
     </div>
     {{-- // modal delete alert    --}}
     <div class="modal" id="deleteModal">

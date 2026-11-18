@@ -58,7 +58,7 @@ class Tree4Controller extends Controller
 
     public function select2(Request $request): JsonResponse
     {
-        $search = $request->get('q'); 
+        $search = $request->get('q');
         $exclude = $request->input('exclude', []);
         // بدء الاستعلام الأساسي
         if ($search != null) {
@@ -89,5 +89,26 @@ class Tree4Controller extends Controller
             });
         }
         return response()->json($formattedResults);
+    }
+
+    public function filter(Request $request)
+    {
+        if ($request->type == 'all') {
+            $trees = Tree4::whereStatus(1)->get();
+        } elseif ($request->type == 'customers') {
+            $trees = Tree4::whereStatus(1)->where('tree3_code', 1205)->get();
+        } elseif ($request->type == 'suppliers') {
+            $trees = Tree4::whereStatus(1)->where('tree3_code', 2301)->get();
+        } elseif ($request->type == 'cash') {
+            $trees = Tree4::whereStatus(1)->where('tree3_code', 1202)->get();
+        } elseif ($request->type == 'others') {
+            $trees = Tree4::whereStatus(1)
+                ->whereNotIn('tree3_code', [1205, 2301, 1202])
+                ->get();
+        } else {
+            $trees = collect(); // لو ما لقى أي نوع
+        }
+
+        return response()->json($trees);
     }
 }

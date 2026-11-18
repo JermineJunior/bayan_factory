@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use Carbon\Carbon;
-use App\Models\Restriction;
 use App\Models\SaleInvoice;
 use App\Models\PurchaseInvoice;
 use App\Models\SaleInvoiceReturn;
@@ -19,7 +18,6 @@ class HomeController extends Controller
      */
     public function index()
     {
-        // أسماء الأشهر بالعربية
         $arabicMonths = [
             1 => 'يناير',
             2 => 'فبراير',
@@ -36,10 +34,10 @@ class HomeController extends Controller
         ];
 
         // إحضار بيانات المبيعات حسب الأشهر
-        $sales = SaleInvoice::selectRaw('SUM(total_amount) as total, MONTH(created_at) as month')->groupBy('month')->orderBy('month')->get()->keyBy('month');
+        $sales = SaleInvoice::where('entag_ERF_id',null)->selectRaw('SUM(total_amount) as total, MONTH(created_at) as month')->whereYear('created_at', date('Y'))->where('branch_id', session('branch_id'))->groupBy('month')->orderBy('month')->get()->keyBy('month');
 
         // إحضار بيانات المشتريات حسب الأشهر
-        $purchases = PurchaseInvoice::selectRaw('SUM(total_amount) as total, MONTH(created_at) as month')->groupBy('month')->orderBy('month')->get()->keyBy('month');
+        $purchases = PurchaseInvoice::where('entag_status_purchase',null)->selectRaw('SUM(total_amount) as total, MONTH(created_at) as month')->whereYear('created_at', date('Y'))->where('branch_id', session('branch_id'))->groupBy('month')->orderBy('month')->get()->keyBy('month');
 
         // تجهيز بيانات الأشهر لكل المخططات
         $months = [];
@@ -53,12 +51,14 @@ class HomeController extends Controller
         }
 
         // حساب إجمالي المبيعات والمردودات
-        $totalSales = SaleInvoice::whereMonth('created_at', now()->month)->count();
-        $totalSalesReturns = SaleInvoiceReturn::whereMonth('created_at', now()->month)->count();
+        $totalSales = SaleInvoice::where('entag_ERF_id','=',null)
+        ->whereMonth('created_at', now()->month)->where('branch_id', session('branch_id'))->count();
+      
+        $totalSalesReturns = SaleInvoiceReturn::whereMonth('created_at', now()->month)->where('branch_id', session('branch_id'))->count();
 
         // حساب إجمالي المشتريات والمردودات
-        $totalPurchases = PurchaseInvoice::whereMonth('created_at', now()->month)->count();
-        $totalPurchaseReturns = PurchaseInvoiceReturn::whereMonth('created_at', now()->month)->count();
+        $totalPurchases = PurchaseInvoice::where('supplier_id','!=',null)->whereMonth('created_at', now()->month)->where('branch_id', session('branch_id'))->count();
+        $totalPurchaseReturns = PurchaseInvoiceReturn::whereMonth('created_at', now()->month)->where('branch_id', session('branch_id'))->count();
 
         // مخطط المبيعات (Bar Chart)
         $salesChart = new Chart();
@@ -100,6 +100,25 @@ class HomeController extends Controller
                 'maintainAspectRatio' => false,
             ]);
 
-        return view('dashboard.index', compact('totalSales','totalSalesReturns','totalPurchases','totalPurchaseReturns','salesChart', 'purchaseChart', 'salesComparisonChart', 'purchaseComparisonChart'));
+
+
+
+            // طلبات تم تنفيذها
+            $talab_finished = PurchaseInvoice::where('branch_id', session('branch_id'))
+            ->where('entag_status_purchase',1)->count();
+
+            /// طلبات قيد التنفيذ
+            $talab_under_process = PurchaseInvoice::where('branch_id', session('branch_id'))
+            ->where('entag_status_purchase',0)->count();
+
+
+    $date = Carbon::now();
+    // Get the Arabic month name
+    $arabicMonthName = $date->translatedFormat('F'); // 'F' for full month name            
+
+        return view('dashboard.index', compact('totalSales', 'totalSalesReturns',
+         'totalPurchases', 'totalPurchaseReturns', 'salesChart', 'purchaseChart', 
+         'salesComparisonChart', 'purchaseComparisonChart','talab_finished',
+         'arabicMonthName','talab_under_process'));
     }
 }

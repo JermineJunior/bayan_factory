@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Bank;
 use App\Models\Stock;
 use App\Models\Tree4;
 use App\Models\Product;
-use App\Models\Operation;
 use Illuminate\View\View;
+use App\Models\ProductCard;
 use App\Models\Restriction;
+use App\Models\StockDetail;
 use Illuminate\Http\Request;
+use App\Models\Representative;
 use App\Models\PurchaseInvoice;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -21,45 +24,73 @@ class PurchaseInvoiceController extends Controller
 {
     public function index(): View
     {
-        $purchase_invoices = PurchaseInvoice::get();
+        $purchase_invoices = PurchaseInvoice::
+        where('supplier_id','!=',null)
+        ->where('branch_id', session('branch_id'))->orderByDesc('id')->get();
         return view('purchase.index', compact('purchase_invoices'));
     }
 
     public function create(): View
     {
-        $check = PurchaseInvoice::orderBy('id', 'desc')->first();
-        if ($check) {
-            $last_invoice_number = $check->invoice_number;
-            $invoice_number = $last_invoice_number + 1;
-        } else {
-            $invoice_number = random_int(999, 9999);
-        }
+        $invoice_number=0;
+        $invoice_number = PurchaseInvoice::max('invoice_number') +1;
+	
+		
+  //       if ($invoice != null) {
+		// 	$invoice = PurchaseInvoice::where('invoice_number',$invoice->invoice_number)->first();
+		// 	dd($invoice->invoice_number);
+  //           $invoice_number = $invoice->invoice_number +1;
+  //       } else {
+  //           $invoice_number ++;
+  //       }
+
+		
+        
         $suppliers = Tree4::whereTree3_code(2301)->whereStatus(1)->get();
+        $representatives = Representative::statusActive()->get();
         $stocks = Stock::statusActive()->get();
-        return view('purchase.create', compact('suppliers', 'invoice_number', 'stocks'));
+        $safes = Tree4::where('tree3_code', '1202')->get();
+        $banks = Tree4::where('tree3_code', '1203')->get();
+        // category_id 1 => خام
+        $products = Product::where('category_id',1)->with('stocks', 'units')->orderByDesc('id')->get();
+        foreach ($banks as $bank) {
+            $bank_no = Bank::where('name', $bank->tree4_name)->first();
+            $bank->no_bank = $bank_no->no_bank;
+        }
+        return view('purchase.create', compact('suppliers', 'representatives', 'invoice_number', 'stocks', 'safes', 'banks', 'products'));
     }
 
     public function store(StorePurchaseRequest $request): RedirectResponse
     {
-        try {
+        if ($request->supplier_id == null) {
+            return back()->withErrors(['error' => 'المورد مطلوب']);
+        }
+        
+        // try {
             DB::beginTransaction();
+            $invoice_status = $request->deferend_amount != '' ? 0 : 1;
             $purchase_invoice = PurchaseInvoice::create(
                 attributes: [
                     'supplier_id' => $request->get('supplier_id'),
+                    'representative_id' => $request->get('representative_id'),
                     'invoice_number' => $request->get('invoice_number'),
                     'invoice_date' => $request->get('invoice_date'),
                     'stock_id' => $request->get('stock_id'),
                     'sub_total_amount' => $request->get('sub_total'),
                     'discount_amount' => $request->get('discount'),
                     'tax_amount' => $request->get('tax'),
+                    'tax_status' => $request->get('tax_status') ? 1 : 0,
                     'total_amount' => $request->get('total'),
-                    'payment_status' => $request->get('payment_status'),
                     'status' => 1,
-                    'payment_method' => $request->get('payment_method'),
-                    'cash_id' => $request->get('cash_id'),
-                    'bank_id' => $request->get('bank_id'),
-                    'cash_amount' => $request->get('cash_amount'),
-                    'bank_amount' => $request->get('bank_amount'),
+                    'cash_name' => $request->get('cash_name'),
+                    'bank_name' => $request->get('bank_name'),
+                    'cash_amount_total' => $request->get('cash_amount_total'),
+                    'bank_amount_total' => $request->get('bank_amount_total'),
+                    'process_no' => $request->get('process_no'),
+                    'deferend_amount' => $request->get('deferend_amount'),
+                    'invoice_status' => $invoice_status,
+                    'branch_id' => session('branch_id'),
+                    'user_id' => Auth::id(),
                 ],
             );
 
@@ -68,6 +99,8 @@ class PurchaseInvoiceController extends Controller
                     attributes: [
                         'product_id' => $product_id,
                         'qty' => $request->qty[$index],
+                        'bounce' => $request->bounce[$index],
+                        'expire_date' => $request->expire_date[$index],
                         'price' => $request->price[$index],
                         'unit_id' => $request->unit_id[$index],
                         'row_sub_total' => $request->row_sub_total[$index],
@@ -76,120 +109,478 @@ class PurchaseInvoiceController extends Controller
 
                 $product = Product::whereId($product_id)->first();
                 $product_unit = $product->units()->where('unit_id', $request->unit_id[$index])->first();
-                $qty = $request->qty[$index] * $product_unit->pivot->conversion_factor;
+                $qty = ((float) str_replace(',', '', $request->qty[$index]) + (float) str_replace(',', '', $request->bounce[$index])) * $product_unit->pivot->conversion_factor;
 
                 $productStock = $product->stocks()->where('stock_id', $request->stock_id)->first();
 
+                StockDetail::create([
+                    'product_id' => $product_id,
+                    'unit_id' => $request->unit_id[$index],
+                    'stock_id' => $request->stock_id,
+                    'wared' => $qty,
+                    'user_id' => Auth::id(),
+                    'type' => 2,
+                    'branch_id' => session('branch_id'),
+                    'purchase_invoice_id' => $purchase_invoice->id,
+                ]);
+
                 if ($productStock) {
+                    $productCard =
+                        ProductCard::where('product_id', $product->id) // تأكد من استخدام product_id بدلاً من prodcut_id
+                            ->latest()
+                            ->first() ?? null;
+
+                    $blance = $productCard->balance ?? 0;
                     $newQuantity = $productStock->pivot->quantity + $qty;
                     $product->stocks()->syncWithoutDetaching([
                         $request->stock_id => ['quantity' => $newQuantity],
                     ]);
+                    $productCard = new ProductCard(); // تأكد من موديل ProductCard
+                    $productCard->document_number = $purchase_invoice->invoice_number;
+                    $productCard->product_id = $product->id;
+                    $productCard->note = 'فاتورة مشتريات'; // وصف الحركة
+                    $productCard->quantity_in = $qty; // الكمية الواردة
+                    $productCard->quantity_out = 0; // لا يوجد صرف في هذه الحركة
+                    $productCard->balance = $blance + $qty; // الرصيد بعد الحركة
+                    $productCard->type = 3; // نوع الحركة (قاتورة مشتريات)
+                    $productCard->save();
                 }
             }
 
-            $last_constant_number = Operation::max('constant_number');
+            $last_constant_number = Restriction::max('constant_number');
             $constant_number = $last_constant_number ? $last_constant_number + 1 : 1;
 
-            if ($request->payment_status == 0 && $request->supplier_id == null) {
-                $id = $request->cash_id != null ? $request->cash_id : ($request->bank_id != null ? $request->bank_id : '');
-                if ($request->payment_method == 1 || $request->payment_method == 2) {
-                    $tree4 = Tree4::find($id);
-
-                    $operation = $this->operation(4, $tree4->id, 520100001, $tree4->tree4_code, $request->total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع عن طريق الكاش');
-
-                    $this->restriction(4, 520100001, $request->total, 0, $constant_number, $purchase_invoice, $operation, 'فاتورة مشتريات تم الدفع عن طريق الكاش');
-                    $this->restriction($tree4->id, $tree4->tree4_code, 0, $request->total, $constant_number, $purchase_invoice, $operation, 'فاتورة مشتريات تم الدفع عن طريق الكاش');
-                } elseif ($request->payment_method == 3) {
-                    $tree4_cash = Tree4::find($request->cash_id);
-                    $tree4_bank = Tree4::find($request->bank_id);
-
-                    $operation_cash = $this->operation(4, $tree4_cash->id, 520100001, $tree4_cash->tree4_code, $request->cash_amount, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع عن طريق الكاش');
-                    $operation_bank = $this->operation(4, $tree4_bank->id, 520100001, $tree4_bank->tree4_code, $request->bank_amount, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع عن طريق الكاش');
-
-                    $this->restriction(4, 520100001, $request->total, 0, $constant_number, $purchase_invoice, $operation_bank, 'فاتورة مشتريات تم الدفع عن طريق الكاش');
-                    $this->restriction($tree4_cash->id, $tree4_cash->tree4_code, 0, $request->cash_amount, $constant_number, $purchase_invoice, $operation_cash, 'فاتورة مشتريات تم الدفع عن طريق الكاش');
-                    $this->restriction($tree4_bank->id, $tree4_bank->tree4_code, 0, $request->bank_amount, $constant_number, $purchase_invoice, $operation_bank, 'فاتورة مشتريات تم الدفع عن طريق الكاش');
-                }
-            } elseif ($request->payment_status == 0 && $request->supplier_id != null) {
+            $bayan ='صرف نظير مشتريات';
+            // يوجد عميل 
+            if ( $request->supplier_id != '') {
                 $tree4_supplier = Tree4::find($request->supplier_id);
-                $id = $request->cash_id != null ? $request->cash_id : ($request->bank_id != null ? $request->bank_id : '');
-                if ($request->payment_method == 1 || $request->payment_method == 2) {
-                    $tree4 = Tree4::find($id);
+                $note ='فاتورة مشتريات بواسطة'.' '.$tree4_supplier->tree4_name;
 
-                    $operation1 = $this->operation(4, $tree4_supplier->id, 520100001, $tree4_supplier->tree4_code, $request->total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                    $operation2 = $this->operation($tree4_supplier->id, $tree4->id, $tree4_supplier->tree4_code, $tree4->tree4_code, $request->total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
+                // يوجد متبقي بالفاتورة
+                if ($request->deferend_amount >= 1) {
+                    Restriction::create([
+                        'tree4_id' => $tree4_supplier->id,
+                        'tree4_code' => $tree4_supplier->tree4_code, 
+                        'madin' => 0,
+                        'dain' => $request->deferend_amount,  //الحساب الدائن
+                        'date' => today(),
+                        'node' => $note,
+                        'constant_number' => $constant_number,
+                        'type' => 2,
+                        'purchase_invoice_id' => $purchase_invoice->id,
+                        'user_id' => Auth::id(),
+                        'branch_id' => session('branch_id'),
+                    ]);                    
+                }                 
 
-                    $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, 0, $request->total, $constant_number, $purchase_invoice, $operation1, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction(4, 520100001, $request->total, 0, $constant_number, $purchase_invoice, $operation1, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction($tree4->id, $tree4->tree4_code, 0, $request->total, $constant_number, $purchase_invoice, $operation2, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, $request->total, 0, $constant_number, $purchase_invoice, $operation2, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                } elseif ($request->payment_method == 3) {
-                    $tree4_cash = Tree4::find($request->cash_id);
-                    $tree4_bank = Tree4::find($request->bank_id);
+                if ($request->cash_amount_total !='' && $request->bank_amount_total != '') {
+                    // مدفوع كاش
+                    $tree4 = Tree4::find($request->cash_name);
+                    $total = $request->cash_amount_total;
 
-                    $operation1 = $this->operation(4, $tree4_supplier->id, 520100001, $tree4_supplier->tree4_code, $request->total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                    $operation2 = $this->operation($tree4_supplier->id, $tree4_cash->id, $tree4_supplier->tree4_code, $tree4_cash->tree4_code, $request->cash_amount, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                    $operation3 = $this->operation($tree4_supplier->id, $tree4_bank->id, $tree4_supplier->tree4_code, $tree4_bank->tree4_code, $request->bank_amount, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
+                    Restriction::create([
+                        'tree4_id' => $tree4->id,
+                        'tree4_code' => $tree4_supplier->tree4_code, 
+                        'madin' => 0,  
+                        'dain' => $total,  // الحساب  الدائن
+                        'date' => today(),
+                        'node' => $bayan,
+                        'constant_number' => $constant_number,
+                        'type' => 2,
+                        'purchase_invoice_id' => $purchase_invoice->id,
+                        'user_id' => Auth::id(),
+                        'branch_id' => session('branch_id'),
+                    ]);  
 
-                    $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, 0, $request->total, $constant_number, $purchase_invoice, $operation1, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction(4, 520100001, $request->total, 0, $constant_number, $purchase_invoice, $operation1, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction($tree4_cash->id, $tree4_cash->tree4_code, 0, $request->cash_amount, $constant_number, $purchase_invoice, $operation2, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, $request->cash_amount, 0, $constant_number, $purchase_invoice, $operation2, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction($tree4_bank->id, $tree4_bank->tree4_code, 0, $request->bank_amount, $constant_number, $purchase_invoice, $operation3, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, $request->bank_amount, 0, $constant_number, $purchase_invoice, $operation3, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
+                    // المدفوع بالبنك 
+                    $tree4 = Tree4::find($request->bank_name);
+                    $total = $request->bank_amount_total;
+
+                    Restriction::create([
+                        'tree4_id' => $tree4->id,
+                        'tree4_code' => $tree4_supplier->tree4_code, 
+                        'madin' => 0,  
+                        'dain' => $total, // الحساب الدائن
+                        'date' => today(),
+                        'node' => $bayan,
+                        'constant_number' => $constant_number,
+                        'type' => 2,
+                        'purchase_invoice_id' => $purchase_invoice->id,
+                        'user_id' => Auth::id(),
+                        'branch_id' => session('branch_id'),
+                    ]); 
+
+                }else if ($request->cash_amount_total == '' && $request->bank_amount_total != '') {
+                    // المدفوع بالبنك 
+                    
+                    $tree4 = Tree4::find($request->bank_name);
+                    $total = $request->bank_amount_total;
+
+                    Restriction::create([
+                        'tree4_id' => $tree4->id,
+                        'tree4_code' => $tree4_supplier->tree4_code, 
+                        'madin' => 0,  
+                        'dain' => $total,  // الحساب الدائن
+                        'date' => today(),
+                        'node' => $bayan,
+                        'constant_number' => $constant_number,
+                        'type' => 2,
+                        'purchase_invoice_id' => $purchase_invoice->id,
+                        'user_id' => Auth::id(),
+                        'branch_id' => session('branch_id'),
+                    ]);   
+                                    
+
+                }else if ($request->cash_amount_total != '' && $request->bank_amount_total == '') {
+                    // مدفوع كاش
+                    $tree4 = Tree4::find($request->cash_name);
+                    $total = $request->cash_amount_total;
+
+                    Restriction::create([
+                        'tree4_id' => $tree4->id,
+                        'tree4_code' => $tree4_supplier->tree4_code, 
+                        'madin' => 0,  
+                        'dain' => $total, // الحساب الدائن
+                        'date' => today(),
+                        'node' => $bayan,
+                        'constant_number' => $constant_number,
+                        'type' => 2,
+                        'purchase_invoice_id' => $purchase_invoice->id,
+                        'user_id' => Auth::id(),
+                        'branch_id' => session('branch_id'),
+                    ]);  
+
+                }else if($request->cash_amount_total == '' && $request->bank_amount_total == ''){             
+                }                    
+            }else if($request->customer_id == '' && $request->dedeferend_amountf <= 0){
+                if ($request->cash_amount_total != ''){
+                    // مدفوع كاش
+                    $total = $request->cash_amount_total;
+                    $tree4 = Tree4::find($request->cash_name);
+
+                    Restriction::create([
+                        'tree4_id' => $tree4->id,
+                        // 'tree4_code' => $tree4_supplier->tree4_code, 
+                        'madin' => 0,
+                        'dain' => $total,  // الحساب الدائن
+                        'date' => today(),
+                        'node' => $bayan,
+                        'constant_number' => $constant_number,
+                        'type' => 2,
+                        'purchase_invoice_id' => $purchase_invoice->id,
+                        'user_id' => Auth::id(),
+                        'branch_id' => session('branch_id'),
+                    ]);  
                 }
-            } elseif ($request->payment_status == 1 && $request->supplier_id != null) {
-                $tree4_supplier = Tree4::find($request->supplier_id);
 
-                $operation = $this->operation(4, $tree4_supplier->id, 520100001, $tree4_supplier->tree4_code, $request->total, $constant_number, $purchase_invoice, 'فاتورة مشتريات عن طريق الاجل ');
+                if ($request->cash_amount_total != ''){
+                    // مدفوع كاش
+                    $total = $request->cash_amount_total;
+                    $tree4 = Tree4::find($request->bank_name);
 
-                $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, 0, $request->total, $constant_number, $purchase_invoice, $operation, 'فاتورة مشتريات عن طريق الاجل ');
-                $this->restriction(4, 520100001, $request->total, 0, $constant_number, $purchase_invoice, $operation, 'فاتورة مشتريات عن طريق الاجل ');
-            }
+                    Restriction::create([
+                        'tree4_id' => $tree4->id,
+                        // 'tree4_code' => $tree4_supplier->tree4_code, 
+                        'madin' => 0,  
+                        'dain' => $total, // الحساب الدائن
+                        'date' => today(),
+                        'node' => $bayan,
+                        'constant_number' => $constant_number,
+                        'type' => 2,
+                        'purchase_invoice_id' => $purchase_invoice->id,
+                        'user_id' => Auth::id(),
+                        'branch_id' => session('branch_id'),
+                    ]);  
+                }
+               
+            }else if($request->customer_id == '' && $request->dedeferend_amountf >= 1){
+                // يوجد عميل 
+                return back()->with('error', ' يوجد اجل العميل مطلوب!');
+            }               
+            // يوجد مورد 
+            // if ( $request->supplier_id != '') {
+            //     $tree4_supplier = Tree4::find($request->supplier_id);
+            //     $note ='فاتورة مشتريات بواسطة'.' '.$tree4_supplier->tree4_name;
+
+            //     Restriction::create([
+            //         'tree4_id' =>4,
+            //         'tree4_code' => 520100001, // الحساب المدين
+            //         'madin' => $request->deferend_amount,
+            //         'dain' => 0,
+            //         'date' => today(),
+            //         'node' => $note,
+            //         'constant_number' => $constant_number,
+            //         'type' => 2,
+            //         'purchase_invoice_id' => $purchase_invoice->id,
+            //         'user_id' => Auth::id(),
+            //         'branch_id' => session('branch_id'),
+            //     ]);     
+
+            //     // يوجد متبقي بالفاتورة
+            //     if ($request->deferend_amount != '') {
+            //         Restriction::create([
+            //             'tree4_id' => $tree4_supplier->id,
+            //             'tree4_code' => $tree4_supplier->tree4_code, 
+            //             'madin' => 0,
+            //             'dain' => $request->deferend_amount,
+            //             'date' => today(),
+            //             'node' => $note,
+            //             'constant_number' => $constant_number,
+            //             'type' => 2,
+            //             'purchase_invoice_id' => $purchase_invoice->id,
+            //             'user_id' => Auth::id(),
+            //             'branch_id' => session('branch_id'),
+            //         ]);                                      
+            //     }                 
+
+            //     if ($request->cash_amount_total !='' && $request->bank_amount_total != '') {
+            //         $bank_account = Tree4::find($request->bank_name)->tree4_code;
+            //         $note ='تم دفع المبلغ بواسطة'.' '.$tree4_supplier->tree4_name;
+
+            //         $total = $request->cash_amount_total +$request->bank_amount_total;
+            
+            //         if ($request->deferend_amount != '') {
+            //         // Restriction::create([
+            //         //     'tree4_id' => 4,
+            //         //     'tree4_code' => $tree4_supplier->tree4_code, 
+            //         //     'madin' => 0,
+            //         //     'dain' => $request->deferend_amount,
+            //         //     'date' => today(),
+            //         //     'node' => $note,
+            //         //     'constant_number' => $constant_number,
+            //         //     'type' => 2,
+            //         //     'purchase_invoice_id' => $purchase_invoice->id,
+            //         //     'user_id' => Auth::id(),
+            //         //     'branch_id' => session('branch_id'),
+            //         // ]); 
+
+            //         // Restriction::create([
+            //         //     'tree4_id' =>4,
+            //         //     'tree4_code' => 520100001, // الحساب الدائن
+            //         //     'madin' => $total,
+            //         //     'dain' => 0,
+            //         //     'date' => today(),
+            //         //     'node' => $note,
+            //         //     'constant_number' => $constant_number,
+            //         //     'type' => 2,
+            //         //     'purchase_invoice_id' => $purchase_invoice->id,
+            //         //     'user_id' => Auth::id(),
+            //         //     'branch_id' => session('branch_id'),
+            //         // ]);   
+            //         }
+
+            //     }else if ($request->cash_amount_total == '' && $request->bank_amount_total != '') {
+            //         // المدفوع بالبنك 
+                  
+            //         $total =$request->bank_amount_total;
+   
+            //         // Restriction::create([
+            //         //     'tree4_id' =>4,
+            //         //     'tree4_code' => 520100001, // الحساب المدين
+            //         //     'madin' => $total,
+            //         //     'dain' => 0,
+            //         //     'date' => today(),
+            //         //     'node' => $note,
+            //         //     'constant_number' => $constant_number,
+            //         //     'type' => 2,
+            //         //     'purchase_invoice_id' => $purchase_invoice->id,
+            //         //     'user_id' => Auth::id(),
+            //         //     'branch_id' => session('branch_id'),
+            //         // ]);   
+                    
+            //     if ($request->deferend_amount != '') {
+            //         // Restriction::create([
+            //         //     'tree4_id' => $tree4_supplier->id,
+            //         //     'tree4_code' => $tree4_supplier->tree4_code, 
+            //         //     'madin' => 0,
+            //         //     'dain' => $request->bank_amount_total,
+            //         //     'date' => today(),
+            //         //     'node' => $note,
+            //         //     'constant_number' => $constant_number,
+            //         //     'type' => 2,
+            //         //     'purchase_invoice_id' => $purchase_invoice->id,
+            //         //     'user_id' => Auth::id(),
+            //         //     'branch_id' => session('branch_id'),
+            //         // ]);                   
+            //     }  
+
+            //     }else if ($request->cash_amount_total != '' && $request->bank_amount_total == '') {
+
+            //         // $total = $request->cash_amount_total;
+            //         // Restriction::create([
+            //         //     'tree4_id' =>4,
+            //         //     'tree4_code' => 520100001, 
+            //         //     'madin' => 0,
+            //         //     'dain' => $total,
+            //         //     'date' => today(),
+            //         //     'node' => $note,
+            //         //     'constant_number' => $constant_number,
+            //         //     'type' => 2,
+            //         //     'purchase_invoice_id' => $purchase_invoice->id,
+            //         //     'user_id' => Auth::id(),
+            //         //     'branch_id' => session('branch_id'),
+            //         // ]);   
+                    
+            //         // if ($request->deferend_amount != '') {
+            //         //     Restriction::create([
+            //         //         'tree4_id' => $tree4_supplier->id,
+            //         //         'tree4_code' => $tree4_supplier->tree4_code, 
+            //         //         'madin' => 0,
+            //         //         'dain' => $request->cash_amount_total,
+            //         //         'date' => today(),
+            //         //         'node' => $note,
+            //         //         'constant_number' => $constant_number,
+            //         //         'type' => 2,
+            //         //         'purchase_invoice_id' => $purchase_invoice->id,
+            //         //         'user_id' => Auth::id(),
+            //         //         'branch_id' => session('branch_id'),
+            //         //     ]);                    
+            //         // }                        
+                    
+            //     }else if($request->cash_amount_total == '' && $request->bank_amount_total == ''){
+                        
+            //         // Restriction::create([
+            //         //     'tree4_id' =>4,
+            //         //     'tree4_code' => 520100001, 
+            //         //     'madin' => 0, 
+            //         //     'dain' => $request->deferend_amount, 
+            //         //     'date' => today(),
+            //         //     'node' => $note,
+            //         //     'constant_number' => $constant_number,
+            //         //     'type' => 2,
+            //         //     'purchase_invoice_id' => $purchase_invoice->id,
+            //         //     'user_id' => Auth::id(),
+            //         //     'branch_id' => session('branch_id'),
+            //         // ]);        
+                    
+            //         // if ($request->deferend_amount != '') {
+            //         //     Restriction::create([
+            //         //         'tree4_id' => $tree4_supplier->id,
+            //         //         'tree4_code' => $tree4_supplier->tree4_code, 
+            //         //         'madin' => 0,
+            //         //         'dain' => $request->deferend_amount,
+            //         //         'date' => today(),
+            //         //         'node' => $note,
+            //         //         'constant_number' => $constant_number,
+            //         //         'type' => 2,
+            //         //         'sale_invoice_id' => $purchase_invoice->id,
+            //         //         'user_id' => Auth::id(),
+            //         //         'branch_id' => session('branch_id'),
+            //         //     ]);                    
+            //         // }                      
+            //     }                    
+            // }else{
+            // // لا يوجد مورد 
+            //     return back()->with('error', 'المورد مطلوب!');
+            // }                
+
+            // if (($request->cash_amount_total != '' || $request->bank_amount_total != '') && $request->supplier_id == null) {
+            //     if ($request->cash_amount_total != '') {
+            //         $tree4 = Tree4::find($request->cash_name);
+
+            //         $this->restriction(4, 520100001, $request->cash_amount_total, 0, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع عن طريق الكاش');
+            //         $this->restriction($tree4->id, $tree4->tree4_code, 0, $request->cash_amount_total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع عن طريق الكاش');
+            //     }
+
+            //     if ($request->bank_amount_total != '') {
+            //         $tree4 = Tree4::find($request->bank_name);
+
+            //         $this->restriction(4, 520100001, $request->bank_amount_total, 0, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع عن طريق البنك');
+            //         $this->restriction($tree4->id, $tree4->tree4_code, 0, $request->bank_amount_total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع عن طريق البنك');
+            //     }
+            // } elseif (($request->cash_amount_total != '' || $request->bank_amount_total != '') && $request->supplier_id != null) {
+            //     $tree4_supplier = Tree4::find($request->supplier_id);
+            //     $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, 0, $request->total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع  عن طريق مورد');
+            //     $this->restriction(4, 520100001, $request->total, 0, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع عن طريق مورد');
+
+            //     if ($request->cash_amount_total != '') {
+            //         $tree4 = Tree4::find($request->cash_name);
+
+            //         $this->restriction($tree4->id, $tree4->tree4_code, 0, $request->cash_amount_total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع بالكاش عن طريق مورد');
+            //         $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, $request->cash_amount_total, 0, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع بالكاش عن طريق مورد');
+            //     }
+            //     if ($request->bank_amount_total != '') {
+            //         $tree4 = Tree4::find($request->bank_name);
+
+            //         $this->restriction($tree4->id, $tree4->tree4_code, 0, $request->bank_amount_total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع بالبنك عن طريق مورد');
+            //         $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, $request->bank_amount_total, 0, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع بالبنك عن طريق مورد');
+            //     }
+            // }
+
+            // if (($request->cash_amount_total == '' || $request->bank_amount_total == '') && $request->deferend_amount != 0.0) {
+            //     $tree4_supplier = Tree4::find($request->supplier_id);
+
+            //     $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, 0, $request->total, $constant_number, $purchase_invoice, 'فاتورة مشتريات عن طريق الاجل ');
+            //     $this->restriction(4, 520100001, $request->total, 0, $constant_number, $purchase_invoice, 'فاتورة مشتريات عن طريق الاجل ');
+            // }
 
             DB::commit();
 
-            return back()->with('success_created', 'Product created successfully.');
-        } catch (\Exception $exception) {
-            DB::rollback();
-            return redirect()
-                ->route('purchase_invoice.create')
-                ->withErrors(['error' => $exception->getMessage()])
-                ->withInput();
-        }
+            if ($request->invoice_save_type == null) {
+                # حفظ و طباعة مباشر
+                return redirect()->route('purchase-invoice-print', $purchase_invoice->id);
+            } else {
+                #   حفظ و معاينه
+                return redirect()->route('purchase-invoice-print-from', $purchase_invoice->id);
+            }               
+
+            // return back()->with('success_created', 'Product created successfully.');
+        // } catch (\Exception $exception) {
+        //     DB::rollback();
+        //     return redirect()
+        //         ->route('purchase_invoice.create')
+        //         ->withErrors(['error' => $exception->getMessage()])
+        //         ->withInput();
+        // }
     }
 
     public function edit(PurchaseInvoice $purchase_invoice): View
     {
         $suppliers = Tree4::whereTree3_code(2301)->whereStatus(1)->get();
+        $representatives = Representative::statusActive()->get();
         $stocks = Stock::statusActive()->get();
-        return view('purchase.edit', compact('purchase_invoice', 'suppliers', 'stocks'));
+        $safes = Tree4::where('tree3_code', '1202')->get();
+        $banks = Tree4::where('tree3_code', '1203')->get();
+        $products = Product::where('category_id',1)->with('stocks', 'units')->inRandomOrder()->take(5)->get();
+        foreach ($banks as $bank) {
+            $bank_no = Bank::where('name', $bank->tree4_name)->first();
+            $bank->no_bank = $bank_no->no_bank;
+        }
+        return view('purchase.edit', compact('purchase_invoice', 'suppliers', 'representatives', 'stocks', 'safes', 'banks', 'products'));
     }
 
     public function update(UpdatePurchaseRequest $request, PurchaseInvoice $purchase_invoice): RedirectResponse
     {
         try {
             DB::beginTransaction();
+            $invoice_status = $request->deferend_amount != '' ? 0 : 1;
             $purchase = $purchase_invoice->details;
+            $old_sale_id = $purchase_invoice->id;
+
             $purchase_invoice->delete();
             $purchase_invoice = PurchaseInvoice::create(
                 attributes: [
                     'supplier_id' => $request->get('supplier_id'),
+                    'representative_id' => $request->get('representative_id'),
                     'invoice_number' => $request->get('invoice_number'),
                     'invoice_date' => $request->get('invoice_date'),
                     'stock_id' => $request->get('stock_id'),
                     'sub_total_amount' => $request->get('sub_total'),
                     'discount_amount' => $request->get('discount'),
                     'tax_amount' => $request->get('tax'),
+                    'tax_status' => $request->get('tax_status') ? 1 : 0,
                     'total_amount' => $request->get('total'),
                     'payment_status' => $request->get('payment_status'),
                     'status' => 1,
-                    'payment_method' => $request->get('payment_method'),
-                    'cash_id' => $request->get('cash_id'),
-                    'bank_id' => $request->get('bank_id'),
-                    'cash_amount' => $request->get('cash_amount'),
-                    'bank_amount' => $request->get('bank_amount'),
+                    'cash_name' => $request->get('cash_name'),
+                    'bank_name' => $request->get('bank_name'),
+                    'cash_amount_total' => $request->get('cash_amount_total'),
+                    'bank_amount_total' => $request->get('bank_amount_total'),
+                    'process_no' => $request->get('process_no'),
+                    'deferend_amount' => $request->get('deferend_amount'),
+                    'invoice_status' => $invoice_status,
+                    'branch_id' => session('branch_id'),
+                    'user_id' => Auth::id(),
                 ],
             );
 
@@ -211,6 +602,8 @@ class PurchaseInvoiceController extends Controller
                     attributes: [
                         'product_id' => $product_id,
                         'qty' => $request->qty[$index],
+                        'bounce' => $request->bounce[$index],
+                        'expire_date' => $request->expire_date[$index],
                         'price' => $request->price[$index],
                         'unit_id' => $request->unit_id[$index],
                         'row_sub_total' => $request->row_sub_total[$index],
@@ -219,81 +612,245 @@ class PurchaseInvoiceController extends Controller
 
                 $product = Product::whereId($product_id)->first();
                 $product_unit = $product->units()->where('unit_id', $request->unit_id[$index])->first();
-                $qty = $request->qty[$index] * $product_unit->pivot->conversion_factor;
+                $qty = ($request->qty[$index] + $request->bounce[$index]) * $product_unit->pivot->conversion_factor;
 
                 $productStock = $product->stocks()->where('stock_id', $request->stock_id)->first();
 
+                StockDetail::create([
+                    'product_id' => $product_id,
+                    'unit_id' => $request->unit_id[$index],
+                    'stock_id' => $request->stock_id,
+                    'wared' => $qty,
+                    'user_id' => Auth::id(),
+                    'type' => 2,
+                    'purchase_invoice_id' => $purchase_invoice->id,
+                ]);
+
                 if ($productStock) {
-                    $newQuantity = $productStock->pivot->quantity + $qty;
+                    $productCard = ProductCard::where('product_id', $product->id)->where('document_number', $purchase_invoice->invoice_number)->where('type', 3)->latest()->first();
+                    $lastProductCard = ProductCard::where('product_id', $product->id)->latest()->first();
+                    $qtyCard = $productCard->quantity_in ?? 0;
+                    $blance = $lastProductCard->balance ?? 0;
+                    $newQuantity = $blance + $qty - $qtyCard;
                     $product->stocks()->syncWithoutDetaching([
                         $request->stock_id => ['quantity' => $newQuantity],
                     ]);
+                    $productCard = new ProductCard(); // تأكد من موديل ProductCard
+                    $productCard->document_number = $purchase_invoice->invoice_number;
+                    $productCard->product_id = $product->id;
+                    $productCard->note = 'فاتورة مشتريات'; // وصف الحركة
+                    $productCard->quantity_in = $qty; // الكمية الواردة
+                    $productCard->quantity_out = 0; // لا يوجد صرف في هذه الحركة
+                    $productCard->balance = $blance + $qty - $qtyCard; // الرصيد بعد الحركة
+                    $productCard->type = 3; // نوع الحركة (قاتورة مشتريات)
+                    $productCard->save();
                 }
             }
 
-            $last_constant_number = Operation::max('constant_number');
+            Restriction::where('purchase_invoice_id',$old_sale_id)->delete();
+
+            $last_constant_number = Restriction::max('constant_number');
             $constant_number = $last_constant_number ? $last_constant_number + 1 : 1;
 
-            if ($request->payment_status == 0 && $request->supplier_id == null) {
-                $id = $request->cash_id != null ? $request->cash_id : ($request->bank_id != null ? $request->bank_id : '');
-                if ($request->payment_method == 1 || $request->payment_method == 2) {
-                    $tree4 = Tree4::find($id);
-
-                    $operation = $this->operation(4, $tree4->id, 520100001, $tree4->tree4_code, $request->total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع عن طريق الكاش');
-
-                    $this->restriction(4, 520100001, $request->total, 0, $constant_number, $purchase_invoice, $operation, 'فاتورة مشتريات تم الدفع عن طريق الكاش');
-                    $this->restriction($tree4->id, $tree4->tree4_code, 0, $request->total, $constant_number, $purchase_invoice, $operation, 'فاتورة مشتريات تم الدفع عن طريق الكاش');
-                } elseif ($request->payment_method == 3) {
-                    $tree4_cash = Tree4::find($request->cash_id);
-                    $tree4_bank = Tree4::find($request->bank_id);
-
-                    $operation_cash = $this->operation(4, $tree4_cash->id, 520100001, $tree4_cash->tree4_code, $request->cash_amount, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع عن طريق الكاش');
-                    $operation_bank = $this->operation(4, $tree4_bank->id, 520100001, $tree4_bank->tree4_code, $request->bank_amount, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع عن طريق الكاش');
-
-                    $this->restriction(4, 520100001, $request->total, 0, $constant_number, $purchase_invoice, $operation_bank, 'فاتورة مشتريات تم الدفع عن طريق الكاش');
-                    $this->restriction($tree4_cash->id, $tree4_cash->tree4_code, 0, $request->cash_amount, $constant_number, $purchase_invoice, $operation_cash, 'فاتورة مشتريات تم الدفع عن طريق الكاش');
-                    $this->restriction($tree4_bank->id, $tree4_bank->tree4_code, 0, $request->bank_amount, $constant_number, $purchase_invoice, $operation_bank, 'فاتورة مشتريات تم الدفع عن طريق الكاش');
-                }
-            } elseif ($request->payment_status == 0 && $request->supplier_id != null) {
+            $bayan ='صرف نظير مشتريات';
+            // يوجد عميل 
+            if ( $request->supplier_id != '') {
                 $tree4_supplier = Tree4::find($request->supplier_id);
-                $id = $request->cash_id != null ? $request->cash_id : ($request->bank_id != null ? $request->bank_id : '');
-                if ($request->payment_method == 1 || $request->payment_method == 2) {
-                    $tree4 = Tree4::find($id);
+                $note ='فاتورة مشتريات بواسطة'.' '.$tree4_supplier->tree4_name;
 
-                    $operation1 = $this->operation(4, $tree4_supplier->id, 520100001, $tree4_supplier->tree4_code, $request->total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                    $operation2 = $this->operation($tree4_supplier->id, $tree4->id, $tree4_supplier->tree4_code, $tree4->tree4_code, $request->total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
+                // يوجد متبقي بالفاتورة
+                if ($request->deferend_amount >= 1) {
+                    Restriction::create([
+                        'tree4_id' => $tree4_supplier->id,
+                        'tree4_code' => $tree4_supplier->tree4_code, 
+                        'madin' => 0,
+                        'dain' => $request->deferend_amount,  //الحساب الدائن
+                        'date' => today(),
+                        'node' => $note,
+                        'constant_number' => $constant_number,
+                        'type' => 2,
+                        'purchase_invoice_id' => $purchase_invoice->id,
+                        'user_id' => Auth::id(),
+                        'branch_id' => session('branch_id'),
+                    ]);                    
+                }                 
 
-                    $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, 0, $request->total, $constant_number, $purchase_invoice, $operation1, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction(4, 520100001, $request->total, 0, $constant_number, $purchase_invoice, $operation1, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction($tree4->id, $tree4->tree4_code, 0, $request->total, $constant_number, $purchase_invoice, $operation2, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, $request->total, 0, $constant_number, $purchase_invoice, $operation2, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                } elseif ($request->payment_method == 3) {
-                    $tree4_cash = Tree4::find($request->cash_id);
-                    $tree4_bank = Tree4::find($request->bank_id);
+                if ($request->cash_amount_total !='' && $request->bank_amount_total != '') {
+                    // مدفوع كاش
+                    $tree4 = Tree4::find($request->cash_name);
+                    $total = $request->cash_amount_total;
 
-                    $operation1 = $this->operation(4, $tree4_supplier->id, 520100001, $tree4_supplier->tree4_code, $request->total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                    $operation2 = $this->operation($tree4_supplier->id, $tree4_cash->id, $tree4_supplier->tree4_code, $tree4_cash->tree4_code, $request->cash_amount, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                    $operation3 = $this->operation($tree4_supplier->id, $tree4_bank->id, $tree4_supplier->tree4_code, $tree4_bank->tree4_code, $request->bank_amount, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
+                    Restriction::create([
+                        'tree4_id' => $tree4->id,
+                        'tree4_code' => $tree4_supplier->tree4_code, 
+                        'madin' => 0,  
+                        'dain' => $total,  // الحساب  الدائن
+                        'date' => today(),
+                        'node' => $bayan,
+                        'constant_number' => $constant_number,
+                        'type' => 2,
+                        'purchase_invoice_id' => $purchase_invoice->id,
+                        'user_id' => Auth::id(),
+                        'branch_id' => session('branch_id'),
+                    ]);  
 
-                    $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, 0, $request->total, $constant_number, $purchase_invoice, $operation1, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction(4, 520100001, $request->total, 0, $constant_number, $purchase_invoice, $operation1, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction($tree4_cash->id, $tree4_cash->tree4_code, 0, $request->cash_amount, $constant_number, $purchase_invoice, $operation2, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, $request->cash_amount, 0, $constant_number, $purchase_invoice, $operation2, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction($tree4_bank->id, $tree4_bank->tree4_code, 0, $request->bank_amount, $constant_number, $purchase_invoice, $operation3, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, $request->bank_amount, 0, $constant_number, $purchase_invoice, $operation3, 'فاتورة مشتريات تم الدفع بالكاش عن طريق عميل');
+                    // المدفوع بالبنك 
+                    $tree4 = Tree4::find($request->bank_name);
+                    $total = $request->bank_amount_total;
+
+                    Restriction::create([
+                        'tree4_id' => $tree4->id,
+                        'tree4_code' => $tree4_supplier->tree4_code, 
+                        'madin' => 0,  
+                        'dain' => $total, // الحساب الدائن
+                        'date' => today(),
+                        'node' => $bayan,
+                        'constant_number' => $constant_number,
+                        'type' => 2,
+                        'purchase_invoice_id' => $purchase_invoice->id,
+                        'user_id' => Auth::id(),
+                        'branch_id' => session('branch_id'),
+                    ]); 
+
+                }else if ($request->cash_amount_total == '' && $request->bank_amount_total != '') {
+                    // المدفوع بالبنك 
+                    
+                    $tree4 = Tree4::find($request->bank_name);
+                    $total = $request->bank_amount_total;
+
+                    Restriction::create([
+                        'tree4_id' => $tree4->id,
+                        'tree4_code' => $tree4_supplier->tree4_code, 
+                        'madin' => 0,  
+                        'dain' => $total,  // الحساب الدائن
+                        'date' => today(),
+                        'node' => $bayan,
+                        'constant_number' => $constant_number,
+                        'type' => 2,
+                        'purchase_invoice_id' => $purchase_invoice->id,
+                        'user_id' => Auth::id(),
+                        'branch_id' => session('branch_id'),
+                    ]);   
+                                    
+
+                }else if ($request->cash_amount_total != '' && $request->bank_amount_total == '') {
+                    // مدفوع كاش
+                    $tree4 = Tree4::find($request->cash_name);
+                    $total = $request->cash_amount_total;
+
+                    Restriction::create([
+                        'tree4_id' => $tree4->id,
+                        'tree4_code' => $tree4_supplier->tree4_code, 
+                        'madin' => 0,  
+                        'dain' => $total, // الحساب الدائن
+                        'date' => today(),
+                        'node' => $bayan,
+                        'constant_number' => $constant_number,
+                        'type' => 2,
+                        'purchase_invoice_id' => $purchase_invoice->id,
+                        'user_id' => Auth::id(),
+                        'branch_id' => session('branch_id'),
+                    ]);  
+
+                }else if($request->cash_amount_total == '' && $request->bank_amount_total == ''){             
+                }                    
+            }else if($request->customer_id == '' && $request->dedeferend_amountf <= 0){
+                if ($request->cash_amount_total != ''){
+                    // مدفوع كاش
+                    $total = $request->cash_amount_total;
+                    $tree4 = Tree4::find($request->cash_name);
+
+                    Restriction::create([
+                        'tree4_id' => $tree4->id,
+                        // 'tree4_code' => $tree4_supplier->tree4_code, 
+                        'madin' => 0,
+                        'dain' => $total,  // الحساب الدائن
+                        'date' => today(),
+                        'node' => $bayan,
+                        'constant_number' => $constant_number,
+                        'type' => 2,
+                        'purchase_invoice_id' => $purchase_invoice->id,
+                        'user_id' => Auth::id(),
+                        'branch_id' => session('branch_id'),
+                    ]);  
                 }
-            } elseif ($request->payment_status == 1 && $request->supplier_id != null) {
-                $tree4_supplier = Tree4::find($request->supplier_id);
 
-                $operation = $this->operation(4, $tree4_supplier->id, 520100001, $tree4_supplier->tree4_code, $request->total, $constant_number, $purchase_invoice, 'فاتورة مشتريات عن طريق الاجل ');
+                if ($request->cash_amount_total != ''){
+                    // مدفوع كاش
+                    $total = $request->cash_amount_total;
+                    $tree4 = Tree4::find($request->bank_name);
 
-                $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, 0, $request->total, $constant_number, $purchase_invoice, $operation, 'فاتورة مشتريات عن طريق الاجل ');
-                $this->restriction(4, 520100001, $request->total, 0, $constant_number, $purchase_invoice, $operation, 'فاتورة مشتريات عن طريق الاجل ');
-            }
+                    Restriction::create([
+                        'tree4_id' => $tree4->id,
+                        // 'tree4_code' => $tree4_supplier->tree4_code, 
+                        'madin' => 0,  
+                        'dain' => $total, // الحساب الدائن
+                        'date' => today(),
+                        'node' => $bayan,
+                        'constant_number' => $constant_number,
+                        'type' => 2,
+                        'purchase_invoice_id' => $purchase_invoice->id,
+                        'user_id' => Auth::id(),
+                        'branch_id' => session('branch_id'),
+                    ]);  
+                }
+               
+            }else if($request->customer_id == '' && $request->dedeferend_amountf >= 1){
+                // يوجد عميل 
+                return back()->with('error', ' يوجد اجل العميل مطلوب!');
+            }            
 
+            // if (($request->cash_amount_total != '' || $request->bank_amount_total != '') && $request->supplier_id == null) {
+            //     if ($request->cash_amount_total != '') {
+            //         $tree4 = Tree4::find($request->cash_name);
+
+            //         $this->restriction(4, 520100001, $request->cash_amount_total, 0, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع عن طريق الكاش');
+            //         $this->restriction($tree4->id, $tree4->tree4_code, 0, $request->cash_amount_total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع عن طريق الكاش');
+            //     }
+
+            //     if ($request->bank_amount_total != '') {
+            //         $tree4 = Tree4::find($request->bank_name);
+
+            //         $this->restriction(4, 520100001, $request->bank_amount_total, 0, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع عن طريق البنك');
+            //         $this->restriction($tree4->id, $tree4->tree4_code, 0, $request->bank_amount_total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع عن طريق البنك');
+            //     }
+            // } elseif (($request->cash_amount_total != '' || $request->bank_amount_total != '') && $request->supplier_id != null) {
+            //     $tree4_supplier = Tree4::find($request->supplier_id);
+            //     $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, 0, $request->total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع  عن طريق مورد');
+            //     $this->restriction(4, 520100001, $request->total, 0, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع عن طريق مورد');
+
+            //     if ($request->cash_amount_total != '') {
+            //         $tree4 = Tree4::find($request->cash_name);
+
+            //         $this->restriction($tree4->id, $tree4->tree4_code, 0, $request->cash_amount_total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع بالكاش عن طريق مورد');
+            //         $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, $request->cash_amount_total, 0, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع بالكاش عن طريق مورد');
+            //     }
+            //     if ($request->bank_amount_total != '') {
+            //         $tree4 = Tree4::find($request->bank_name);
+
+            //         $this->restriction($tree4->id, $tree4->tree4_code, 0, $request->bank_amount_total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع بالبنك عن طريق مورد');
+            //         $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, $request->bank_amount_total, 0, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع بالبنك عن طريق مورد');
+            //     }
+            // }
+
+            // if (($request->cash_amount_total == '' || $request->bank_amount_total == '') && $request->deferend_amount != 0.0) {
+            //     $tree4_supplier = Tree4::find($request->supplier_id);
+
+            //     $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, 0, $request->total, $constant_number, $purchase_invoice, 'فاتورة مشتريات عن طريق الاجل ');
+            //     $this->restriction(4, 520100001, $request->total, 0, $constant_number, $purchase_invoice, 'فاتورة مشتريات عن طريق الاجل ');
+            // }
+            
             DB::commit();
 
-            return redirect()->route('purchase_invoice.index')->with('success_created', 'Product created successfully.');
+            if ($request->invoice_save_type == null) {
+                # حفظ و طباعة مباشر
+                return redirect()->route('purchase-invoice-print', $purchase_invoice->id);
+            } else {
+                #   حفظ و معاينه
+                return redirect()->route('purchase-invoice-print-from', $purchase_invoice->id);
+            }                
+
+            // return redirect()->route('purchase_invoice.index')->with('success_created', 'Product created successfully.');
         } catch (\Exception $exception) {
             DB::rollback();
             return back()
@@ -304,25 +861,38 @@ class PurchaseInvoiceController extends Controller
 
     public function destroy(PurchaseInvoice $purchase_invoice): RedirectResponse
     {
+
+        DB::beginTransaction();
         foreach ($purchase_invoice->details as $item) {
             $product = Product::with('stocks', 'units')->find($item->product_id);
             $product_unit = $product->units()->where('unit_id', $item->unit_id)->first();
             $producStock = $product->stocks()->where('stock_id', $purchase_invoice->stock_id)->first();
-            $qty = $item->qty * $product_unit->pivot->conversion_factor;
+            $qty = ($item->qty + $item->bounce) * $product_unit->pivot->conversion_factor;
             $newQuantity = $producStock->pivot->quantity - $qty;
+            $lastProductCard = ProductCard::where('product_id', $product->id)->latest()->first();
+            $blance = $lastProductCard->balance ?? 0;
+            $productCard = new ProductCard(); // تأكد من موديل ProductCard
+            $productCard->document_number = $purchase_invoice->invoice_number;
+            $productCard->product_id = $product->id;
+            $productCard->note = 'حذف فاتورة مشتريات'; // وصف الحركة
+            $productCard->quantity_in = 0; // الكمية الواردة
+            $productCard->quantity_out = $qty; // لا يوجد صرف في هذه الحركة
+            $productCard->balance = $blance - $qty; // الرصيد بعد الحركة
+            $productCard->type = 3; // نوع الحركة (قاتورة مشتريات)
+            $productCard->save();
             $product->stocks()->syncWithoutDetaching([
                 $purchase_invoice->stock_id => ['quantity' => $newQuantity],
             ]);
         }
 
-        $purchase_invoice->delete();
-        return back()->with('success_deleted', 'تم الحذف بنجاح ');
-    }
+        StockDetail::where(['type' => 2,
+            'purchase_invoice_id' => $purchase_invoice->id,
+        ])->delete();        
 
-    public function toggleStatus(PurchaseInvoice $purchase_invoice): JsonResponse
-    {
-        $purchase_invoice->update(['status' => !$purchase_invoice->status]);
-        return response()->json(['status' => $purchase_invoice->status]);
+        $purchase_invoice->delete();
+
+         DB::commit();
+        return back()->with('success_deleted', 'تم الحذف بنجاح ');
     }
 
     public function updateQtyProduct(Request $request): JsonResponse
@@ -339,6 +909,16 @@ class PurchaseInvoiceController extends Controller
             $conversion_factor = $productqty->units()->firstWhere('unit_id', $product['unitId'])->pivot->conversion_factor;
             $qty = $product['qty'] * $conversion_factor;
             $productStock = $productqty->stocks->where('id', $request->stock_id)->first();
+            $lastProductCard = ProductCard::where('product_id', $productqty->id)->latest()->first();
+            $blance = $lastProductCard->balance ?? 0;
+            $productCard = new ProductCard(); // تأكد من موديل ProductCard
+            $productCard->product_id = $productqty->id;
+            $productCard->note = 'حذف فاتورة مشتريات'; // وصف الحركة
+            $productCard->quantity_in = 0; // الكمية الواردة
+            $productCard->quantity_out = $qty; // لا يوجد صرف في هذه الحركة
+            $productCard->balance = $blance - $qty; // الرصيد بعد الحركة
+            $productCard->type = 3; // نوع الحركة (قاتورة مشتريات)
+            $productCard->save();
             $newQuantity = $productStock->pivot->quantity - $qty;
             $productqty->stocks()->syncWithoutDetaching([
                 $request->stock_id => ['quantity' => $newQuantity],
@@ -348,26 +928,9 @@ class PurchaseInvoiceController extends Controller
         return response()->json(['success' => true, 'message' => 'تم تحديث الكمية بنجاح']);
     }
 
-    private function operation($madin_id, $dain_id, $madin, $dain, $total, $constant_number, $purchase_invoice, $node): Operation
+    private function restriction($tree_id, $tree4_code, $madin, $dain, $constant_number, $purchase_invoice, $node): Restriction
     {
-        return Operation::create(
-            attributes: [
-                'madin_id' => $madin_id,
-                'dain_id' => $dain_id,
-                'madin' => $madin,
-                'dain' => $dain,
-                'price' => $total,
-                'constant_number' => $constant_number,
-                'node' => $node,
-                'purchase_invoice_id' => $purchase_invoice->id,
-                'type' => 2,
-                'user_id' => Auth::id(),
-            ],
-        );
-    }
 
-    private function restriction($tree_id, $tree4_code, $madin, $dain, $constant_number, $purchase_invoice, $operation, $node): Restriction
-    {
         return Restriction::create(
             attributes: [
                 'tree4_id' => $tree_id,
@@ -380,8 +943,64 @@ class PurchaseInvoiceController extends Controller
                 'type' => 2,
                 'purchase_invoice_id' => $purchase_invoice->id,
                 'user_id' => Auth::id(),
-                'operation_id' => $operation->id,
+                'branch_id' => session('branch_id'),
             ],
-        );
+        );   
     }
+
+
+    public function search(Request $request): View|JsonResponse
+    {
+        $search = $request->input('search'); // استخدام الاسم في الطلب
+        $stock_id = $request->stock_id ?? null;
+        $type = $request->type;
+        $products = Product::query();
+        if ($stock_id != null) {
+            $products = $products->whereHas('stocks', function ($q) use ($stock_id) {
+                $q->where('stocks.id', $stock_id);
+            });
+        }
+
+        $products = $products
+            ->where(function ($query) use ($search) {
+                $query->whereRaw('LOWER(name) LIKE ?', ['%' . strtolower($search) . '%'])->orWhere('barcode', $search);
+            })
+            ->where('category_id',1)
+            ->with('units')
+            ->whereStatus(1)
+            ->get();
+        // إذا لم يتم العثور على المنتج
+        if (!$products->count() > 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'هذا المنتج غير متوفر .',
+            ]);
+        }
+        if ($stock_id != null) {
+            foreach ($products as $product) {
+                $product->qty = $product->convertQuantity($product->stocks()->where('stock_id', $stock_id)->first()->pivot->quantity);
+                $product->quantity = $product->stocks()->where('stock_id', $stock_id)->first()->pivot->quantity;
+            }
+        }
+
+        if ($type == 3) {
+            return response()->json(['products' => $products]);
+        }
+        return view('sale.search', compact('products', 'stock_id', 'type'));
+    }       
+
+    public function print( $id)
+    {
+        $purchase_invoice=PurchaseInvoice::with('supplier','stock')->find($id);
+        // $branch = Branch::find(session('branch_id'));
+        return view('purchase.print', compact('purchase_invoice'));
+    }
+
+    public function viewPrint( $id)
+    {
+         $purchase_invoice=PurchaseInvoice::with('supplier','stock')->find($id);
+        
+        // $branch = Branch::find(session('branch_id'));
+        return view('purchase.print_from_index', compact('purchase_invoice'));
+    }       
 }

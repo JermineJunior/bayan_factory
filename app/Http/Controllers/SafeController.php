@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Safe;
 use App\Models\Tree4;
 use Illuminate\View\View;
+use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -24,6 +25,11 @@ class SafeController extends Controller
     {
         try {
             DB::beginTransaction();
+
+            $exist_safe = Safe::where('name', $request->name)->exists();
+            if ($exist_safe) {
+                return back();
+            }
 
             $safe = Safe::create(
                 attributes: [
@@ -58,7 +64,10 @@ class SafeController extends Controller
     {
         try {
             Db::beginTransaction();
-
+            $exist_safe = Safe::where('id', '!=', $safe->id)->where('name', $request->name)->exists();
+            if ($exist_safe) {
+                return back()->withErrors(['هذا الاسم مستخدم من قبل']);
+            }
             $tree4 = Tree4::whereTree4_name($safe->name);
             $tree4->update([
                 'tree4_name' => $request->name,
@@ -66,6 +75,7 @@ class SafeController extends Controller
 
             $safe->update([
                 'name' => $request->name,
+                'branch_id' => session('branch_id'),
             ]);
             Db::commit();
             return back()->with('success_updated', 'تم تحديث البيانات بنجاج');
@@ -95,10 +105,19 @@ class SafeController extends Controller
 
     public function toggleStatus(Safe $safe): JsonResponse
     {
-        Tree4::whereTree4_name($safe->name)->update([
-            'status' => !$safe->status,
-        ]);
+        Tree4::whereTree4_name($safe->name)
+            
+            ->update([
+                'status' => !$safe->status,
+            ]);
         $safe->update(['status' => !$safe->status]);
         return response()->json(['status' => $safe->status]);
+    }
+
+    public function checkName(Request $request): JsonResponse
+    {
+        $id = $request->input('id');
+        $exists = Safe::where('name', $request->name)->where('id', '!=', $id)->exists(); // تحقق من وجود الباركود في قاعدة البيانات
+        return response()->json(['isUnique' => !$exists]);
     }
 }

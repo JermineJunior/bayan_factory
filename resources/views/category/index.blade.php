@@ -15,8 +15,8 @@
     <div class="breadcrumb-header justify-content-between">
         <div class="my-auto">
             <div class="d-flex">
-                <h5 class="content-title mb-0 my-auto"> ادارة الاقسام</h5><span class="text-muted mt-1 tx-13 mr-2 mb-0">/
-                    قائمة الاقسام</span>
+                <h5 class="content-title mb-0 my-auto"> ادارة التصنيفات</h5><span class="text-muted mt-1 tx-13 mr-2 mb-0">/
+                    قائمة التصنيفات</span>
             </div>
         </div>
     </div>
@@ -69,13 +69,21 @@
                         </script>
                     @endif
 
-                    <div class="col-sm-6 col-md-4 col-xl-3 mg-t-20">
-                        @can('اضافة قسم')
-                            <a class="modal-effect btn btn-primary btn-block" data-effect="effect-super-scaled"
-                                data-toggle="modal" href="#addModal"><i class="fa fa-plus"> </i>&nbsp;&nbsp;إضافة قسم
-                                </i></a>
-                        @endcan
+                    <div class="col-sm-6 col-md-8 col-xl-12 mg-t-20">
+                        <div class="d-flex justify-content-between gap-2">
+                            {{-- @can('اضافة شركة') --}}
+                                <a class="modal-effect btn btn-primary" data-effect="effect-super-scaled" data-toggle="modal"
+                                    href="#addModal">
+                                    <i class="fa fa-plus"></i>&nbsp;&nbsp;إضافة تصنيف
+                                </a>
+                            {{-- @endcan --}}
+
+                            <a href="javascript:history.back()" class="btn btn-warning">
+                                <i class="fa fa-arrow-right"></i>&nbsp;&nbsp;رجوع
+                            </a>
+                        </div>
                     </div>
+
                     {{-- <p class="tx-12 tx-gray-500 mb-2">Example of Valex Simple Table. <a href="">Learn more</a></p>  --}}
                 </div>
                 <div class="card-body">
@@ -105,7 +113,7 @@
                                             </button>
                                         </td>
                                         <td>
-                                            @can('تعديل القسم')
+                                            @can('تعديل الشركة')
                                                 <a class="modal-effect btn btn-outline-success btn-sm"
                                                     data-effect="effect-super-scaled" data-toggle="modal" href="#editModal"
                                                     data-id="{{ $category->id }}" data-name="{{ $category->name }}"
@@ -113,7 +121,7 @@
                                                     <i class="fa fa-edit">
                                                     </i></a>
                                             @endcan
-                                            @can('حذف القسم')
+                                            @can('حذف الشركة')
                                                 <a class="modal-effect btn btn-outline-danger btn-sm" data-target="#deleteModal"
                                                     data-toggle="modal" href="#deleteModal" data-id="{{ $category->id }}"
                                                     title="حذف">
@@ -136,15 +144,16 @@
             <div class="modal-dialog" role="document">
                 <div class="modal-content modal-content-demo">
                     <div class="modal-header">
-                        <h6 class="modal-title">إضافة قسم جديد </h6><button aria-label="Close" class="close"
+                        <h6 class="modal-title">إضافة تصنيف جديدة </h6><button aria-label="Close" class="close"
                             data-dismiss="modal" type="button"><span aria-hidden="true">&times;</span></button>
                     </div>
-                    <form action="{{ route('category.store') }}" method="post">
+                    <form id="categoryForm" action="{{ route('category.store') }}" method="post">
                         @csrf
                         <div class="modal-body">
                             <div class="form-group">
-                                <span class="tx-danger">*</span><label for="exampleInputEmail1">إسم القسم </label>
-                                <input type="text" name="name" id="name" class="form-control" required>
+                                <span class="tx-danger">*</span><label for="exampleInputEmail1">إسم الشركة </label>
+                                <input type="text" name="name" id="name" class="form-control" autocomplete="off"
+                                    required>
                             </div>
 
                         </div>
@@ -162,17 +171,18 @@
             <div class="modal-dialog" role="document">
                 <div class="modal-content modal-content-demo">
                     <div class="modal-header">
-                        <h6 class="modal-title">تعديل قسم </h6><button aria-label="Close" class="close"
+                        <h6 class="modal-title">تعديل تصنيف </h6><button aria-label="Close" class="close"
                             data-dismiss="modal" type="button"><span aria-hidden="true">&times;</span></button>
                     </div>
                     <form action="#" method="post" id="edit_category">
                         @csrf
                         @method('PUT')
                         <div class="modal-body">
+                            <input type="hidden" value="" name="id" id="category_id">
                             <div class="form-group">
-                                <span class="tx-danger">*</span><label>اسم القسم</label>
+                                <span class="tx-danger">*</span><label>اسم الصتنيف</label>
                                 <input id="name_ed" required type="text" name="name" class="form-control"
-                                    required>
+                                    autocomplete="off" required>
                             </div>
                             <div class="modal-footer">
                                 <button class="btn ripple btn-primary" type="submit">تحديث البيانات </button>
@@ -239,6 +249,14 @@
     <script src="{{ URL::asset('assets/plugins/notify/js/notifIt.js') }}"></script>
     <script src="{{ URL::asset('assets/plugins/notify/js/notifit-custom.js') }}"></script>
 
+    {{-- form_validation --}}
+    <script src="{{ URL::asset('assets/plugins/form_validation/jquery.form.js') }}"></script>
+    <script src="{{ URL::asset('assets/plugins/form_validation/jquery.validate.min.js') }}"></script>
+    <script src="{{ URL::asset('assets/plugins/form_validation/additional-methods.min.js') }}"></script>
+    <script src="{{ URL::asset('assets/plugins/form_validation/messages_ar.js') }}"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+
     {{-- delete script  --}}
     <script>
         $(document).ready(function() {
@@ -251,6 +269,7 @@
                 $('#edit_category').attr('action', '{{ route('category.update', ':id') }}'.replace(':id',
                     id));
                 modal.find('.modal-body #name_ed').val(name);
+                modal.find('.modal-body #category_id').val(id);
             });
 
             $('#deleteModal').on('show.bs.modal', function(event) {
@@ -287,6 +306,137 @@
                         });
                     }
                 });
+            });
+
+            $('#categoryForm').validate({
+                rules: {
+                    name: {
+                        required: true,
+                        uniqueName: true,
+                    }
+
+                },
+                messages: {
+                    name: {
+                        required: "يرجى إدخال الاسم من فضلك.",
+                        uniqueName: 'هذا الاسم موجود بالفعل في النظام.'
+                    },
+
+                },
+                errorPlacement: function(error, element) {
+                    if (element.closest('.input-group').length) {
+                        error.insertAfter(element.closest('.input-group'));
+                    } else if (element.hasClass('select2-hidden-accessible')) {
+                        // ✅ التعامل مع `select2`
+                        error.insertAfter(element.next('.select2'));
+                    } else {
+                        error.insertAfter(element);
+                    }
+                },
+                errorElement: "span",
+                errorClass: "text-danger",
+                highlight: function(element) {
+                    $(element).closest('.form-group').addClass('has-error');
+                },
+                unhighlight: function(element) {
+                    $(element).closest('.form-group').removeClass('has-error');
+                }
+            });
+
+            $('#edit_category').validate({
+                rules: {
+                    name: {
+                        required: true,
+                        uniqueName: true,
+                    }
+
+                },
+                messages: {
+                    name: {
+                        required: "يرجى إدخال الاسم من فضلك.",
+                        uniqueName: 'هذا الاسم موجود بالفعل في النظام.'
+                    },
+
+                },
+                errorPlacement: function(error, element) {
+                    if (element.closest('.input-group').length) {
+                        error.insertAfter(element.closest('.input-group'));
+                    } else if (element.hasClass('select2-hidden-accessible')) {
+                        // ✅ التعامل مع `select2`
+                        error.insertAfter(element.next('.select2'));
+                    } else {
+                        error.insertAfter(element);
+                    }
+                },
+                errorElement: "span",
+                errorClass: "text-danger",
+                highlight: function(element) {
+                    $(element).closest('.form-group').addClass('has-error');
+                },
+                unhighlight: function(element) {
+                    $(element).closest('.form-group').removeClass('has-error');
+                }
+            });
+
+            $.validator.addMethod("uniqueName", function(value, element) {
+                if (value == '') {
+                    return isValid = true;
+                }
+                let isValid = false;
+                $.ajax({
+                    url: '{{ route('category.checkName') }}', // مسار التحقق من الباركود
+                    data: {
+                        name: value,
+                        id: $('#category_id').val()
+                    },
+                    type: 'GET',
+                    async: false, // تأكد من أن التحقق يتم بشكل متزامن
+                    success: function(response) {
+                        isValid = response.isUnique; // إذا كانت النتيجة صحيحة (فريد)
+                    }
+                });
+                return isValid;
+            }, "هذا الاسم موجود بالفعل في النظام.");
+
+            const tableBody = document.querySelector('#example1 tbody');
+
+            const sortable = Sortable.create(tableBody, {
+                animation: 150,
+                handle: 'td', // يمكن تسهيل السحب من أي خلية
+                onEnd: function() {
+                    const order = [];
+                    document.querySelectorAll('#example1 tbody tr').forEach((row, index) => {
+                        order.push({
+                            id: row.getAttribute('data-id'),
+                            position: index + 1
+                        });
+                    });
+
+                    // إرسال الترتيب الجديد إلى السيرفر
+                    fetch('{{ route('category.updateOrder') }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify({
+                                order
+                            })
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            notif({
+                                msg: 'تم حفظ الترتيب الجديد بنجاح',
+                                type: 'success'
+                            });
+                        })
+                        .catch(() => {
+                            notif({
+                                msg: 'حدث خطأ أثناء حفظ الترتيب',
+                                type: 'error'
+                            });
+                        });
+                }
             });
         });
     </script>

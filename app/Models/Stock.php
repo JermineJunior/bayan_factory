@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Stock extends Model
 {
-    protected $fillable = ['name','status'];
+    protected $fillable = ['name', 'status'];
 
     public function scopeStatusActive($query)
     {
@@ -16,6 +16,6 @@ class Stock extends Model
 
     public function products(): BelongsToMany
     {
-        return $this->belongsToMany(Product::class, 'product_stocks')->withPivot('quantity','unit_stock');
+        return $this->belongsToMany(Product::class, 'product_stocks')->withPivot('quantity', 'unit_stock');
     }
 }

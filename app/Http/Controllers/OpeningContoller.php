@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Tree4;
-use App\Models\Operation;
 use Illuminate\View\View;
 use App\Models\Restriction;
 use Illuminate\Http\Request;
@@ -16,14 +15,23 @@ class OpeningContoller extends Controller
 {
     public function index(): View
     {
-        $operations = Operation::with('restrictions')->whereType(7)->get();
+        $operations = Restriction::with('tree4')->where('branch_id',session('branch_id'))
+        ->orderBy('id','desc')->get();
         return view('opening.index', compact('operations'));
     }
 
     public function create(): View
     {
-        $constant_number = Restriction::max('constant_number') + 1;
-        return view('opening.create', compact('constant_number'));
+        $constant_number=0;
+        $invoice = Restriction::latest()->first();
+        if ($invoice != null) {
+            $constant_number = $invoice->invoice_number +1;
+        } else {
+            $constant_number ++;
+        }        
+        $trees = Tree4::whereStatus(1)->orderBy('id','desc')->get();
+
+        return view('opening.create', compact('constant_number','trees'));
     }
 
     public function store(StoreOpeningRequest $request): RedirectResponse
@@ -31,21 +39,11 @@ class OpeningContoller extends Controller
         try {
             DB::beginTransaction();
             if ($request->accountType == 1) {
-                $dain = Tree4::find($request->accountType);
+                $dain = Tree4::find($request->account);
             } elseif ($request->accountType == 2) {
-                $madin = Tree4::find($request->accountType);
+                $madin = Tree4::find($request->account);
             }
-            $operation = Operation::create([
-                'madin_id' => $madin->id ?? null,
-                'dain_id' => $dain->id ?? null,
-                'madin' => $madin->tree4_code ?? null,
-                'dain' => $dain->tree4_code ?? null,
-                'price' => $request->price,
-                'constant_number' => $request->constant_number,
-                'node' => $request->note,
-                'type' => 7,
-                'user_id' => Auth::id(),
-            ]);
+            
 
             if ($request->accountType == 2) {
                 Restriction::create([
@@ -57,8 +55,8 @@ class OpeningContoller extends Controller
                     'node' => $request->note,
                     'constant_number' => $request->constant_number,
                     'type' => 7,
+                    'branch_id' => session('branch_id'),
                     'user_id' => Auth::id(),
-                    'operation_id' => $operation->id,
                 ]);
             }
 
@@ -72,8 +70,8 @@ class OpeningContoller extends Controller
                     'node' => $request->note,
                     'constant_number' => $request->constant_number,
                     'type' => 7,
+                    'branch_id' => session('branch_id'),
                     'user_id' => Auth::id(),
-                    'operation_id' => $operation->id,
                 ]);
             }
 
@@ -83,5 +81,15 @@ class OpeningContoller extends Controller
             DB::rollBack();
             return redirect()->route('opening.index')->withErrors($e->getMessage());
         }
+    }
+
+    public function destroy(Request $request): RedirectResponse
+    {
+        $operation = Restriction::find($request->id);
+        if (!$operation) {
+            return back()->withErrors('حدث خطا ما يرجى المحاولة مرة اخرى');
+        }
+        Restriction::where('constant_number', $operation->constant_number)->delete();
+        return back()->with('success_deleted', 'successfully deleted');
     }
 }

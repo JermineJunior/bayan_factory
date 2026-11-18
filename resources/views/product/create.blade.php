@@ -8,8 +8,8 @@
     <div class="breadcrumb-header justify-content-between">
         <div class="my-auto">
             <div class="d-flex">
-                <h5 class="content-title mb-0 my-auto">إدارة المنتجات</h5>
-                <span class="text-muted mt-1 tx-13 mr-2 mb-0">/ إضافة منتج</span>
+                <h5 class="content-title mb-0 my-auto">إدارة المنتجات و الخام</h5>
+                <span class="text-muted mt-1 tx-13 mr-2 mb-0"> قائمة المنتجات و الخام </span>
             </div>
         </div>
     </div>
@@ -47,25 +47,33 @@
                         @csrf
                         <div class="row">
                             <!-- Barcode -->
-                            <div class="col-md-6">
+                            <div class="col-md-2">
                                 <div class="form-group">
                                     <label for="barcode">باركود المنتج</label>
                                     <input type="text" name="barcode" id="barcode" class="form-control"
-                                        placeholder="ادخل باركود المنتج">
+                                        placeholder="ادخل باركود المنتج" autocomplete="off">
                                 </div>
                             </div>
                             <!-- Name -->
-                            <div class="col-md-6">
+                            <div class="col-md-4">
                                 <div class="form-group">
-                                    <label for="name">اسم المنتج <span class="tx-danger">*</span></label>
+                                    <span class="tx-danger">*</span><label for="name">اسم المنتج </label>
                                     <input type="text" name="name" id="name" class="form-control"
-                                        placeholder="ادخل اسم المنتج">
+                                        placeholder="ادخل اسم المنتج" autocomplete="off">
+                                </div>
+                            </div>
+                            <!-- Name EN -->
+                            <div class="col-md-4" style="display: none">
+                                <div class="form-group">
+                                    <label for="name_en">الاسم العلمي للمنتج </label>
+                                    <input type="text" name="name_en" id="name_en" class="form-control"
+                                        placeholder="ادخل الاسم العلمي للمنتج" autocomplete="off">
                                 </div>
                             </div>
                             <!-- Category -->
-                            <div class="col-md-6">
+                            <div class="col-md-2">
                                 <div class="form-group">
-                                    <label for="category_id">قسم المنتج <span class="tx-danger">*</span></label>
+                                    <span class="tx-danger">*</span><label for="category_id">التصنيفات</label>
                                     <select class="form-control" name="category_id" id="category_id">
                                         @foreach ($categories as $category)
                                             <option value="{{ $category->id }}">{{ $category->name }}</option>
@@ -73,26 +81,10 @@
                                     </select>
                                 </div>
                             </div>
-                            <!-- Purchase Price -->
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label for="purchase_price">سعر الشراء <span class="tx-danger">*</span></label>
-                                    <div class="input-group">
-                                        <input type="number" name="purchase_price" id="purchase_price" class="form-control"
-                                            step="0.01" placeholder="أدخل السعر" style="flex: 2">
-                                        <select name="unit_purchase_price" id="unit_purchase_price" class="form-control"
-                                            style="flex: 1">
-                                            @foreach ($units as $unit)
-                                                <option value="{{ $unit->id }}">{{ $unit->name }}</option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
                             <!-- Reorder Level -->
-                            <div class="col-md-6">
+                            <div class="col-md-4">
                                 <div class="form-group">
-                                    <label for="reorder_level">إعادة الطلب <span class="tx-danger">*</span></label>
+                                    <label for="reorder_level">إعادة الطلب </label>
                                     <div class="input-group">
                                         <input type="number" name="reorder_level" id="reorder_level" class="form-control"
                                             style="flex: 2" placeholder="ادخل اعادة حد الطلب">
@@ -106,9 +98,9 @@
                                 </div>
                             </div>
                             <!-- Expire Date -->
-                            <div class="col-md-6">
+                            <div class="col-md-4" style="display: none">
                                 <div class="form-group">
-                                    <label for="expire_date">تاريخ انتهاء الصلاحية <span class="tx-danger">*</span></label>
+                                    <label for="expire_date">تاريخ انتهاء الصلاحية </label>
                                     <input type="date" name="expire_date" id="expire_date" class="form-control">
                                 </div>
                             </div>
@@ -119,7 +111,8 @@
                                 <br>
                                 <div class="unit-row mb-3">
                                     <div class="row">
-                                        <div class="col-md-4">
+                                        <!-- الوحدة -->
+                                        <div class="col-md-2">
                                             <label for="unit_id" class="form-label">الوحدة</label>
                                             <select name="units[0][unit_id]" id="unit_id" class="form-control">
                                                 @foreach ($units as $unit)
@@ -127,19 +120,49 @@
                                                 @endforeach
                                             </select>
                                         </div>
-                                        <div class="col-md-4">
-                                            <label for="price" class="form-label">السعر</label>
-                                            <input type="number" name="units[0][price]" id="price"
-                                                class="form-control" step="0.01" placeholder="ادخل سعر الوحدة">
+
+
+                                        <!-- سعر الشراء بالدولار -->
+                                        <div class="col-md-2">
+                                            <label for="price_purchase_usd" class="form-label">سعر الشراء جنية مصري ()</label>
+                                            <input type="text" name="units[0][price_purchase_usd]"
+                                                id="price_purchase_usd_0" class="form-control product_price_purchase_usd"
+                                                placeholder="ادخل سعر الشراء جنية مصري">
                                         </div>
+
+                                        <!-- سعر البيع بالدولار -->
+                                        <div class="col-md-2">
+                                            <label for="price_usd" class="form-label">سعر البيع جنية مصري ()</label>
+                                            <input type="text" name="units[0][price_usd]" id="price_usd_0"
+                                                class="form-control product_price_usd"
+                                                placeholder="ادخل سعر البيع جنية مصري">
+                                        </div>
+
+
+                                        <!-- سعر الشراء بالجنيه -->
+                                        <div class="col-md-2">
+                                            <label for="price_purchase" class="form-label">سعر الشراء (جنيه)</label>
+                                            <input type="text" name="units[0][price_purchase]" id="price_purchase_0"
+                                                class="form-control product_price_purchase"
+                                                placeholder="ادخل سعر الشراء بالجنيه">
+                                        </div>
+
+                                        <!-- سعر البيع بالجنيه -->
                                         <div class="col-md-3">
-                                            <label for="conversion_factor" class="form-label">الكمية</label>
-                                            <input type="number" name="units[0][conversion_factor]"
-                                                id="conversion_factor" class="form-control product_conversion_factor"
-                                                placeholder="ادخل كمية الوحدة" value="1" readonly>
+                                            <label for="price" class="form-label">سعر البيع او الاستهلاك (جنيه)</label>
+                                            <input type="text" name="units[0][price]" id="price_0"
+                                                class="form-control product_price" placeholder="ادخل سعر البيع بالجنيه">
+                                        </div>                                        
+
+                                        <!-- معامل التحويل -->
+                                        <div class="col-md-2">
+                                            <input type="hidden" name="units[0][conversion_factor]"
+                                                id="conversion_factor_0" class="form-control product_conversion_factor"
+                                                value="1" readonly>
                                         </div>
                                     </div>
                                 </div>
+
                             </div>
 
                             <div class="col-12">
@@ -147,7 +170,7 @@
                                     وحدة</button>
 
                                 {{-- <button type="button" id="add-stock-row" class="btn btn-info mb-3 mr-3">إضافة
-                                    مخزون</button> --}}
+                                    مخزن</button> --}}
                             </div>
                             <!-- Submit Button -->
                             <div class="col-12 text-center">
@@ -177,31 +200,51 @@
             // إضافة صف جديد للوحدات
             $('#add-unit-row').click(function() {
                 let unitRow = `<div class="unit-row mb-3">
-                    <div class="row">
-                        <div class="col-md-4">
-                            <label for="unit_id_${unitIndex}" class="form-label">الوحدة</label>
-                            <select name="units[${unitIndex}][unit_id]" id="unit_id_${unitIndex}" class="form-control product_unit" required>
-                                @foreach ($units as $unit)
-                                    <option value="{{ $unit->id }}">{{ $unit->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label for="price_${unitIndex}" class="form-label">السعر</label>
-                            <input type="number" name="units[${unitIndex}][price]" id="price_${unitIndex}" class="form-control product_price" step="0.01" required placeholder="ادخل سعر الوحدة">
-                        </div>
-                        <div class="col-md-3">
-                            <label for="conversion_factor_${unitIndex}" class="form-label">الكمية</label>
-                            <input type="number" name="units[${unitIndex}][conversion_factor]" id="conversion_factor_${unitIndex}" class="form-control product_conversion_factor" required placeholder="ادخل كمية عامل التحويل">
-                        </div>
-                        <div class="col-md-1 d-flex align-items-end">
-                            <button type="button" class="btn btn-danger remove-unit-row">حذف</button>
-                        </div>
-                    </div>
-                </div>`;
+                                    <div class="row align-items-end">
+                                        <div class="col-md-2">
+                                            <label for="unit_id_${unitIndex}" class="form-label">الوحدة</label>
+                                            <select name="units[${unitIndex}][unit_id]" id="unit_id_${unitIndex}" class="form-control product_unit" required>
+                                                @foreach ($units as $unit)
+                                                    <option value="{{ $unit->id }}">{{ $unit->name }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+
+                                        <div class="col-md-2">
+                                            <label for="price_purchase_usd_${unitIndex}" class="form-label">سعر الشراء (دولار)</label>
+                                            <input type="text" name="units[${unitIndex}][price_purchase_usd]" id="price_purchase_usd_${unitIndex}" class="form-control product_price_purchase_usd"  placeholder="ادخل السعر بالدولار">
+                                        </div>
+
+                                        <div class="col-md-2" >
+                                            <label for="price_usd_${unitIndex}" class="form-label">سعر البيع (دولار)</label>
+                                            <input type="text" name="units[${unitIndex}][price_usd]" id="price_usd_${unitIndex}" class="form-control product_price_usd"  placeholder="ادخل السعر بالدولار">
+                                        </div>
+
+                                        <div class="col-md-2">
+                                            <label for="price_purchase_${unitIndex}" class="form-label">سعر الشراء (جنيه)</label>
+                                            <input type="text" name="units[${unitIndex}][price_purchase]" id="price_purchase_${unitIndex}" class="form-control product_price_purchase"  placeholder="ادخل السعر بالجنيه">
+                                        </div>                                        
+
+                                        <div class="col-md-2">
+                                            <label for="price_${unitIndex}" class="form-label">سعر البيع (جنيه)</label>
+                                            <input type="text" name="units[${unitIndex}][price]" id="price_${unitIndex}" class="form-control product_price"  placeholder="ادخل السعر بالجنيه">
+                                        </div>
+
+                                        <!-- المعامل + الزر -->
+                                        <div class="col-md-2">
+                                            <label for="conversion_factor_${unitIndex}" class="form-label">معامل الوحدة</label>
+                                            <div class="d-flex gap-2">
+                                                <input type="text" name="units[${unitIndex}][conversion_factor]" id="conversion_factor_${unitIndex}" class="form-control product_conversion_factor" required placeholder="كم تساوي">
+                                                <button type="button" class="btn btn-danger remove-unit-row" title="حذف"><i class="fa fa-trash"></i></button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
 
                 $('#unit-rows').append(unitRow);
 
+                // تفعيل select2 على select الجديد
                 $(`#unit_id_${unitIndex}`).select2();
 
                 // إضافة قواعد التحقق للحقول الجديدة
@@ -212,14 +255,40 @@
                     }
                 });
 
-                $(`#price_${unitIndex}`).rules('add', {
+                // $(`#price_${unitIndex}`).rules('add', {
+                //     required: true,
+                //     number: true,
+                //     messages: {
+                //         required: "يرجى إدخال سعر البيع الوحدة",
+                //         number: "يجب أن يكون سعر البيع عددًا"
+                //     }
+                // });
+
+                // $(`#price_purchase_${unitIndex}`).rules('add', {
+                //     required: true,
+                //     number: true,
+                //     messages: {
+                //         required: "يرجى إدخال سعر الشراء الوحدة",
+                //         number: "يجب أن يكون سعر الشراء عددًا"
+                //     }
+                // });
+
+                $(`#conversion_factor_${unitIndex}`).rules('add', {
                     required: true,
                     number: true,
                     messages: {
-                        required: "يرجى إدخال سعر الوحدة",
-                        number: "يجب أن يكون السعر عددًا"
+                        required: "يرجى إدخال عامل التحويل",
+                        number: "يجب أن يكون عامل التحويل عددًا"
                     }
                 });
+
+                // **هنا: استدعاء دالة attachCommaFormatter على الحقول الجديدة فقط**
+                attachCommaFormatter(`#price_usd_${unitIndex}`);
+                attachCommaFormatter(`#price_purchase_usd_${unitIndex}`);
+                attachCommaFormatter(`#price_${unitIndex}`);
+                attachCommaFormatter(`#price_purchase_${unitIndex}`);
+                attachCommaFormatter(`#conversion_factor_${unitIndex}`);
+
 
                 unitIndex++;
             });
@@ -233,44 +302,36 @@
             $('#productForm').validate({
                 rules: {
                     barcode: {
-                        uniqueBarcode: true // قاعدة التحقق المخصصة للاسم
+                        uniqueBarcode: true // قاعدة التحقق المخصصة الباركود
                     },
                     name: {
                         required: true,
                         uniqueName: true // قاعدة التحقق المخصصة للاسم
                     },
+                    name_en: {
+                        uniqueNameEn: true // قاعدة التحقق المخصصة للاسم العلمي
+                    },
                     category_id: {
                         required: true
                     },
-                    purchase_price: {
-                        required: true,
-                        number: true
-                    },
-                    opening_balance: {
-                        required: true,
-                        number: true
-                    },
                     reorder_level: {
-                        required: true,
                         number: true
                     },
-                    expire_date: {
-                        required: true,
-                        date: true,
-                        after_or_equal_today: true // قاعدة التحقق المخصصة لتاريخ اليوم أو بعده
-                    },
-                    'units[0][unit_id]': {
-                        required: true,
-                    },
-                    'units[0][price]': {
-                        required: true,
-                    },
-                    'units[0][conversion_factor]': {
-                        required: true,
-                    },
-                    'stocks[0][quantity]': {
-                        required: true,
-                    },
+                    // 'units[0][unit_id]': {
+                    //     required: true,
+                    // },
+                    // 'units[0][price]': {
+                    //     required: true,
+                    // },
+                    // 'units[0][price_purchase]': {
+                    //     required: true,
+                    // },
+                    // 'units[0][conversion_factor]': {
+                    //     required: true,
+                    // },
+                    // 'stocks[0][quantity]': {
+                    //     required: true,
+                    // },
                 },
                 messages: {
                     barcode: {
@@ -280,43 +341,43 @@
                         required: "يرجى إدخال اسم المنتج",
                         uniqueName: "اسم المنتج موجود بالفعل في النظام"
                     },
+                    name_en: {
+                        uniqueNameEn: "الاسم العلمي للمنتج موجود بالفعل في النظام"
+                    },
                     category_id: {
-                        required: "يرجى اختيار قسم المنتج"
+                        required: "يرجى اختيار شركة المنتج"
                     },
                     'stock_id[]': {
-                        required: "يرجى اختيار مخزون المنتج"
+                        required: "يرجى اختيار مخزن المنتج"
                     },
                     purchase_price: {
-                        required: "يرجى إدخال سعر الشراء",
                         number: "يجب أن يكون سعر الشراء رقمًا"
                     },
-                    opening_balance: {
-                        required: "يرجى إدخال الرصيد الافتتاحي",
-                        number: "يجب أن يكون الرصيد الافتتاحي رقمًا"
-                    },
                     reorder_level: {
-                        required: "يرجى إدخال مستوى إعادة الطلب",
                         number: "يجب أن يكون مستوى إعادة الطلب رقمًا"
                     },
-                    expire_date: {
-                        required: "يرجى إدخال تاريخ انتهاء الصلاحية"
-                    },
-                    'units[0][unit_id]': {
-                        required: 'يرجى اختيار الوحدة'
-                    },
-                    'units[0][price]': {
-                        required: 'يرجى ادخال سعر الوحدة'
-                    },
-                    'stocks[0][quantity]': {
-                        required: 'يرجى ادخال الكمية للمخزون'
-                    }
+                    // 'units[0][unit_id]': {
+                    //     required: 'يرجى اختيار الوحدة'
+                    // },
+                    // 'units[0][price]': {
+                    //     required: 'يرجى ادخال سعر بيع الوحدة'
+                    // },
+                    // 'units[0][price_purchase]': {
+                    //     required: 'يرجى ادخال سعر شراء الوحدة'
+                    // },
+                    // 'stocks[0][quantity]': {
+                    //     required: 'يرجى ادخال الكمية للمخزن'
+                    // }
                 },
                 errorPlacement: function(error, element) {
                     if (element.closest('.input-group').length) {
                         error.insertAfter(element.closest('.input-group'));
                     } else if (element.hasClass('select2-hidden-accessible')) {
-                        // ✅ التعامل مع `select2`
+                        // ✅ التعامل مع select2
                         error.insertAfter(element.next('.select2'));
+                    } else if (element.closest('.d-flex').length) {
+                        // ✅ لو داخل div فيه d-flex (زي معامل الوحدة)
+                        error.insertAfter(element.closest('.d-flex'));
                     } else {
                         error.insertAfter(element);
                     }
@@ -331,36 +392,6 @@
                 }
             });
 
-            $('form').on('submit', function(e) {
-                $('input.product_price').each(function() {
-                    $(this).rules("add", {
-                        required: true,
-                        messages: {
-                            required: "يرجى إدخال سعر المنتج."
-                        }
-                    });
-                });
-
-                $('select.product_unit').each(function() {
-                    $(this).rules("add", {
-                        required: true,
-                        messages: {
-                            required: "يرجى اختيار وحدة المنتج."
-                        }
-                    });
-                });
-
-                $('input.product_conversion_factor').each(function() {
-                    $(this).rules("add", {
-                        required: true,
-                        messages: {
-                            required: "يرجى إدخال عامل التحويل."
-                        }
-                    });
-                });
-            });
-
-            // إضافة قاعدة التحقق الفريدة للباركود باستخدام AJAX
             $.validator.addMethod("uniqueBarcode", function(value, element) {
                 let isValid = false;
                 $.ajax({
@@ -394,6 +425,25 @@
                 return isValid;
             }, "اسم المنتج موجود بالفعل في النظام.");
 
+            $.validator.addMethod("uniqueNameEn", function(value, element) {
+                var isValid = false;
+                if (isValid == '') {
+                    return isValid = true;
+                }
+                $.ajax({
+                    url: '{{ route('product.checkNameEn') }}', // مسار التحقق من الاسم
+                    data: {
+                        name_en: value
+                    },
+                    type: 'GET',
+                    async: false, // تأكد من أن التحقق يتم بشكل متزامن
+                    success: function(response) {
+                        isValid = response.isUnique; // إذا كانت النتيجة صحيحة (فريد)
+                    }
+                });
+                return isValid;
+            }, "الاسم العملي للمنتج موجود بالفعل في النظام.");
+
             // إضافة قاعدة التحقق المخصصة لتاريخ اليوم أو بعده
             $.validator.addMethod("after_or_equal_today", function(value, element) {
                 var today = new Date();
@@ -405,6 +455,142 @@
                 return date >= today; // السماح بتاريخ اليوم أو الأيام القادمة فقط
             }, "يجب أن يكون تاريخ انتهاء الصلاحية اليوم أو بعده.");
 
+            document.getElementById('productForm').addEventListener('submit', function(e) {
+                cleanNumbersBeforeSubmit();
+            });
+
+            attachCommaFormatter('.product_price');
+            attachCommaFormatter('.product_price_purchase');
+            attachCommaFormatter('.product_price_usd');
+            attachCommaFormatter('.product_price_purchase_usd');
+            attachCommaFormatter('.product_conversion_factor');
+
+            // تنسيق الأرقام بفاصلة آلاف
+            function formatNumber(num) {
+                return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+            }
+
+            // سعر البيع بالدولار → تحويل للجنيه
+            $(document).on('input', '.product_price_usd', function() {
+                const value = parseFloat($(this).val().replace(/,/g, '')) || 0;
+                const id = $(this).attr('id');
+                const unitIndex = id.match(/\d+/)?.[0] || 0;
+                const priceField = $(`#price_${unitIndex}`);
+
+                $.ajax({
+                    url: "{{ route('currency.latest') }}",
+                    method: "GET",
+                    success: function(response) {
+                        const dollarRate = parseFloat(response.price_usd) || 0;
+                        const result = value * dollarRate;
+
+                        // تنسيق الناتج
+                        priceField.val(formatNumber(result));
+                    },
+                    error: function() {
+                        console.error("فشل في جلب سعر الدولار");
+                    }
+                });
+            });
+
+            // سعر الشراء بالدولار → تحويل للجنيه
+            $(document).on('input', '.product_price_purchase_usd', function() {
+                const value = parseFloat($(this).val().replace(/,/g, '')) || 0;
+                const id = $(this).attr('id');
+                const unitIndex = id.match(/\d+/)?.[0] || 0;
+                const pricePurchaseField = $(`#price_purchase_${unitIndex}`);
+
+                $.ajax({
+                    url: "{{ route('currency.latest') }}",
+                    method: "GET",
+                    success: function(response) {
+                        const dollarRate = parseFloat(response.price_usd) || 0;
+                        const result = value * dollarRate;
+
+                        // تنسيق الناتج
+                        pricePurchaseField.val(formatNumber(result));
+                    },
+                    error: function() {
+                        console.error("فشل في جلب سعر الدولار");
+                    }
+                });
+            });
+
+
         });
+
+
+        function attachCommaFormatter(selector) {
+            document.querySelectorAll(selector).forEach(input => {
+
+                input.addEventListener('input', function() {
+
+                    /* ـــ حالة المؤشر قبل التعديل ـــ */
+                    const oldPos = this.selectionStart;
+                    const oldVal = this.value;
+
+                    /* 1) إزالة كل ما ليس رقمًا أو نقطة */
+                    let cleaned = oldVal.replace(/[^0-9.]/g, '');
+
+                    /* 2) الاحتفاظ بأول نقطة فقط ومسح البقية */
+                    const firstDot = cleaned.indexOf('.');
+                    if (firstDot !== -1) {
+                        cleaned = cleaned.slice(0, firstDot + 1) +
+                            cleaned.slice(firstDot + 1).replace(/\./g, '');
+                    }
+
+                    /* 3) تقسيم إلى جزء صحيح وعشرى */
+                    const [rawInt = '', rawDec = ''] = cleaned.split('.');
+
+                    /* 4) إضافة فواصل للجزء الصحيح */
+                    const intPart = rawInt.replace(/^0+(?!$)/, ''); // أصفار زائدة
+                    const intWithCommas = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+                    /* 5) إعادة التجميع */
+                    let formatted = intWithCommas;
+                    if (firstDot !== -1) {
+                        // لو المستخدم كتب نقطة ولم يكتب أرقام بعدها نحافظ على النقطة
+                        formatted += '.' + rawDec;
+                    }
+
+                    this.value = formatted;
+
+                    /* 6) إعادة المؤشر لموضعه الطبيعى */
+                    const diff = formatted.length - oldVal.length;
+                    this.setSelectionRange(oldPos + diff, oldPos + diff);
+                });
+
+            });
+        }
+
+        function cleanNumbersBeforeSubmit() {
+            // الحقول ذات الأسماء المتكررة كمصفوفات (price[], row_sub_total[], qty[] ... الخ)
+            // نفترض ان الفورم يحتوي على هذه الحقول، نمر عليها كلها
+            document.querySelectorAll('.product_price_usd').forEach(el => {
+                if (el.value) {
+                    el.value = el.value.replace(/,/g, '');
+                }
+            });
+            document.querySelectorAll('.product_price_purchase_usd').forEach(el => {
+                if (el.value) {
+                    el.value = el.value.replace(/,/g, '');
+                }
+            });
+            document.querySelectorAll('.product_price').forEach(el => {
+                if (el.value) {
+                    el.value = el.value.replace(/,/g, '');
+                }
+            });
+            document.querySelectorAll('.product_price_purchase').forEach(el => {
+                if (el.value) {
+                    el.value = el.value.replace(/,/g, '');
+                }
+            });
+            document.querySelectorAll('.product_conversion_factor').forEach(el => {
+                if (el.value) {
+                    el.value = el.value.replace(/,/g, '');
+                }
+            });
+        }
     </script>
 @endsection

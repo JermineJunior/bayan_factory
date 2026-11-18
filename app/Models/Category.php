@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Category extends Model
 {
-    protected $fillable = ['name','status'];
+    protected $fillable = ['name', 'branch_id', 'status'];
 
     public function products(): HasMany
     {
@@ -18,5 +18,4 @@ class Category extends Model
     {
         return $query->whereStatus(1);
     }
-    
 }

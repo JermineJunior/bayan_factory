@@ -2,31 +2,74 @@
 
 namespace App\Http\Controllers;
 
+use Carbon\Carbon;
 use App\Models\Unit;
 use App\Models\Stock;
 use App\Models\Product;
 use App\Models\Category;
+
 use Illuminate\View\View;
+use App\Models\ProductCard;
+use App\Models\SaleInvoice;
+use App\Models\StockDetail;
+use App\Models\ProductStock;
+use App\Models\ProductUnits;
 use Illuminate\Http\Request;
+use App\Models\PurchaseInvoice;
+use App\Models\SaleReturnDetail;
+use App\Models\PreliminaryDetail;
+use App\Models\SaleInvoiceDetail;
+use App\Models\SaleInvoiceReturn;
 use Illuminate\Http\JsonResponse;
+use App\Models\PreliminaryInvoice;
 use Illuminate\Support\Facades\DB;
+use App\Http\Controllers\Controller;
+use App\Models\PurchaseReturnDetail;
+use Illuminate\Support\Facades\Auth;
+use App\Models\PurchaseInvoiceDetail;
+use App\Models\PurchaseInvoiceReturn;
 use Illuminate\Http\RedirectResponse;
 use App\Http\Requests\Product\StoreProductRequest;
 use App\Http\Requests\Product\UpdateProductRequest;
-use Illuminate\Database\Eloquent\Relations\Pivot;
 
 class ProductController extends Controller
 {
     public function index(): View
     {
-        $products = Product::with('category')->orderBy('id', 'DESC')->get();
+        
+
+        //////////////////   get product has quantity   ////////////////////////
+        $product_stocks = ProductStock::get();
+        $product_ids=[];
+        foreach ($product_stocks as  $value) {
+            if (!in_array($value->product_id,$product_ids)) {
+                array_push($product_ids,$value->product_id);
+            }
+        }
+
+        $products = Product::whereIn('id',$product_ids)->with('category','stockDetails')->orderBy('id', 'DESC')->get();
+    
+
+         $products_array=[];
+         foreach ($products as  $product) {
+            // foreach ($product->stocks as  $value) {
+            /// مبيعات + مشتريات
+            $total_sader_from_product = StockDetail::where('product_id',$product->id)->sum('sader');
+            $total_wared_to_product = StockDetail::where('product_id', $product->id)->sum('wared');
+            $total = $total_wared_to_product - $total_sader_from_product;
+            $product['available'] = $total;
+
+         
+         }
+        //////////////////   get product has quantity   ////////////////////////
+
         return view('product.index', compact('products'));
     }
 
     public function create(): View
     {
         $categories = Category::statusActive()->get();
-        $stocks = Stock::statusActive()->get();
+        $stocks = Stock::get();
         $units = Unit::statusActive()->get();
         return view('product.create', compact('categories', 'stocks', 'units'));
     }
@@ -36,40 +79,37 @@ class ProductController extends Controller
         try {
             DB::beginTransaction();
 
-            $barcode = $request->get('barcode') ?? 'bayan_item' . rand(1000000, 999999999);
+            $barcode = $request->get('barcode') ?? rand(1000000, 999999999);
 
             // إنشاء المنتج
             $product = Product::create([
                 'barcode' => $barcode,
                 'name' => $request->name,
+                'name_en' => $request->name_en,
                 'category_id' => $request->category_id,
                 'expire_date' => $request->expire_date,
-                'unit_purchase_price' => $request->unit_purchase_price,
                 'unit_reorder_level' => $request->unit_reorder_level,
                 'unit_qty' => $request->unit_opening_balance,
-                'purchase_price' => $request->purchase_price,
             ]);
-
             // تجميع بيانات الوحدات
             $units = collect($request->units)->mapWithKeys(function ($unit) {
                 return [
                     $unit['unit_id'] => [
+                        'price_usd' => $unit['price_usd'] ?? null,
+                        'price_purchase_usd' => $unit['price_purchase_usd'] ?? null,
                         'price' => $unit['price'],
                         'conversion_factor' => $unit['conversion_factor'],
+                        'price_purchase' => $unit['price_purchase'],
                     ],
                 ];
             });
 
             // تعريف المتغيرات مسبقًا لتجنب الأخطاء
-            $reorder_level = $purchase_price = null;
+            $reorder_level = null;
 
             foreach ($request->units as $unit) {
                 if ($unit['unit_id'] == $request->unit_reorder_level) {
                     $reorder_level = $request->reorder_level * $unit['conversion_factor'];
-                }
-
-                if ($unit['unit_id'] == $request->unit_purchase_price) {
-                    $purchase_price = $request->purchase_price * $unit['conversion_factor'];
                 }
             }
 
@@ -77,9 +117,6 @@ class ProductController extends Controller
             $missingFields = [];
             if (is_null($reorder_level)) {
                 $missingFields[] = 'الوحدة المستخدمة في حد الطلب غير متوفرة.';
-            }
-            if (is_null($purchase_price)) {
-                $missingFields[] = 'الوحدة المستخدمة في سعر الشراء غير متوفرة.';
             }
 
             if (!empty($missingFields)) {
@@ -99,7 +136,7 @@ class ProductController extends Controller
 
             $stocks = Stock::get();
 
-            // إدراج بيانات المخزون لكل المخازن المرتبطة بالمنتج
+            // إدراج بيانات المخازن لكل المخازن المرتبطة بالمنتج
             foreach ($stocks as $stock) {
                 $product->stocks()->attach($stock->id, [
                     'quantity' => 0,
@@ -137,39 +174,46 @@ class ProductController extends Controller
     {
         try {
             DB::beginTransaction();
+            $productStocks = DB::table('product_stocks')
+                ->where(['product_id' => $product->id])
+                ->get();
 
-            $productStocks = DB::table('product_stocks')->where('product_id', $product->id)->get();
-
-            $product->delete();
+            ProductUnits::where('product_id',$product->id)->delete();
 
             $barcode = $request->get('barcode') ?? 'bayan_item' . rand(1000000, 999999999);
-
             // إنشاء المنتج
-            $product = Product::create([
+            $product->update([
                 'barcode' => $barcode,
                 'name' => $request->name,
+                'name_en' => $request->name_en,
                 'category_id' => $request->category_id,
                 'expire_date' => $request->expire_date,
                 'unit_purchase_price' => $request->unit_purchase_price,
                 'unit_reorder_level' => $request->unit_reorder_level,
                 'unit_qty' => $request->unit_opening_balance,
-                'purchase_price' => $request->purchase_price,
             ]);
 
             // تجميع بيانات الوحدات
             $units = collect($request->units)->mapWithKeys(function ($unit) {
                 return [
                     $unit['unit_id'] => [
+                        'price_usd' => $unit['price_usd'] ?? null,
+                        'price_purchase_usd' => $unit['price_purchase_usd'] ?? null,
                         'price' => $unit['price'],
+                        'price_purchase' => $unit['price_purchase'],
                         'conversion_factor' => $unit['conversion_factor'],
                     ],
                 ];
             });
 
             foreach ($productStocks as $stock) {
-                DB::table('product_stocks')->insert([
+                $productStocks =ProductStock::where(['product_id' => $product->id])->first();
+                // DB::table('product_stocks')
+                // ->where(['product_id' => $product->id])->first();
+                
+                $productStocks->update([
                     'product_id' => $product->id,
-                   'stock_id' => $stock->stock_id,
+                    // 'stock_id' => $stock->stock_id,
                     'quantity' => $stock->quantity,
                     'unit_stock' => $stock->unit_stock,
                     'created_at' => now(),
@@ -177,17 +221,13 @@ class ProductController extends Controller
                 ]);
             }
 
-
             // تعريف المتغيرات مسبقًا لتجنب الأخطاء
-            $reorder_level = $purchase_price = null;
+            $reorder_level = null;
 
             foreach ($request->units as $unit) {
+               
                 if ($unit['unit_id'] == $request->unit_reorder_level) {
                     $reorder_level = $request->reorder_level * $unit['conversion_factor'];
-                }
-
-                if ($unit['unit_id'] == $request->unit_purchase_price) {
-                    $purchase_price = $request->purchase_price * $unit['conversion_factor'];
                 }
             }
 
@@ -195,10 +235,6 @@ class ProductController extends Controller
             $missingFields = [];
             if (is_null($reorder_level)) {
                 $missingFields[] = 'الوحدة المستخدمة في حد الطلب غير متوفرة.';
-            }
-
-            if (is_null($purchase_price)) {
-                $missingFields[] = 'الوحدة المستخدمة في سعر الشراء غير متوفرة.';
             }
 
             if (!empty($missingFields)) {
@@ -229,8 +265,25 @@ class ProductController extends Controller
 
     public function destroy(Product $product): RedirectResponse
     {
-        $product->delete();
-        return back()->with('success_deleted', 'تم الحذف بنجاح ');
+        $saleInvoice_count = SaleInvoiceDetail::where('product_id',$product->id)->count();
+        $saleInvoiceReturn_count = SaleReturnDetail::where('product_id',$product->id)->count();
+        $purchaseInvoice_count = PurchaseInvoiceDetail::where('product_id',$product->id)->count();
+        $purchaseInvoiceReturn_count = PurchaseReturnDetail::where('product_id',$product->id)->count();
+        $preliminaryInvoice =  PreliminaryInvoice::where('product_id',$product->id)->count();
+        $preliminaryDetail =  PreliminaryDetail::where('product_id',$product->id)->count();
+  
+        if ($saleInvoice_count >=1 || $saleInvoiceReturn_count  >=1
+        || $purchaseInvoice_count  >=1 || $purchaseInvoiceReturn_count >=1 
+        || $preliminaryInvoice >= 1 || $preliminaryDetail >= 1) {
+            return back()->with('error', 'يوجد فواتير لهذا المنتج و لايمكن حذفة!');
+        }else{
+            ProductUnits::where('product_id',$product->id)->delete();
+            ProductStock::where('product_id',$product->id)->delete();
+            StockDetail::where('product_id',$product->id)->delete();
+         
+            $product->delete();
+            return back()->with('success_deleted', 'تم الحذف بنجاح ');
+        }
     }
 
     public function toggleStatus(Product $product): JsonResponse
@@ -242,14 +295,25 @@ class ProductController extends Controller
     public function checkBarcode(Request $request): JsonResponse
     {
         $id = $request->input('id');
-        $exists = Product::where('barcode', $request->barcode)->where('id', '!=', $id)->exists(); // تحقق من وجود الباركود في قاعدة البيانات
+        $exists = Product::where('id', '!=', $id)->where('barcode', $request->barcode)->exists(); // تحقق من وجود الباركود في قاعدة البيانات
         return response()->json(['isUnique' => !$exists]);
     }
 
     public function checkName(Request $request): JsonResponse
     {
         $id = $request->input('id');
-        $exists = Product::where('name', $request->name)->where('id', '!=', $id)->exists(); // تحقق من وجود الاسم في قاعدة البيانات
+        $exists = Product::where(['name' => $request->name])
+            ->where('id', '!=', $id)
+            ->exists(); // تحقق من وجود الاسم في قاعدة البيانات
+        return response()->json(['isUnique' => !$exists]); // إذا كانت النتيجة false تعني أن الاسم فريد
+    }
+
+    public function checkNameEn(Request $request): JsonResponse
+    {
+        $id = $request->input('id');
+        $exists = Product::where(['name_en' => $request->name_en])
+            ->where('id', '!=', $id)
+            ->exists(); // تحقق من وجود الاسم في قاعدة البيانات
         return response()->json(['isUnique' => !$exists]); // إذا كانت النتيجة false تعني أن الاسم فريد
     }
 
@@ -258,7 +322,7 @@ class ProductController extends Controller
         $productName = $request->input('name'); // استخدام الاسم في الطلب
 
         // البحث عن المنتج مع الوحدات المرتبطة
-        $product = Product::with(['units:id,name', 'stocks:id,name']) // تحميل علاقة الوحدات
+        $product = Product::with(['units:id,name', 'stocks:id,name'])
             ->where(function ($query) use ($productName) {
                 $query
                     ->where(column: 'name', operator: $productName) // البحث عن الاسم
@@ -267,52 +331,23 @@ class ProductController extends Controller
             ->whereStatus(1)
             ->first(); // جلب أول منتج مطابق
 
-        // إذا لم يتم العثور على المنتج
         if (!$product) {
             return response()->json([
                 'success' => false,
-                'message' => 'هذا المنتج غير متوفر .',
-            ]);
-        }
-        // إذا كان تاريخ الصلاحية قد انتهى
-        if ($product->expire_date && $product->expire_date < now()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'هذا المنتج منتهي الصلاحية .',
+                'message' => 'لا يتوقر هذا المنتج',
             ]);
         }
 
-        if (!empty($request->stock_id) && ($product->stocks->firstWhere('id', $request->stock_id)->pivot->quantity = 0)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'هذا المنتج اقل من المتوفر.',
-            ]);
-        }
-
-        $total = 0;
-        $stocks = $product->stocks()->orderByDesc('id')->get();
-        foreach ($stocks as $stock) {
-            $total += $stock->pivot->quantity;
-        }
-
-        if ($total == 0) {
-            return response()->json(
-                data: [
-                    'success' => false,
-                    'message' => 'المنتج غير متوفرة في المخازن.',
-                    'product' => $product,
-                ],
-            );
-        }
-
-        // إذا كان المنتج موجودًا ومفعلًا ولم تنتهِ صلاحيته
         return response()->json([
             'success' => true,
             'product' => $product,
             'units' => $product->units,
-            'stocks' => Stock::where('id', '!=', $product->stocks()->where('quantity', '!=', 0)->first()->id)
-                ->statusActive()
-                ->get(),
+            'quantity' => $product->convertQuantity($product->stocks()->where('stock_id', $request->stock_id)->sum('quantity')),
+            'stocks' => Stock::statusActive()->get(),
+
+            // 'stocks' => Stock::where('id', '!=', $product->stocks()->where('quantity', '!=', 0)->first()->id)
+            //     ->statusActive()
+            //     ->get(),
             'stock_from' => $product->stocks()->where('quantity', '>=', 0)->get(),
         ]);
     }
@@ -329,6 +364,7 @@ class ProductController extends Controller
                 return response()->json([
                     'success' => true,
                     'price' => $unit->pivot->price,
+                    'price_purchase' => $unit->pivot->price_purchase,
                     'firstPrice' => $product->units[0]->pivot->price,
                 ]);
             }
@@ -348,32 +384,56 @@ class ProductController extends Controller
         // التحقق من وجود المنتج
         $product = Product::with(relations: 'units')->find($product_id);
 
-        if (!$product) {
-            return response()->json(
-                data: [
-                    'success' => false,
-                    'message' => 'المنتج غير موجود.',
-                    'product' => $product,
-                ],
-            );
-        }
-
-        $unit = $product->units->firstWhere('id', $unit_id);
-
-        if ($unit) {
-            $qty = $qty * $unit->pivot->conversion_factor;
-
-            $product_qty = $product->stocks->firstWhere('id', $request->stock_id)->pivot->quantity;
-
-            if ($qty > $product_qty) {
+        if (!Auth::user()->can('بيع منتجات غير متوفرة')) {
+            if (!$product) {
                 return response()->json(
                     data: [
                         'success' => false,
-                        'message' => 'الكمية غير متوفرة.',
+                        'message' => 'المنتج غير موجود.',
                         'product' => $product,
                     ],
                 );
             }
+
+            $unit = $product->units->firstWhere('id', $unit_id);
+
+            if ($unit) {
+                $qty = $qty * $unit->pivot->conversion_factor;
+
+                $product_qty = $product->stocks->firstWhere('id', $request->stock_id)->pivot->quantity;
+
+                if ($qty > $product_qty) {
+                    return response()->json(
+                        data: [
+                            'success' => false,
+                            'message' => 'الكمية غير متوفرة.',
+                            'product' => $product,
+                        ],
+                    );
+                }
+
+                if (!$product) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'هذا المنتج غير متوفر .',
+                    ]);
+                }
+            }
+
+            if (!empty($request->stock_id) && ($product->stocks->firstWhere('id', $request->stock_id)->pivot->quantity = 0)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'هذا المنتج اقل من المتوفر.',
+                ]);
+            }
+        }
+
+        // إذا كان تاريخ الصلاحية قد انتهى
+        if ($product->expire_date && $product->expire_date < now()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'هذا المنتج منتهي الصلاحية .',
+            ]);
         }
 
         return response()->json(
@@ -385,60 +445,165 @@ class ProductController extends Controller
         );
     }
 
-    public function opening(Product $product): View
+    public function opening(): View
     {
+        $products = Product::with('stocks', 'units')->orderBy('id','desc')->get();
+        $stock_details = StockDetail::where('type', 7)
+            ->whereYear('created_at', Carbon::now()->year)
+            ->get();
         $stocks = Stock::statusActive()->get();
-        return view('product.price', compact('product', 'stocks'));
+        foreach ($stock_details as $value) {
+            $product = Product::with('units')->find($value->product_id);
+            $conversion_factor = $product->units()->firstWhere('unit_id', $value->unit_id)->pivot->conversion_factor ?? 1;
+            $qty = $value->wared / $conversion_factor;
+            $value->qty = $qty;
+        }
+        return view('product.open', compact('products', 'stock_details', 'stocks'));
     }
 
-    public function opening_store(Product $product, Request $request): RedirectResponse
+    public function opening_store(Request $request): RedirectResponse
     {
-        $unitIds = $product->units()->pluck('unit_id')->toArray();
-        $stocIds = $product->stocks()->pluck('stock_id')->toArray();
+        $request->validate([
+            'product_id' => 'required|array',
+            'product_id.*' => 'exists:products,id',
+            'unit_id' => 'required|array',
+            'unit_id.*' => 'exists:units,id',
+            'stock_id' => 'required|array',
+            'stock_id.*' => 'exists:stocks,id',
+            'qty' => 'required|array',
+            'qty.*' => 'numeric',
+        ]);
 
-        $units = collect($product->units)->mapWithKeys(function ($unit) {
-            return [
-                $unit->pivot['unit_id'] => [
-                    'price' => $unit->pivot['price'],
-                    'conversion_factor' => $unit->pivot['conversion_factor'],
-                ],
-            ];
-        });
+        $product_ids = array_values($request->product_id);
+        $unit_ids = array_values($request->unit_id);
+        $qtys = array_values($request->qty);
+        $stock_ids = array_values($request->stock_id);
 
-        // تجهيز بيانات المخزون مع حساب الكمية
-        $stocks = collect($request->stocks)
-            ->map(function ($stock) use ($units) {
-                return [
-                    'stock_id' => $stock['stock_id'],
-                    'quantity' => $stock['quantity'] * ($units[$stock['unit_stock']]['conversion_factor'] ?? 1),
-                    'unit_stock' => $stock['unit_stock'],
+        $count = count($product_ids);
+        $entries = [];
+
+        // جمع السطور المتكررة للمنتج والمخزن
+        for ($i = 0; $i < $count; $i++) {
+            $key = $product_ids[$i] . '_' . $stock_ids[$i] . '_' . $unit_ids[$i];
+
+            if (!isset($entries[$key])) {
+                $entries[$key] = [
+                    'product_id' => $product_ids[$i],
+                    'unit_id' => $unit_ids[$i],
+                    'qty' => $qtys[$i],
+                    'stock_id' => $stock_ids[$i],
                 ];
-            })
-            ->toArray();
-
-        // التحقق من أن الوحدات في المخزون موجودة في قائمة الوحدات
-        foreach ($stocks as $stock) {
-            if (!in_array($stock['unit_stock'], $unitIds)) {
-                DB::rollBack();
-                return redirect()
-                    ->route('product.index')
-                    ->withErrors(['error' => 'خطأ! بعض الوحدات المستخدمة في المخزون غير متوفرة في قائمة الوحدات المدخلة.']);
+            } else {
+                $entries[$key]['qty'] += $qtys[$i];
             }
         }
 
-        // إدراج بيانات المخزون لكل المخازن المرتبطة بالمنتج
-        foreach ($stocks as $stock) {
-            $product->stocks()->sync(
-                [
-                    $stock['stock_id'] => [
-                        'quantity' => $stock['quantity'],
-                        'unit_stock' => $stock['unit_stock'],
+        $stock_details = [];
+        $card = [];
+
+        foreach ($entries as $entry) {
+            $product = Product::find($entry['product_id']);
+            if (!$product) {
+                continue;
+            }
+
+            // حذف الأرصدة الافتتاحية للمخزن المحدد فقط
+            StockDetail::where([
+                'type' => 7,
+                'product_id' => $entry['product_id'],
+                'stock_id' => $entry['stock_id'],
+            ])->delete();
+
+            $unitIds = $product->units()->pluck('unit_id')->toArray();
+
+            $units = collect($product->units)->mapWithKeys(function ($unit) {
+                return [
+                    $unit->pivot['unit_id'] => [
+                        'price' => $unit->pivot['price'],
+                        'conversion_factor' => $unit->pivot['conversion_factor'],
                     ],
+                ];
+            });
+
+            $unitId = $entry['unit_id'];
+            $quantity = $entry['qty'];
+            $stockId = $entry['stock_id'];
+
+            if (!in_array($unitId, $unitIds)) {
+                return redirect()
+                    ->route('product.index')
+                    ->withErrors(['error' => 'خطأ! بعض الوحدات غير موجودة للمنتج.']);
+            }
+
+            $conversion_factor = $units[$unitId]['conversion_factor'] ?? 1;
+            $new_quantity = $quantity * $conversion_factor;
+
+            // تحديث المنتج في المخزن (نضع الكمية مباشرة)
+            $product->stocks()->syncWithoutDetaching([
+                $stockId => [
+                    'quantity' => $new_quantity,
+                    'unit_stock' => $unitId,
                 ],
-                false,
-            );
+            ]);
+
+            // لا نجمع كل المخازن - فقط هذا المخزن
+            $balance = $product->stocks()->sum('quantity');
+
+            $card[] = [
+                'product_id' => $product->id,
+                'note' => 'أرصدة افتتاحية للمنتج',
+                'quantity_in' => $new_quantity,
+                'quantity_out' => 0,
+                'balance' => $balance,
+                'type' => 7,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+
+            $stock_details[] = [
+                'product_id' => $product->id,
+                'wared' => $new_quantity,
+                'sader' => 0,
+                'stock_id' => $stockId,
+                'type' => 7,
+                'unit_id' => $unitId,
+                'user_id' => Auth::id(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
         }
 
-        return redirect()->route('product.index')->with('success_created', 'successfully created');
+        StockDetail::insert($stock_details);
+        ProductCard::insert($card);
+
+        return redirect()->back()->with('success_created', 'تمت الإضافة بنجاح');
+    }
+
+    public function updateQty(Request $request)
+    {
+        foreach ($request->deleted_products as $product) {
+            StockDetail::where(['type' => 7, 'product_id' => $product['id'], 'stock_id' => $product['stockId']])
+                ->whereYear('created_at', Carbon::now()->year)
+                ->delete();
+            $productqty = Product::with('units', 'stocks')->firstWhere('id', $product['id']);
+            $conversion_factor = $productqty->units()->firstWhere('unit_id', $product['unitId'])->pivot->conversion_factor;
+            $qty = $product['qty'] * $conversion_factor;
+            $productStock = $productqty->stocks->where('id', $product['stockId'])->first();
+            $lastProductCard = ProductCard::where('product_id', $productqty->id)->latest()->first();
+            $blance = $lastProductCard->balance ?? 0;
+            $productCard = new ProductCard(); // تأكد من موديل ProductCard
+            $productCard->product_id = $productqty->id;
+            $productCard->note = 'حذف قيمة اولية للمنتج'; // وصف الحركة
+            $productCard->quantity_in = 0; // الكمية الواردة
+            $productCard->quantity_out = $qty; // لا يوجد صرف في هذه الحركة
+            $productCard->balance = $blance - $qty; // الرصيد بعد الحركة
+            $productCard->type = 7; // نوع الحركة (قاتورة مشتريات)
+            $productCard->save();
+            $newQuantity = $productStock->pivot->quantity - $qty;
+            $productqty->stocks()->syncWithoutDetaching([
+                $product['stockId'] => ['quantity' => $newQuantity],
+            ]);
+        }
+        return response()->json(['success' => true, 'message' => 'تم تحديث الكمية بنجاح']);
     }
 }

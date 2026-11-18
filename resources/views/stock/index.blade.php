@@ -69,12 +69,18 @@
                         </script>
                     @endif
 
-                    <div class="col-sm-6 col-md-4 col-xl-3 mg-t-20">
-                        @can('اضافة مخزون')
-                            <a class="modal-effect btn btn-primary btn-block" data-effect="effect-super-scaled"
-                                data-toggle="modal" href="#addModal"><i class="fa fa-plus"> </i>&nbsp;&nbsp;إضافة مخزون
-                                </i></a>
-                        @endcan
+                    <div class="col-sm-6 col-md-4 col-xl-12 mg-t-20">
+                        <div class="d-flex justify-content-between gap-2">
+                            @can('اضافة مخزن')
+                                <a class="modal-effect btn btn-primary" data-effect="effect-super-scaled"
+                                    data-toggle="modal" href="#addModal"><i class="fa fa-plus"> </i>&nbsp;&nbsp;إضافة مخزون
+                                    </i></a>
+                            @endcan
+
+                            <a href="javascript:history.back()" class="btn btn-warning">
+                                <i class="fa fa-arrow-right"></i>&nbsp;&nbsp;رجوع
+                            </a>
+                        </div>
                     </div>
                     {{-- <p class="tx-12 tx-gray-500 mb-2">Example of Valex Simple Table. <a href="">Learn more</a></p>  --}}
                 </div>
@@ -105,7 +111,7 @@
                                             </button>
                                         </td>
                                         <td>
-                                            @can('تعديل المخزون')
+                                            @can('تعديل المخازن')
                                                 <a class="modal-effect btn btn-outline-success btn-sm"
                                                     data-effect="effect-super-scaled" data-toggle="modal" href="#editModal"
                                                     data-id="{{ $stock->id }}" data-name="{{ $stock->name }}"
@@ -113,7 +119,7 @@
                                                     <i class="fa fa-edit">
                                                     </i></a>
                                             @endcan
-                                            @can('حذف المخزون')
+                                            @can('حذف المخازن')
                                                 <a class="modal-effect btn btn-outline-danger btn-sm" data-target="#deleteModal"
                                                     data-toggle="modal" href="#deleteModal" data-id="{{ $stock->id }}"
                                                     title="حذف">

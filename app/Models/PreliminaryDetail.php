@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PreliminaryDetail extends Model
 {
-    protected $fillable = ['preliminary_invoice_id', 'product_id', 'unit_id', 'qty', 'price', 'row_sub_total'];
+    protected $fillable = ['preliminary_invoice_id', 'product_id', 'unit_id', 'qty','bounce','expire_date', 'price', 'row_sub_total'];
 
     public function product(): BelongsTo
     {

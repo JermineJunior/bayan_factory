@@ -9,11 +9,22 @@
     <meta name="Author" content="Spruko Technologies Private Limited">
     <meta name="Keywords"
         content="admin,admin dashboard,admin dashboard template,admin panel template,admin template,admin theme,bootstrap 4 admin template,bootstrap 4 dashboard,bootstrap admin,bootstrap admin dashboard,bootstrap admin panel,bootstrap admin template,bootstrap admin theme,bootstrap dashboard,bootstrap form template,bootstrap panel,bootstrap ui kit,dashboard bootstrap 4,dashboard design,dashboard html,dashboard template,dashboard ui kit,envato templates,flat ui,html,html and css templates,html dashboard template,html5,jquery html,premium,premium quality,sidebar bootstrap 4,template admin bootstrap 4" />
-
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Poppins:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
     @include('layouts.head')
+    <style>
+        body {
+            font-family: 'Cairo', 'Poppins', sans-serif;
+            font-weight: 500;
+            color: #000;
+        }
+    </style>
 </head>
 
-<body class="main-body app sidebar-mini">
+<body
+    class="main-body app sidebar-mini {{ Route::is('sale_invoice.create') || Route::is('sale_invoice.edit') || Route::is('purchase_invoice.create') || Route::is('purchase_invoice.edit') || Route::is('sale_invoice_return.create') || Route::is('sale_invoice_return.edit') || Route::is('purchase_invoice_return.create') || Route::is('purchase_invoice_reutrn.edit') || Route::is('preliminaryInvoice.create') || Route::is('preliminaryInvoice.transform') ? 'sidenav-toggled' : '' }}">
     <!-- Loader -->
     <div id="global-loader">
         <img src="{{ URL::asset('assets/img/loader.svg') }}" class="loader-img" alt="Loader">
@@ -34,4 +45,5 @@
 
 
 </body>
+
 </html>

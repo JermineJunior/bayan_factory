@@ -14,19 +14,27 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Http\RedirectResponse;
 use App\Http\Requests\User\StoreUserRequest;
 use App\Http\Requests\User\UpdateUserRequest;
+use App\Models\Branch;
+use App\Models\Representative;
+use App\Models\Tree4;
 
 class UserController extends Controller
 {
     public function index(): View
     {
-        $users = User::where('id', '!=', 1)->get();
+        // $users = User::whereHas('branches', function ($query) {
+        //     $query->where('branch_id', session('branch_id'));
+        // })->where('id', '!=', 1)->get();
+        $users = User::where('id', '!=', 1)->where('id', '!=', 1)->get();
         return view('user.index', compact('users'));
     }
 
     public function create(): View
     {
         $roles = Role::select('name', 'id')->get();
-        return view('user.create', compact('roles'));
+        $branches = Branch::whereStatus(1)->get();
+        $representatives = Tree4::where('tree3_code', '1206')->get();
+        return view('user.create', compact('roles', 'branches', 'representatives'));
     }
 
     public function store(StoreUserRequest $request): RedirectResponse
@@ -35,13 +43,23 @@ class UserController extends Controller
             DB::beginTransaction();
             $user = User::create([
                 'name' => $request->name,
-                'email' => $request->email,
+                'username' => $request->username,
                 'password' => bcrypt($request->password),
-                'phone_number' => $request->phone_number,
+                'representative_id' => $request->representative_id,
             ]);
+            foreach ($request->branch as $branch) {
+                $user->branches()->syncWithoutDetaching([$branch]);
+            }
 
-            $role = Role::find($request->roles_name)->pluck('name');
-            $user->assignRole($role[0]);
+            // تحديث الصلاحية
+            if ($request->filled('roles_name')) {
+                $role = Role::find($request->roles_name);
+
+                if ($role) {
+                    // حذف الأدوار القديمة وتعيين الدور الجديد
+                    $user->syncRoles($role);
+                }
+            }
 
             DB::commit();
             return redirect()->route('user.index')->with('success_created', 'تم اضافة المستخدم بنجاح');
@@ -54,7 +72,9 @@ class UserController extends Controller
     public function edit(User $user): View
     {
         $roles = Role::select('id', 'name')->get();
-        return view('user.edit', compact('user', 'roles'));
+        $branches = Branch::whereStatus(1)->get();
+        $representatives = Tree4::where('tree3_code', '1206')->get();
+        return view('user.edit', compact('user', 'roles', 'branches', 'representatives'));
     }
 
     public function update(UpdateUserRequest $request, User $user): RedirectResponse
@@ -65,8 +85,8 @@ class UserController extends Controller
             // تحديث بيانات المستخدم
             $user->update([
                 'name' => $request->name,
-                'email' => $request->email,
-                'phone_number' => $request->phone_number,
+                'username' => $request->username,
+                'representative_id' => $request->representative_id,
             ]);
 
             if ($request->filled('password')) {
@@ -75,9 +95,18 @@ class UserController extends Controller
             }
 
             // تحديث الصلاحية
-            $role = Role::find($request->roles_name)->name; // الحصول على اسم الدور
-            $user->syncRoles($role); // حذف الأدوار القديمة وتعيين الدور الجديد
+            if ($request->filled('roles_name')) {
+                $role = Role::find($request->roles_name);
 
+                if ($role) {
+                    // حذف الأدوار القديمة وتعيين الدور الجديد
+                    $user->syncRoles($role);
+                }
+            }
+
+            foreach ($request->branch as $branch) {
+                $user->branches()->syncWithoutDetaching([$branch]);
+            }
             DB::commit();
 
             return redirect()->route('user.index')->with('success_updated', 'تم تعديل البيانات بنجاح');
@@ -189,12 +218,12 @@ class UserController extends Controller
 
         $this->validate($request, [
             'name' => 'required',
-            'email' => ['required', Rule::unique('users')->ignore($user)],
+            'username' => ['required', Rule::unique('users')->ignore($user)],
             'password' => 'same:password_confirmation',
         ]);
 
         $user->name = $request->name;
-        $user->email = $request->email;
+        $user->username = $request->username;
         if ($request->password) {
             $user->password = Hash::make($request->password);
         }
@@ -203,17 +232,15 @@ class UserController extends Controller
         return back();
     }
 
-    public function checkPhoneNumber(Request $request): JsonResponse
+    public function checkUserName(Request $request): JsonResponse
     {
         $id = $request->input('id');
-        $exists = User::where('phone_number', $request->phone_number)->where('id', '!=', $id)->exists(); // تحقق من وجود الباركود في قاعدة البيانات
-        return response()->json(['isUnique' => !$exists]);
-    }
-
-    public function checkEmail(Request $request): JsonResponse
-    {
-        $id = $request->input('id');
-        $exists = User::where('email', $request->email)->where('id', '!=', $id)->exists(); // تحقق من وجود الباركود في قاعدة البيانات
+        $exists = User::whereHas('branches', function ($query) {
+            $query->where('branch_id', session('branch_id'));
+        })
+            ->where('username', $request->username)
+            ->where('id', '!=', $id)
+            ->exists(); // تحقق من وجود الباركود في قاعدة البيانات
         return response()->json(['isUnique' => !$exists]);
     }
 }

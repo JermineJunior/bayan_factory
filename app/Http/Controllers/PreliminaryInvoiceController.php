@@ -5,11 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Stock;
 use App\Models\Tree4;
 use App\Models\Product;
-use App\Models\Operation;
 use Illuminate\View\View;
+use App\Models\ProductCard;
 use App\Models\Restriction;
 use App\Models\SaleInvoice;
-use Illuminate\Http\Request;
+use App\Models\StockDetail;
 use App\Models\PreliminaryInvoice;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -21,37 +21,56 @@ class PreliminaryInvoiceController extends Controller
 {
     public function index(): View
     {
-        $preliminaryInvoices = PreliminaryInvoice::get();
+        $preliminaryInvoices = PreliminaryInvoice::where('branch_id', session('branch_id'))
+        ->orderByDesc('id','desc')->get();
         return view('preliminaryInvoice.index', compact('preliminaryInvoices'));
     }
 
     public function create(): View
     {
-        $check = SaleInvoice::orderBy('id', 'desc')->first();
-        if ($check) {
-            $last_invoice_number = $check->invoice_number;
-            $invoice_number = $last_invoice_number + 1;
+        $invoice_number=0;
+        $invoice = PreliminaryInvoice::latest()->first();
+        if ($invoice != null) {
+            $invoice_number = $invoice->invoice_number +1;
         } else {
-            $invoice_number = random_int(999, 9999);
-        }
+            $invoice_number ++;
+        }   
+    
         $customers = Tree4::whereTree3_code(1205)->whereStatus(1)->get();
+        $representatives = Tree4::whereTree3_code(1206)->whereStatus(1)->get();
+        // category_id = 2  منتج نهائى
+        $products = Product::where('category_id',2)
+        ->with('stocks', 'units')->orderBy('id','desc')
+        ->where('status', 1)->get();
         $stocks = Stock::statusActive()->get();
-        return view('preliminaryInvoice.create', compact('customers', 'stocks', 'invoice_number'));
+        return view('preliminaryInvoice.create', compact('customers', 'stocks', 'invoice_number', 'representatives', 'products'));
     }
 
     public function store(StorePreliminaryInvoiceRequest $request): RedirectResponse
     {
-        try {
+        // try {
             DB::beginTransaction();
+
+        $invoice_number=0;
+        $invoice = SaleInvoice::latest()->first();
+        if ($invoice != null) {
+            $invoice_number = $invoice->invoice_number +1;
+        } else {
+            $invoice_number ++;
+        }            
+
             $preliminary_invoice = PreliminaryInvoice::create([
                 'customer_id' => $request->customer_id,
+                'representative_id' => $request->representative_id,
                 'invoice_date' => $request->invoice_date,
-                'invoice_number' => $request->invoice_number,
+                'invoice_number' => $invoice_number,
                 'stock_id' => $request->stock_id,
                 'sub_total_amount' => $request->sub_total,
                 'discount_amount' => $request->discount,
                 'tax_amount' => $request->tax,
+                'tax_status' => $request->get('tax_status') ? 1 : 0,
                 'total_amount' => $request->total,
+                'branch_id' => session('branch_id'),
             ]);
 
             foreach ($request->product_id as $index => $product_id) {
@@ -59,6 +78,8 @@ class PreliminaryInvoiceController extends Controller
                     attributes: [
                         'product_id' => $product_id,
                         'qty' => $request->qty[$index],
+                        'bounce' => $request->bounce[$index],
+                        'expire_date' => $request->expire_date[$index],
                         'price' => $request->price[$index],
                         'unit_id' => $request->unit_id[$index],
                         'row_sub_total' => $request->row_sub_total[$index],
@@ -68,27 +89,42 @@ class PreliminaryInvoiceController extends Controller
 
             DB::commit();
 
-            return redirect()->route('preliminaryInvoice.index')->with('success_created', 'successfully created');
-        } catch (\Exception $e) {
-            DB::rollback();
-            return redirect()->route('PreliminaryInvoice.index')->withErrors($e->getMessage());
-        }
+            if ($request->invoice_save_type == null) {
+                # حفظ و طباعة مباشر
+                return redirect()->route('preliminaryInvoice-invoice-print', $preliminary_invoice);
+            } else {
+                #   حفظ و معاينه
+                return redirect()->route('preliminaryInvoice-invoice-print-from', $preliminary_invoice);
+            }                  
+
+            // return redirect()->route('preliminaryInvoice.create')->with('success_created', 'successfully created');
+        // } catch (\Exception $e) {
+        //     DB::rollback();
+        //     return redirect()->route('PreliminaryInvoice.index')->withErrors($e->getMessage());
+        // }
     }
 
-    public function transform(PreliminaryInvoice $preliminaryInvoice):View
+    public function transform(PreliminaryInvoice $preliminaryInvoice): View
     {
         $customers = Tree4::whereTree3_code(1205)->whereStatus(1)->get();
+        // category_id = 2  منتج نهائى
+        $products = Product::where('category_id',2)
+        ->with('stocks', 'units')->orderBy('id','desc')
+        ->where('status', 1)->get();        $representatives = Tree4::where('tree3_code', '1206')->get();
+        $safes = Tree4::where('tree3_code', '1202')->get();
+        $banks = Tree4::where('tree3_code', '1203')->get();
         $stocks = Stock::statusActive()->get();
-        return view('preliminaryInvoice.transform', compact('preliminaryInvoice','customers','stocks'));
+        return view('preliminaryInvoice.transform', compact('preliminaryInvoice', 'representatives', 'products', 'customers', 'safes', 'banks', 'stocks'));
     }
 
-    public function transform_store(PreliminaryInvoice $preliminaryInvoice,StoreSaleInvoiceReturnRequest $request):RedirectResponse
+    public function transform_store(PreliminaryInvoice $preliminaryInvoice, StoreSaleInvoiceReturnRequest $request): RedirectResponse
     {
         try {
             DB::beginTransaction();
 
             $preliminaryInvoice->delete();
 
+            $invoice_status = $request->deferend_amount != '' ? 0 : 1;
             $sale_invoice = SaleInvoice::create(
                 attributes: [
                     'customer_id' => $request->get('customer_id'),
@@ -106,15 +142,18 @@ class PreliminaryInvoiceController extends Controller
                     'bank_id' => $request->get('bank_id'),
                     'cash_amount' => $request->get('cash_amount'),
                     'bank_amount' => $request->get('bank_amount'),
+                    'branch_id' => session('branch_id'),
+                    'invoice_status' => $invoice_status,
                 ],
             );
-
 
             foreach ($request->product_id as $index => $product_id) {
                 $sale_invoice->details()->create(
                     attributes: [
                         'product_id' => $product_id,
                         'qty' => $request->qty[$index],
+                        'bounce' => $request->bounce[$index],
+                        'expire_date' => $request->expire_date[$index],
                         'price' => $request->price[$index],
                         'unit_id' => $request->unit_id[$index],
                         'row_sub_total' => $request->row_sub_total[$index],
@@ -123,21 +162,46 @@ class PreliminaryInvoiceController extends Controller
 
                 $product = Product::whereId($product_id)->first();
                 $product_unit = $product->units()->where('unit_id', $request->unit_id[$index])->first();
-                $qty = $request->qty[$index] * $product_unit->pivot->conversion_factor;
+                $qty = ($request->qty[$index] + $request->bounce[$index]) * $product_unit->pivot->conversion_factor;
                 if ($qty < 0) {
                     return back()->withErrors(['error' => 'الكمية المدفوعة أكبر من الكمية الموجودة في المخزن.']);
                 }
                 $productStock = $product->stocks()->where('stock_id', $request->stock_id)->first();
 
+                StockDetail::create([
+                    'product_id' => $product_id,
+                    'unit_id' => $request->unit_id[$index],
+                    'stock_id' => $request->stock_id,
+                    'sader' => $qty,
+                    'user_id' => Auth::id(),
+                    'type' => 1,
+                    'sale_invoice_id' => $sale_invoice->id,
+                ]);
+
                 if ($productStock) {
+                    $productCard =
+                        ProductCard::where('product_id', $product->id) // تأكد من استخدام product_id بدلاً من prodcut_id
+                            ->latest()
+                            ->first() ?? null;
+
+                    $blance = $productCard->balance ?? 0;
                     $newQuantity = $productStock->pivot->quantity - $qty;
                     $product->stocks()->syncWithoutDetaching([
                         $request->stock_id => ['quantity' => $newQuantity],
                     ]);
+                    $productCard = new ProductCard(); // تأكد من موديل ProductCard
+                    $productCard->document_number = $sale_invoice->invoice_number;
+                    $productCard->product_id = $product->id;
+                    $productCard->note = 'فاتورة مبيعات'; // وصف الحركة
+                    $productCard->quantity_in = 0; // الكمية الواردة
+                    $productCard->quantity_out = $qty; // لا يوجد صرف في هذه الحركة
+                    $productCard->balance = $blance - $qty; // الرصيد بعد الحركة
+                    $productCard->type = 2; // نوع الحركة (قاتورة مبيعات)
+                    $productCard->save();
                 }
             }
 
-            $last_constant_number = Operation::max('constant_number');
+            $last_constant_number = Restriction::max('constant_number');
             $constant_number = $last_constant_number ? $last_constant_number + 1 : 1;
 
             if ($request->payment_status == 0 && $request->customer_id == null) {
@@ -145,20 +209,15 @@ class PreliminaryInvoiceController extends Controller
                 if ($request->payment_method == 1 || $request->payment_method == 2) {
                     $tree4 = Tree4::find($id);
 
-                    $operation = $this->operation($tree4->id, 3, $tree4->tree4_code, 420100001, $request->total, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع عن طريق الكاش');
-
-                    $this->restriction(3, 420100001, 0, $request->total, $constant_number, $sale_invoice, $operation, 'فاتورة مبيعات تم الدفع عن طريق الكاش');
-                    $this->restriction($tree4->id, $tree4->tree4_code, $request->total, 0, $constant_number, $sale_invoice, $operation, 'فاتورة مبيعات تم الدفع عن طريق الكاش');
+                    $this->restriction(3, 420100001, 0, $request->total, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع عن طريق الكاش');
+                    $this->restriction($tree4->id, $tree4->tree4_code, $request->total, 0, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع عن طريق الكاش');
                 } elseif ($request->payment_method == 3) {
                     $tree4_cash = Tree4::find($request->cash_id);
                     $tree4_bank = Tree4::find($request->bank_id);
 
-                    $operation_cash = $this->operation($tree4_cash->id, 3, $tree4_cash->tree4_code, 420100001, $request->cash_amount, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع عن طريق الكاش');
-                    $operation_bank = $this->operation($tree4_bank->id, 3, $tree4_bank->tree4_code, 420100001, $request->bank_amount, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع عن طريق الكاش');
-
-                    $this->restriction(3, 420100001, 0, $request->total, $constant_number, $sale_invoice, $operation_bank, 'فاتورة مبيعات تم الدفع عن طريق الكاش');
-                    $this->restriction($tree4_cash->id, $tree4_cash->tree4_code, $request->cash_amount, 0, $constant_number, $sale_invoice, $operation_cash, 'فاتورة مبيعات تم الدفع عن طريق الكاش');
-                    $this->restriction($tree4_bank->id, $tree4_bank->tree4_code, $request->bank_amount, 0, $constant_number, $sale_invoice, $operation_bank, 'فاتورة مبيعات تم الدفع عن طريق الكاش');
+                    $this->restriction(3, 420100001, 0, $request->total, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع عن طريق الكاش');
+                    $this->restriction($tree4_cash->id, $tree4_cash->tree4_code, $request->cash_amount, 0, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع عن طريق الكاش');
+                    $this->restriction($tree4_bank->id, $tree4_bank->tree4_code, $request->bank_amount, 0, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع عن طريق الكاش');
                 }
             } elseif ($request->payment_status == 0 && $request->customer_id != null) {
                 $tree4_customer = Tree4::find($request->customer_id);
@@ -166,40 +225,39 @@ class PreliminaryInvoiceController extends Controller
                 if ($request->payment_method == 1 || $request->payment_method == 2) {
                     $tree4 = Tree4::find($id);
 
-                    $operation1 = $this->operation($tree4_customer->id, 3, $tree4_customer->tree4_code, 420100001, $request->total, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
-                    $operation2 = $this->operation($tree4->id, $tree4_customer->id, $tree4->tree4_code, $tree4_customer->tree4_code, $request->total, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
-
-                    $this->restriction($tree4_customer->id, $tree4_customer->tree4_code, $request->total, 0, $constant_number, $sale_invoice, $operation1, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction(3, 420100001, 0, $request->total, $constant_number, $sale_invoice, $operation1, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction($tree4->id, $tree4->tree4_code, $request->total, 0, $constant_number, $sale_invoice, $operation2, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction($tree4_customer->id, $tree4_customer->tree4_code, 0, $request->total, $constant_number, $sale_invoice, $operation2, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
+                    $this->restriction($tree4_customer->id, $tree4_customer->tree4_code, $request->total, 0, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
+                    $this->restriction(3, 420100001, 0, $request->total, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
+                    $this->restriction($tree4->id, $tree4->tree4_code, $request->total, 0, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
+                    $this->restriction($tree4_customer->id, $tree4_customer->tree4_code, 0, $request->total, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
                 } elseif ($request->payment_method == 3) {
                     $tree4_cash = Tree4::find($request->cash_id);
                     $tree4_bank = Tree4::find($request->bank_id);
 
-                    $operation1 = $this->operation($tree4_customer->id, 3, $tree4_customer->tree4_code, 420100001, $request->total, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
-                    $operation2 = $this->operation($tree4_cash->id, $tree4_customer->id, $tree4_cash->tree4_code, $tree4_customer->tree4_code, $request->cash_amount, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
-                    $operation3 = $this->operation($tree4_bank->id, $tree4_customer->id, $tree4_bank->tree4_code, $tree4_customer->tree4_code, $request->bank_amount, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
-
-                    $this->restriction($tree4_customer->id, $tree4_customer->tree4_code, $request->total, 0, $constant_number, $sale_invoice, $operation1, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction(3, 420100001, 0, $request->total, $constant_number, $sale_invoice, $operation1, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction($tree4_cash->id, $tree4_cash->tree4_code, $request->cash_amount, 0, $constant_number, $sale_invoice, $operation2, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction($tree4_customer->id, $tree4_customer->tree4_code, 0, $request->cash_amount, $constant_number, $sale_invoice, $operation2, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction($tree4_bank->id, $tree4_bank->tree4_code, $request->bank_amount, 0, $constant_number, $sale_invoice, $operation3, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
-                    $this->restriction($tree4_customer->id, $tree4_customer->tree4_code, 0, $request->bank_amount, $constant_number, $sale_invoice, $operation3, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
+                    $this->restriction($tree4_customer->id, $tree4_customer->tree4_code, $request->total, 0, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
+                    $this->restriction(3, 420100001, 0, $request->total, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
+                    $this->restriction($tree4_cash->id, $tree4_cash->tree4_code, $request->cash_amount, 0, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
+                    $this->restriction($tree4_customer->id, $tree4_customer->tree4_code, 0, $request->cash_amount, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
+                    $this->restriction($tree4_bank->id, $tree4_bank->tree4_code, $request->bank_amount, 0, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
+                    $this->restriction($tree4_customer->id, $tree4_customer->tree4_code, 0, $request->bank_amount, $constant_number, $sale_invoice, 'فاتورة مبيعات تم الدفع بالكاش عن طريق عميل');
                 }
             } elseif ($request->payment_status == 1 && $request->customer_id != null) {
                 $tree4_customer = Tree4::find($request->customer_id);
 
-                $operation = $this->operation($tree4_customer->id, 3, $tree4_customer->tree4_code, 420100001, $request->total, $constant_number, $sale_invoice, 'فاتورة مبيعات عن طريق الاجل ');
-
-                $this->restriction($tree4_customer->id, $tree4_customer->tree4_code, $request->total, 0, $constant_number, $sale_invoice, $operation, 'فاتورة مبيعات عن طريق الاجل ');
-                $this->restriction(3, 420100001, 0, $request->total, $constant_number, $sale_invoice, $operation, 'فاتورة مبيعات عن طريق الاجل ');
+                $this->restriction($tree4_customer->id, $tree4_customer->tree4_code, $request->total, 0, $constant_number, $sale_invoice, 'فاتورة مبيعات عن طريق الاجل ');
+                $this->restriction(3, 420100001, 0, $request->total, $constant_number, $sale_invoice, 'فاتورة مبيعات عن طريق الاجل ');
             }
 
             DB::commit();
 
-            return redirect()->route('sale_invoice.index')->with('success_created', 'Product created successfully.');
+            if ($request->invoice_save_type == null) {
+                # حفظ و طباعة مباشر
+                return redirect()->route('sale_invoice.print', $sale_invoice);
+            } else {
+                #   حفظ و معاينه
+                return redirect()->route('sale-invoice-print-from', $sale_invoice);
+            }                  
+
+            // return redirect()->route('sale_invoice.index')->with('success_created', 'Product created successfully.');
         } catch (\Exception $exception) {
             DB::rollback();
             return redirect()
@@ -209,32 +267,14 @@ class PreliminaryInvoiceController extends Controller
         }
     }
 
-    public function destroy(PreliminaryInvoice $preliminaryInvoice):RedirectResponse
+    public function destroy(PreliminaryInvoice $preliminaryInvoice): RedirectResponse
     {
         $preliminaryInvoice->delete();
 
         return back()->with('success_deleted', 'Product deleted successfully.');
     }
 
-    private function operation($madin_id, $dain_id, $madin, $dain, $total, $constant_number, $sale_invoice, $node): Operation
-    {
-        return Operation::create(
-            attributes: [
-                'madin_id' => $madin_id,
-                'dain_id' => $dain_id,
-                'madin' => $madin,
-                'dain' => $dain,
-                'price' => $total,
-                'constant_number' => $constant_number,
-                'node' => $node,
-                'sale_invoice_id' => $sale_invoice->id,
-                'type' => 1,
-                'user_id' => Auth::id(),
-            ],
-        );
-    }
-
-    private function restriction($tree_id, $tree4_code, $madin, $dain, $constant_number, $sale_invoice, $operation, $node): Restriction
+    private function restriction($tree_id, $tree4_code, $madin, $dain, $constant_number, $sale_invoice, $node): Restriction
     {
         return Restriction::create(
             attributes: [
@@ -247,9 +287,21 @@ class PreliminaryInvoiceController extends Controller
                 'constant_number' => $constant_number,
                 'type' => 1,
                 'sale_invoice_id' => $sale_invoice->id,
+                'branch_id' => session('branch_id'),
                 'user_id' => Auth::id(),
-                'operation_id' => $operation->id,
             ],
         );
     }
+
+    public function print(PreliminaryInvoice $sale_invoice)
+    {
+        return view('preliminaryInvoice/print', compact('sale_invoice'));
+    }
+
+    public function viewPrint(PreliminaryInvoice $sale_invoice)
+    {
+ 
+        // $branch = Branch::find(session('branch_id'));
+        return view('preliminaryInvoice/print_from_index', compact('sale_invoice'));
+    }         
 }
