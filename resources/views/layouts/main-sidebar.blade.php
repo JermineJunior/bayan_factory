@@ -98,10 +98,10 @@
                             {{-- @can('قائمة الشركات') --}}
                                 {{-- <li><a class="slide-item" href="{{ route('category.index') }}">قائمة التصنيفات</a></li> --}}
                             {{-- @endcan --}}
-                            @can('قائمة الفروع')
+                           {{--  @can('قائمة الفروع')
                                 <li><a class="slide-item" href="{{ route('branch.index') }}">قائمة الفروع</a></li>
-                                {{-- <li><a class="slide-item" style="color: darkgrey">قائمة الفروع</a></li> --}}
-                            @endcan
+                               
+                            @endcan --}}
                             @can('قائمة الوحدات')
                                 <li><a class="slide-item" href="{{ route('unit.index') }}">قائمة الوحدات </a></li>
                             @endcan

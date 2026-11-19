@@ -2,23 +2,34 @@
 
 namespace Database\Seeders;
 
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class DatabaseSeeder extends Seeder
 {
+    use WithoutModelEvents;
+
     /**
      * Seed the application's database.
      */
     public function run(): void
     {
-        $this->call(PermissionTableSeeder::class);
-        $this->call(SettingTableSeeder::class);
-        $this->call(BranchTableSeeder::class);
-        $this->call(UserTableSeeder::class);
-        $this->call(Tree1TableSeeder::class);
-        $this->call(Tree2TableSeeder::class);
-        $this->call(Tree3TableSeeder::class);
-        $this->call(Tree4TableSeeder::class);
+        // The original dump was imported with this session time zone; using the same one
+        // guarantees the TIMESTAMP columns store exactly the same values.
+        DB::statement("SET time_zone = '+00:00'");
+
+        $this->call([
+            UserSeeder::class,
+            BranchSeeder::class,
+            RolesAndPermissionsSeeder::class,
+            CategorySeeder::class,
+            UnitSeeder::class,
+            StockSeeder::class,
+            SafeSeeder::class,
+            CurrencySeeder::class,
+            ProductSeeder::class,
+            AccountTreeSeeder::class,
+        ]);
     }
 }

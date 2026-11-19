@@ -144,14 +144,14 @@
                                             <label for="price_purchase" class="form-label">سعر الشراء (جنيه)</label>
                                             <input type="text" name="units[0][price_purchase]" id="price_purchase_0"
                                                 class="form-control product_price_purchase"
-                                                placeholder="ادخل سعر الشراء بالجنيه">
+                                                placeholder="ادخل سعر الشراء بالجنيه" required>
                                         </div>
 
                                         <!-- سعر البيع بالجنيه -->
                                         <div class="col-md-3">
                                             <label for="price" class="form-label">سعر البيع او الاستهلاك (جنيه)</label>
                                             <input type="text" name="units[0][price]" id="price_0"
-                                                class="form-control product_price" placeholder="ادخل سعر البيع بالجنيه">
+                                                class="form-control product_price" placeholder="ادخل سعر البيع بالجنيه" required>
                                         </div>                                        
 
                                         <!-- معامل التحويل -->

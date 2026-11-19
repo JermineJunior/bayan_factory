@@ -14,6 +14,7 @@ class SettingTableSeeder extends Seeder
     public function run(): void
     {
         Setting::create(attributes: [
+            'id' => 1,
             'name' => 'اميغو العالمية المحدودة',
             'location' => 'النيل الابيض - مدينة الابيض',
             'logo' => 'bayan.jpg',

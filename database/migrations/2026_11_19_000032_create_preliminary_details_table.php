@@ -1,0 +1,35 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('preliminary_details', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('preliminary_invoice_id')->index('preliminary_details_preliminary_invoice_id_foreign');
+            $table->foreignId('product_id')->index('preliminary_details_product_id_foreign');
+            $table->foreignId('unit_id')->index('preliminary_details_unit_id_foreign');
+            $table->integer('qty');
+            $table->integer('bounce')->default(0);
+            $table->decimal('price', 15, 2);
+            $table->decimal('row_sub_total', 15, 2);
+            $table->timestamps();
+            $table->date('expire_date')->nullable();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('preliminary_details');
+    }
+};
