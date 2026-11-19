@@ -342,6 +342,7 @@ class ProductController extends Controller
             'success' => true,
             'product' => $product,
             'units' => $product->units,
+            'has_recipe' => $product->recipe()->exists(),
             'quantity' => $product->convertQuantity($product->stocks()->where('stock_id', $request->stock_id)->sum('quantity')),
             'stocks' => Stock::statusActive()->get(),
 

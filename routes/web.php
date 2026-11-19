@@ -23,7 +23,9 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\CompoundContoller;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\RecipeController;
 use App\Http\Controllers\RevenueController;
+use App\Http\Controllers\RawMaterialController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CurrencyController;
@@ -197,6 +199,18 @@ Route::put('sarf-kham-update/{id}', [SarfKhamEntagController::class, 'update'])
         
         
         
+        // Raw Material Route
+        Route::get('raw-materials', [RawMaterialController::class, 'index'])->name('raw-material.index');
+        Route::get('raw-materials/create', [RawMaterialController::class, 'create'])->name('raw-material.create');
+        Route::post('raw-materials', [RawMaterialController::class, 'store'])->name('raw-material.store');
+        Route::get('raw-materials/{product}/edit', [RawMaterialController::class, 'edit'])->name('raw-material.edit');
+        Route::put('raw-materials/{product}', [RawMaterialController::class, 'update'])->name('raw-material.update');
+        Route::delete('raw-materials/{product}', [RawMaterialController::class, 'destroy'])->name('raw-material.destroy');
+        Route::post('raw-materials/toggleStatus/{product}', [RawMaterialController::class, 'toggleStatus'])->name('raw-material.toggleStatus');
+
+        // Recipe Route
+        Route::resource('recipe', RecipeController::class);
+
         // Product Route
         Route::resource(name: 'product', controller: ProductController::class)->except(methods: 'show');
         Route::post(uri: 'product/toggleStatus/{product}', action: [ProductController::class, 'toggleStatus'])->name(name: 'product.toggleStatus');

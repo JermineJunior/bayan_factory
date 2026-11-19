@@ -10,10 +10,12 @@ use App\Models\Expense;
 use App\Models\Product;
 use App\Models\Unit;
 use App\Models\ProductCard;
+use App\Models\ProductStock;
+use App\Models\ProductUnits;
+use App\Models\ProductRecipe;
 use App\Models\Restriction;
 use App\Models\SaleInvoice;
 use App\Models\StockDetail;
-use App\Models\ProductUnits;
 use Illuminate\Http\Request;
 use App\Models\Representative;
 use App\Models\PurchaseInvoice;
@@ -48,9 +50,10 @@ class EatmadTalabControler extends Controller
 
 
     function review($id) {
-        $purchase_invoices = PurchaseInvoice::with('details')->where('branch_id', session('branch_id'))
+        $purchase_invoices = PurchaseInvoice::with('details.product')->where('branch_id', session('branch_id'))
         ->orderByDesc('invoice_number')->find($id);
 
+        // الكود القديم الخاص بفواتير صرف الخام والمصروفات (غير مستخدم في التكلفة حالياً)
         $sale_invoices = SaleInvoice::with('details')->where('entag_ERF_id',$purchase_invoices->id)->get();
         $total_amount = SaleInvoice::with('details')->where('entag_ERF_id',$purchase_invoices->id)->sum('total_amount');;
         $total_expenses_cash = Expense::with('purchaseInvoice')
@@ -58,164 +61,284 @@ class EatmadTalabControler extends Controller
         $total_expenses_bank = Expense::with('purchaseInvoice')
         ->where('entag_ERF_id',$purchase_invoices->id)->sum('bank_name');
 
-        $quantity=0;
-        $unit_name='';
-        foreach ($purchase_invoices->details as $item) {
-            $unit_name = Unit::find($item->unit_id)->name;
-            $quantity += $item->qty;
-        }
-
-        $total_cost = $total_amount +$total_expenses_cash +$total_expenses_bank;
-        $price_unit = $total_cost/$quantity;
-       
         $expenses = Expense::with('purchaseInvoice')->where('entag_ERF_id',$purchase_invoices->id)
         ->where('branch_id', session('branch_id'))->get();
-     
+
+        $required_materials = [];
+        $missing_recipes = [];
+        $total_cost = 0;
+        $total_qty_base = 0;
+
+        foreach ($purchase_invoices->details as $detail) {
+            $finalUnit = ProductUnits::where([
+                'product_id' => $detail->product_id,
+                'unit_id' => $detail->unit_id,
+            ])->first();
+
+            $finalFactor = (float) ($finalUnit->conversion_factor ?? 1);
+            if ($finalFactor <= 0) {
+                $finalFactor = 1;
+            }
+
+            $order_qty_base = (float) $detail->qty * $finalFactor;
+            $total_qty_base += $order_qty_base;
+
+            $recipe = ProductRecipe::with(['items.rawProduct', 'items.unit'])
+                ->where('product_id', $detail->product_id)->first();
+
+            if (!$recipe) {
+                $missing_recipes[] = $detail->product->name ?? $detail->product_id;
+                continue;
+            }
+
+            foreach ($this->materialLines($recipe, $order_qty_base) as $line) {
+                $key = $line['raw_product_id'] . '_' . $line['unit_id'];
+
+                if (!isset($required_materials[$key])) {
+                    $required_materials[$key] = [
+                        'raw_product_name' => $line['raw_product_name'],
+                        'unit_name' => $line['unit_name'],
+                        'qty_base' => 0,
+                        'price_base' => $line['price_base'],
+                        'total' => 0,
+                    ];
+                }
+
+                $required_materials[$key]['qty_base'] += $line['qty_base'];
+                $required_materials[$key]['total'] += $line['total'];
+                $total_cost += $line['total'];
+            }
+        }
+
+        $price_unit = $total_qty_base > 0 ? $total_cost / $total_qty_base : 0;
+
         return view('eatmad_talab/review', compact('purchase_invoices',
-        'sale_invoices','expenses','total_cost','price_unit','unit_name'));
+        'sale_invoices','expenses','total_cost','price_unit','required_materials','missing_recipes','total_qty_base'));
 
     }
 
     function publishTalab($id) {
  
         DB::beginTransaction();
-        $purchase_invoice = PurchaseInvoice::with('details')->find($id);
+        $purchase_invoice = PurchaseInvoice::with(['details.product'])->findOrFail($id);
         $purchase_invoice->update(['entag_status_purchase'=>1]);
 
-        ////////////// فواتير الخام المصروف للطلبية /////////////
+        ////////////// فواتير الخام المصروف للطلبية القديمة (لا تدخل في التكلفة) /////////////
         $sale_invoices = SaleInvoice::with('details')->where('entag_ERF_id',$purchase_invoice->id)->get();
 
         foreach ($sale_invoices as $key => $value) {
             $sale_invoice = SaleInvoice::find($value->id);
             $sale_invoice->update(['entage_status'=>1]);         
         }
-   
 
-        //////////  جمع اجمالي صرف الخام للطلبية  + جمع إجمالي المصروفات للطلبية  ////////////
-        $total_amount = SaleInvoice::where('entag_ERF_id',$purchase_invoice->id)->sum('total_amount');
-        $payed_cash = Expense::where('entag_ERF_id',$purchase_invoice->id)->sum('cach_name');
-        $payed_bank = Expense::where('entag_ERF_id',$purchase_invoice->id)->sum('bank_name');
-        $expenses_aount = $payed_cash+$payed_bank;
-        $total_amount = $total_amount+ $expenses_aount;
+        $total_order_cost = 0;
+        $total_order_qty_base = 0;
+        $price_befor = 0;
+        $price_after = 0;
 
-        $price_befor =0;
-        $price_after =0;
         foreach ($purchase_invoice->details as $value) {
-        
-                $product = Product::with('stocks','units')->find($value->product_id);
-                $product_units = ProductUnits::where('product_id',$value->product_id)->get();
 
-                /// حساب 40% من سعر الطوبه الحالي واضافة ال 40% الي سعر الطوبة ا
-                $total = $total_amount / $value->qty; // حساب سعر الطوبة
-                $price = $total + $total * 0.4; /// سعر الطوبة + 40% من سعر الطوبة 
+            $recipe = ProductRecipe::with(['items.rawProduct', 'items.unit'])
+                ->where('product_id', $value->product_id)->first();
 
-                /////////// تحديث سعر المنتج /////////////
-                foreach ($product_units as $key => $unit) {
-                    $price_befor = $unit->price;
-                    $unit = ProductUnits::find($unit->id);
-                    $unit->update(['price'=>$price,'price_purchase'=>$price]);
-                    $price_after = $price;
+            if (!$recipe) {
+                DB::rollback();
+                return back()->withErrors([
+                    'error' => 'لا توجد وصفة إنتاج للمنتج: ' . ($value->product->name ?? $value->product_id),
+                ]);
+            }
+
+            $finalUnit = ProductUnits::where([
+                'product_id' => $value->product_id,
+                'unit_id' => $value->unit_id,
+            ])->first();
+
+            $finalFactor = (float) ($finalUnit->conversion_factor ?? 1);
+            if ($finalFactor <= 0) {
+                $finalFactor = 1;
+            }
+
+            $order_qty_base = (float) $value->qty * $finalFactor;
+            $total_order_qty_base += $order_qty_base;
+
+            $detail_cost = 0;
+
+            foreach ($recipe->items as $item) {
+                $productUnit = ProductUnits::where([
+                    'product_id' => $item->raw_product_id,
+                    'unit_id' => $item->unit_id,
+                ])->first();
+
+                $unitFactor = (float) ($productUnit->conversion_factor ?? 1);
+                if ($unitFactor <= 0) {
+                    $unitFactor = 1;
                 }
-                /////////// تحديث سعر المنتج /////////////
 
-                $product_unit = $product->units()->where('unit_id', $value->unit_id)->first();
-                
-                $qty = ((float) str_replace(',', '', $value->qty) + 
-                (float) str_replace(',', '', $value->bounce)) * $product_unit->pivot->conversion_factor;
+                $price = $item->price_override !== null
+                    ? (float) $item->price_override
+                    : (float) ($productUnit->price ?? 0);
 
-                $productStock = $product->stocks()->where('stock_id', $product->stocks[0]->id)->first();
+                $needed_base = (float) $item->qty * $unitFactor * $order_qty_base;
+
+                $total_wared = (float) StockDetail::where('product_id', $item->raw_product_id)->sum('wared');
+                $total_sader = (float) StockDetail::where('product_id', $item->raw_product_id)->sum('sader');
+                $available = $total_wared - $total_sader;
+
+                if ($needed_base > $available + 0.00005) {
+                    DB::rollback();
+                    $rawName = $item->rawProduct->name ?? $item->raw_product_id;
+
+                    return back()->withErrors([
+                        'error' => "الكمية غير كافية للمادة الخام: {$rawName}. المطلوب: {$needed_base} المتاح: {$available}",
+                    ]);
+                }
 
                 StockDetail::create([
-                    'product_id' => $value->product_id,
-                    'unit_id' => $value->unit_id,
-                    'stock_id' => $product->stocks[0]->id,
-                    'wared' => $qty,
+                    'product_id' => $item->raw_product_id,
+                    'unit_id' => $item->unit_id,
+                    'stock_id' => $purchase_invoice->stock_id,
+                    'sader' => $needed_base,
                     'user_id' => Auth::id(),
-                    'type' => 2,
-                    'branch_id' => session('branch_id'),
+                    'type' => 11, // صرف خام
                     'purchase_invoice_id' => $purchase_invoice->id,
                 ]);
 
-                if ($productStock) {
-                    $productCard =
-                        ProductCard::where('product_id', $product->id) // تأكد من استخدام product_id بدلاً من prodcut_id
-                            ->latest()
-                            ->first() ?? null;
+                $productStock = ProductStock::where([
+                    'product_id' => $item->raw_product_id,
+                    'stock_id' => $purchase_invoice->stock_id,
+                ])->first();
 
-                    $blance = $productCard->balance ?? 0;
-                    $newQuantity = $productStock->pivot->quantity + $qty;
-                    $product->stocks()->syncWithoutDetaching([
-                        $product->stocks[0]->id => ['quantity' => $newQuantity],
+                if ($productStock) {
+                    $productStock->update([
+                        'quantity' => $productStock->quantity - $needed_base,
                     ]);
-                    $productCard = new ProductCard(); // تأكد من موديل ProductCard
-                    $productCard->document_number = $purchase_invoice->invoice_number;
-                    $productCard->product_id = $product->id;
-                    $productCard->note = 'فاتورة إعتماد طلبيه رقم'.' '.$purchase_invoice->invoice_number; // وصف الحركة
-                    $productCard->quantity_in = $qty; // الكمية الواردة
-                    $productCard->quantity_out = 0; // لا يوجد صرف في هذه الحركة
-                    $productCard->balance = $blance + $qty; // الرصيد بعد الحركة
-                    $productCard->type = 10; // نوع الحركة (قاتورة إعتماد طلبيه)
-                    $productCard->save();
                 }
+
+                $lastProductCard = ProductCard::where('product_id', $item->raw_product_id)->latest('id')->first();
+                $blance = (float) ($lastProductCard->balance ?? 0);
+
+                $productCard = new ProductCard();
+                $productCard->document_number = $purchase_invoice->invoice_number;
+                $productCard->product_id = $item->raw_product_id;
+                $productCard->note = 'صرف خام لطلب إنتاج رقم ' . $purchase_invoice->invoice_number;
+                $productCard->quantity_in = 0;
+                $productCard->quantity_out = $needed_base;
+                $productCard->balance = $blance - $needed_base;
+                $productCard->type = 11; // صرف خام
+                $productCard->save();
+
+                $detail_cost += $needed_base * ($price / $unitFactor);
+            }
+
+            $total_order_cost += $detail_cost;
+
+            $cost_per_unit = $order_qty_base > 0 ? $detail_cost / $order_qty_base : 0;
+
+            $product = Product::with('stocks','units')->find($value->product_id);
+            $product_units = ProductUnits::where('product_id', $value->product_id)->get();
+
+            /////////// تحديث سعر الشراء للمنتج النهائي بدون المساس بسعر البيع /////////////
+            foreach ($product_units as $unit) {
+                if ($unit->id == $value->unit_id) {
+                    $price_befor = $unit->price_purchase;
+                }
+
+                $unit->update([
+                    'price_purchase' => $cost_per_unit * (float) $unit->conversion_factor,
+                ]);
+
+                if ($unit->id == $value->unit_id) {
+                    $price_after = $unit->price_purchase;
+                }
+            }
+            /////////// تحديث سعر الشراء للمنتج النهائي بدون المساس بسعر البيع /////////////
+
+            $product_unit = $product->units()->where('unit_id', $value->unit_id)->first();
+            
+            $qty = ((float) str_replace(',', '', $value->qty) + 
+            (float) str_replace(',', '', $value->bounce)) * $product_unit->pivot->conversion_factor;
+
+            $productStock = $product->stocks()->where('stock_id', $product->stocks[0]->id)->first();
+
+            StockDetail::create([
+                'product_id' => $value->product_id,
+                'unit_id' => $value->unit_id,
+                'stock_id' => $product->stocks[0]->id,
+                'wared' => $qty,
+                'user_id' => Auth::id(),
+                'type' => 2,
+                'branch_id' => session('branch_id'),
+                'purchase_invoice_id' => $purchase_invoice->id,
+            ]);
+
+            if ($productStock) {
+                $productCard =
+                    ProductCard::where('product_id', $product->id)
+                        ->latest()
+                        ->first() ?? null;
+
+                $blance = $productCard->balance ?? 0;
+                $newQuantity = $productStock->pivot->quantity + $qty;
+                $product->stocks()->syncWithoutDetaching([
+                    $product->stocks[0]->id => ['quantity' => $newQuantity],
+                ]);
+                $productCard = new ProductCard();
+                $productCard->document_number = $purchase_invoice->invoice_number;
+                $productCard->product_id = $product->id;
+                $productCard->note = 'فاتورة إعتماد طلبيه رقم'.' '.$purchase_invoice->invoice_number;
+                $productCard->quantity_in = $qty;
+                $productCard->quantity_out = 0;
+                $productCard->balance = $blance + $qty;
+                $productCard->type = 10;
+                $productCard->save();
+            }
 
         }
 
-        $purchase_invoice->update(['total_cost' =>$total_amount ,
-        'price_befor'=>$price_befor,'price_after'=>$price_after]);
-
-            // $last_constant_number = Restriction::max('constant_number');
-            // $constant_number = $last_constant_number ? $last_constant_number + 1 : 1;
-
-            // if (($request->cash_amount_total != '' || $request->bank_amount_total != '') && $request->supplier_id == null) {
-            //     if ($request->cash_amount_total != '') {
-            //         $tree4 = Tree4::find($request->cash_name);
-
-            //         $this->restriction(4, 520100001, $request->cash_amount_total, 0, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع عن طريق الكاش');
-            //         $this->restriction($tree4->id, $tree4->tree4_code, 0, $request->cash_amount_total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع عن طريق الكاش');
-            //     }
-
-            //     if ($request->bank_amount_total != '') {
-            //         $tree4 = Tree4::find($request->bank_name);
-
-            //         $this->restriction(4, 520100001, $request->bank_amount_total, 0, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع عن طريق البنك');
-            //         $this->restriction($tree4->id, $tree4->tree4_code, 0, $request->bank_amount_total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع عن طريق البنك');
-            //     }
-            // } elseif (($request->cash_amount_total != '' || $request->bank_amount_total != '') && $request->supplier_id != null) {
-            //     $tree4_supplier = Tree4::find($request->supplier_id);
-            //     $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, 0, $request->total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع  عن طريق مورد');
-            //     $this->restriction(4, 520100001, $request->total, 0, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع عن طريق مورد');
-
-            //     if ($request->cash_amount_total != '') {
-            //         $tree4 = Tree4::find($request->cash_name);
-
-            //         $this->restriction($tree4->id, $tree4->tree4_code, 0, $request->cash_amount_total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع بالكاش عن طريق مورد');
-            //         $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, $request->cash_amount_total, 0, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع بالكاش عن طريق مورد');
-            //     }
-            //     if ($request->bank_amount_total != '') {
-            //         $tree4 = Tree4::find($request->bank_name);
-
-            //         $this->restriction($tree4->id, $tree4->tree4_code, 0, $request->bank_amount_total, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع بالبنك عن طريق مورد');
-            //         $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, $request->bank_amount_total, 0, $constant_number, $purchase_invoice, 'فاتورة مشتريات تم الدفع بالبنك عن طريق مورد');
-            //     }
-            // }
-
-            // if (($request->cash_amount_total == '' || $request->bank_amount_total == '') && $request->deferend_amount != 0.0) {
-            //     $tree4_supplier = Tree4::find($request->supplier_id);
-
-            //     $this->restriction($tree4_supplier->id, $tree4_supplier->tree4_code, 0, $request->total, $constant_number, $purchase_invoice, 'فاتورة مشتريات عن طريق الاجل ');
-            //     $this->restriction(4, 520100001, $request->total, 0, $constant_number, $purchase_invoice, 'فاتورة مشتريات عن طريق الاجل ');
-            // }        
+        $purchase_invoice->update([
+            'total_cost' => $total_order_cost,
+            'price_befor' => $price_befor,
+            'price_after' => $price_after,
+        ]);
 
         DB::commit();
-        
-        // $expenses = Expense::with('purchaseInvoice')->where('entag_ERF_id',$purchase_invoice->id)
-        // ->where('branch_id', session('branch_id'))->get();
   
       return back()->with('success_deleted', 'تم إعتماد الطلب بنجاح');
-        // return view('eatmad_talab/review', compact('purchase_invoices','sale_invoices','expenses'));
-
     }
 
+    private function materialLines(ProductRecipe $recipe, float $orderQtyBase): array
+    {
+        $lines = [];
 
-    
+        foreach ($recipe->items as $item) {
+            $productUnit = ProductUnits::where([
+                'product_id' => $item->raw_product_id,
+                'unit_id' => $item->unit_id,
+            ])->first();
+
+            $unitFactor = (float) ($productUnit->conversion_factor ?? 1);
+            if ($unitFactor <= 0) {
+                $unitFactor = 1;
+            }
+
+            $price = $item->price_override !== null
+                ? (float) $item->price_override
+                : (float) ($productUnit->price ?? 0);
+
+            $qtyBase = (float) $item->qty * $unitFactor * $orderQtyBase;
+            $priceBase = $price / $unitFactor;
+
+            $lines[] = [
+                'raw_product_id' => $item->raw_product_id,
+                'raw_product_name' => $item->rawProduct->name ?? '-',
+                'unit_id' => $item->unit_id,
+                'unit_name' => $item->unit->name ?? '-',
+                'qty_base' => $qtyBase,
+                'price_base' => $priceBase,
+                'total' => $qtyBase * $priceBase,
+            ];
+        }
+
+        return $lines;
+    }
 }

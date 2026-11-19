@@ -132,9 +132,7 @@
                             {{-- @can('قائمة الشركات') --}}
                                 <li><a class="slide-item" href="{{ route('entag-purchase-invoice') }}">طلبية أنتاج</a></li>
                             {{-- @endcan --}}
-                            @can('قائمة الفروع')
-                                <li><a class="slide-item" href="{{ route('sarf-kham-invoice') }}">صرف خام</a></li>
-                            @endcan
+                            <li><a class="slide-item" href="{{ route('recipe.index') }}">وصفات الإنتاج</a></li>
                             @can('قائمة الوحدات')
                                 <li><a class="slide-item" href="{{ route('expense-for-entage') }}">مصروفات مالية للإنتاج</a></li>
                             @endcan
@@ -166,6 +164,8 @@
                             @endcan
                             @can('قائمة المنتجات')
                                 <li><a class="slide-item" href="{{ route('product.index') }}">قائمة المنتجات </a>
+                                </li>
+                                <li><a class="slide-item" href="{{ route('raw-material.index') }}">المواد الخام </a>
                                 </li>
                             @endcan
                             @can('التحويل بين المخازن')

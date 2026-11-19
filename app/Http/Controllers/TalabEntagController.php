@@ -10,6 +10,7 @@ use App\Models\Tree4;
 use App\Models\Expense;
 use App\Models\Product;
 use App\Models\ProductCard;
+use App\Models\ProductRecipe;
 use App\Models\Restriction;
 use App\Models\SaleInvoice;
 use App\Models\StockDetail;
@@ -45,7 +46,7 @@ class TalabEntagController extends Controller
     public function create()
     {
 
-        $invoice_number=0;
+        $invoice_number = 0 ;
         // $invoice = PurchaseInvoice::latest()->first();
 
         // if ($invoice != null) {
@@ -54,11 +55,11 @@ class TalabEntagController extends Controller
         //     $invoice_number ++;
         // }   
 
-         $invoice_num= PurchaseInvoice::max('invoice_number');
+         $invoice_num = PurchaseInvoice::max('invoice_number') ;
             if ($invoice_num != null) {
                 $invoice = PurchaseInvoice::where('invoice_number',$invoice_num)->first();
                 $invoice_number  = $invoice->invoice_number +1;
-            }           
+            }   else { $invoice_number   =  1;  }        
 
         $suppliers = Tree4::whereTree3_code(2301)->whereStatus(1)->get();
         $representatives = Representative::statusActive()->get();
@@ -66,11 +67,12 @@ class TalabEntagController extends Controller
         $safes = Tree4::where('tree3_code', '1202')->get();
         $banks = Tree4::where('tree3_code', '1203')->get();
         // category_id = 2 منتج نهائي
-        $products = Product::where('category_id','=',2)->with('stocks', 'units')->orderBy('id','desc')->get();
+        $products = Product::where('category_id','=',2)->whereHas('recipe')->with('stocks', 'units')->orderBy('id','desc')->get();
         foreach ($banks as $bank) {
             $bank_no = Bank::where('name', $bank->tree4_name)->first();
             $bank->no_bank = $bank_no->no_bank;
         }
+       
         return view('talab_entag/create', compact('suppliers', 'representatives', 'invoice_number', 'stocks', 'safes', 'banks', 'products'));
     }
 
@@ -113,6 +115,10 @@ class TalabEntagController extends Controller
             );
 
             foreach ($request->product_id as $index => $product_id) {
+                if (!ProductRecipe::where('product_id', $product_id)->exists()) {
+                    throw new \Exception('المنتج المحدد لا يملك وصفة إنتاج.');
+                }
+
                 $purchase_invoice->details()->create(
                     attributes: [
                         'product_id' => $product_id,
@@ -211,7 +217,7 @@ class TalabEntagController extends Controller
 
             DB::commit();
 
-            return back()->with('success_created', 'Product created successfully.');
+            return redirect()->route('entag-purchase-invoice')->with('success_created', 'Product created successfully.');
         } catch (\Exception $exception) {
             DB::rollback();
             return redirect()
@@ -232,7 +238,7 @@ class TalabEntagController extends Controller
         $safes = Tree4::where('tree3_code', '1202')->get();
         $banks = Tree4::where('tree3_code', '1203')->get();
         // category_id = 2 منتج نهائي
-        $products = Product::where('category_id','=',2)->with('stocks', 'units')->inRandomOrder()->take(5)->get();
+        $products = Product::where('category_id','=',2)->whereHas('recipe')->with('stocks', 'units')->inRandomOrder()->take(5)->get();
         foreach ($banks as $bank) {
             $bank_no = Bank::where('name', $bank->tree4_name)->first();
             $bank->no_bank = $bank_no->no_bank;
@@ -283,6 +289,10 @@ class TalabEntagController extends Controller
             );
 
             foreach ($request->product_id as $index => $product_id) {
+                if (!ProductRecipe::where('product_id', $product_id)->exists()) {
+                    throw new \Exception('المنتج المحدد لا يملك وصفة إنتاج.');
+                }
+
               
                 foreach ($purchase as $item) {
                      

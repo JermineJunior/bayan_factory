@@ -61,4 +61,9 @@ class Product extends Model
     {
         return $this->hasMany(StockDetail::class, 'product_id');
     }
+
+    public function recipe()
+    {
+        return $this->hasOne(ProductRecipe::class, 'product_id');
+    }
 }

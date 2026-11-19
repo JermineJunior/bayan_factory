@@ -35,22 +35,15 @@
                                 <div class="col-md">
                                     <p><span> &nbsp;</span>&nbsp; <span>&nbsp;</span></p>
                                     <p><span> &nbsp;</span>&nbsp; <span>&nbsp;</span></p>
-                                    {{-- <p><span> &nbsp;</span>&nbsp; <span>&nbsp;</span></p> --}}
                                     <p class="invoice-info-row" style="font-size: 14px"><span> تاريخ الطلبيه :</span>
                                         {{ $purchase_invoices->invoice_date }}<span></span></p>
                                     <p class="invoice-info-row" style="font-size: 14px"><span>حالة الطلبيه :</span>
-                                        @if ( $purchase_invoices->entag_status_purchase == 0)
+                                        @if ($purchase_invoices->entag_status_purchase == 0)
                                             قيد التنفيذ...
                                         @else
                                             تم إغلاق وأرشفة الطلب
-                                        @endif                                       
+                                        @endif
                                         <span></span></p>
-                                        {{-- <p class="invoice-info-row" style="font-size: 14px"><span>المنتج :</span>
-                                            {{ $purchase_invoices->product->name }}
-                                        </p>
-                                        <p class="invoice-info-row" style="font-size: 14px"><span>الكمية :</span>
-                                            {{ $purchase_invoices->invoice_date }}
-                                        </p> --}}
                                 </div>
                             </h1>
                             <div class="billed-from">
@@ -63,121 +56,58 @@
                                     البريد الإلكتروني:{{ GeneralSiteSettings('email') }}</p>
                             </div><!-- billed-from -->
                         </div><!-- invoice-header -->
+
+                        @if (count($missing_recipes) > 0)
+                            <div class="alert alert-danger">
+                                لا توجد وصفة إنتاج للمنتجات التالية:
+                                {{ implode(' - ', $missing_recipes) }}
+                            </div>
+                        @endif
+
                         <div class="col-xl-12">
                             <div class="card">
                                 <div class="card-body">
-                                    {{--  --}}
                                     <div class="table-responsive">
-                                        <h5 class="text-center">إجمالي مصروفات الخام للطلبية 
-                                            {{$total_cost}} <br>بتكلفة {{$price_unit}} بوحدة {{$unit_name}}</h5>
-                                        @foreach ($sale_invoices as $sale_invoice)
-                                        <table class="table text-md-nowrap" id="example1">
-                                        <tbody style="  background: #eee;">
-                                            <tr>
-                                                <td colspan="">رقم إذن الصرف: </td>
-                                                {{-- <td style="text-align: center; width:7%">{{ $loop->iteration }}
-                                                </td> --}}
-                                                <td colspan="4">{{ $sale_invoice->invoice_number }}</td>
-                                            </tr>
-                                            <tr>
-                                                <td colspan=""> تاريخ إذن الصرف: </td>
-                                                <td colspan="4" style="text-align: rigth;">
-                                                    {{ $sale_invoice->invoice_date }}</td>
-                                            </tr>
-                                            <tr>
-                                                <td colspan="">المخزن: </td>
-                                                <td colspan="4">{{ $sale_invoice->stock->name }}</td>
-                                            </tr>
-                                        </tbody>
-                                        <tbody>
-
-                                            {{-- <tr>
-                                                            <td> الطلبية</td>
-                                                        <td>{{ $sale_invoice->invoice_date}}</td>
-                                            </tr> --}}
-
-                                            @foreach ($sale_invoice->details as $item)
-                                            <tr>
-                                                <th>المنتج: {{ $item->product->name }}</th>
-                                                <th style="text-align: center">الكمية: {{ number_format($item->qty,2) }}
-                                                </th>
-                                                <th style="text-align: center">السعر :
-                                                    {{ number_format($item->price ,2) }}</th>
-                                                {{-- <th>الاجمالي: {{ number_format($item->row_sub_total,2) }}</th> --}}
-                                                {{-- <td >{{ $item->product->name }}</td> --}}
-                                                {{-- <th style="text-align: center;">الكمية</th>
-                                                        <th >الوحدة</th>
-                                                        <th style="text-align: center;">السعر</th>--}}
-                                                <th style="text-align: center;">الاجمالي:
-                                                    {{ number_format($item->row_sub_total ,2) }}</th>
-                                            </tr>
-                                            @endforeach
-
-                                            <tr>
-                                                <th colspan="3"></th>
-                                                <th style="text-align: center"> إجمالي التكلفة:
-                                                    {{ number_format($sale_invoice->total_amount ,2) }}</th>
-                                            </tr>
-                                        </tbody>
-                                        </table>
-
-                                        
-                                        @endforeach
-                                    </div><!-- bd -->
-                                    <div class="table-responsive">
-                                        <h5 class="text-center">المصروفات الماليه للطلبيه</h5>
-                                        <table class="table text-md-nowrap" id="example1">
+                                        <h5 class="text-center">المواد الخام المطلوبة للطلبية</h5>
+                                        <table class="table text-md-nowrap">
                                             <thead>
                                                 <tr>
-                                                    <th style="text-align:center">رقم الإيصال</th>
-                                                    <th >المبلغ</th>
-                                                    <th >تاريخ الطلبية</th>
-                                                    <th >ملاحظات</th>
-
+                                                    <th style="text-align:center">#</th>
+                                                    <th>المادة الخام</th>
+                                                    <th>الوحدة الأساسية</th>
+                                                    <th style="text-align:center">الكمية المطلوبة</th>
+                                                    <th style="text-align:center">سعر الوحدة الأساسية</th>
+                                                    <th style="text-align:center">الإجمالي</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
-
-                                                @foreach ($expenses as $expense)
+                                                @forelse ($required_materials as $material)
                                                     <tr>
-                                                          <td style="text-align: center; width:10%">{{ $expense->id }}</td>
-                                                        <td style="text-align: center; width:7%">{{ number_format($expense->cach_name + $expense->bank_name, 2) }}</td>
-                                                        <td>{{ $expense->purchaseInvoice->invoice_date }}</td>
-                                                        <td>{{ $expense->note }}</td>
-                                                      
+                                                        <td style="text-align: center">{{ $loop->iteration }}</td>
+                                                        <td>{{ $material['raw_product_name'] }}</td>
+                                                        <td>{{ $material['unit_name'] }}</td>
+                                                        <td style="text-align: center">{{ number_format($material['qty_base'], 4) }}</td>
+                                                        <td style="text-align: center">{{ number_format($material['price_base'], 4) }}</td>
+                                                        <td style="text-align: center">{{ number_format($material['total'], 4) }}</td>
                                                     </tr>
-                                                @endforeach
+                                                @empty
+                                                    <tr>
+                                                        <td colspan="6" class="text-center">لا توجد مواد خام مطلوبة</td>
+                                                    </tr>
+                                                @endforelse
                                             </tbody>
                                         </table>
                                     </div><!-- bd -->
-                                    {{-- <div class="table-responsive">
-                                        <h5 class="text-center">المنتجات الجاهزة للطلبيه</h5>
-                                        <table class="table text-md-nowrap" id="example1">
-                                            <thead>
-                                                <tr>
-                                                    <th style="text-align:center">رقم الإيصال</th>
-                                                    <th >المبلغ</th>
-                                                    <th >تاريخ الطلبية</th>
-                                                    <th >ملاحظات</th>
 
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-
-                                                @foreach ($expenses as $expense)
-                                                    <tr>
-                                                          <td style="text-align: center; width:10%">{{ $expense->id }}</td>
-                                                        <td style="text-align: center; width:7%">{{ number_format($expense->cach_name + $expense->bank_name, 2) }}</td>
-                                                        <td>{{ $expense->purchaseInvoice->invoice_date }}</td>
-                                                        <td>{{ $expense->note }}</td>
-                                                      
-                                                    </tr>
-                                                @endforeach
-                                            </tbody>
-                                        </table>
-                                    </div>                                --}}
-
-
+                                    <div class="table-responsive">
+                                        <h5 class="text-center">
+                                            إجمالي تكلفة المواد الخام للطلبية:
+                                            {{ number_format($total_cost, 4) }}
+                                            <br>
+                                            تكلفة الوحدة النهائية:
+                                            {{ number_format($price_unit, 4) }}
+                                        </h5>
+                                    </div><!-- bd -->
                                 </div><!-- bd -->
                             </div><!-- bd -->
                         </div>
@@ -197,24 +127,14 @@
                         </div>
                         {{-- //footer the page invoices --}}
                         <hr class="mg-b-40">
-                        {{-- <a class="btn btn-purple float-left mt-3 mr-2" href="">
-                        <i class="mdi mdi-currency-usd ml-1"></i>Pay Now
-                    </a> --}}
                         <button class="btn btn-primary float-left mt-3 mr-2" id="print_Button" onclick="printDiv()">
                             <i class="mdi mdi-printer ml-1"></i> طبـاعة </button>
-                        {{-- <a href="#" class="btn btn-success float-left mt-3">
-                        <i class="mdi mdi-telegram ml-1"></i>Send Invoice
-                    </a> --}}
                     </div>
                 </div>
             </div>
         </div><!-- COL-END -->
     </div>
     <!-- row closed -->
-    </div>
-    <!-- Container closed -->
-    </div>
-    <!-- main-content closed -->
 @endsection
 @section('js')
     <!--Internal  Chart.bundle js -->

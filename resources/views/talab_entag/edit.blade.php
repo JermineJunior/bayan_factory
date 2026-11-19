@@ -542,6 +542,14 @@
                             })
                             .then(response => response.json())
                             .then(data => {
+                                if (data.success && !data.has_recipe) {
+                                    notif({
+                                        msg: 'هذا المنتج لا يملك وصفة إنتاج',
+                                        type: 'error'
+                                    });
+                                    $('#add-product').val('');
+                                    return;
+                                }
                                 if (data.success) {
                                     const tbody = $('#product-rows');
                                     const rowCount = tbody.find('tr').length + 1;
