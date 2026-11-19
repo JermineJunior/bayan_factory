@@ -47,7 +47,7 @@ class ProductController extends Controller
             }
         }
 
-        $products = Product::whereIn('id',$product_ids)->with('category','stockDetails')->orderBy('id', 'DESC')->get();
+        $products = Product::whereIn('id',$product_ids)->where('category_id', '=',2)->with('category','stockDetails')->orderBy('id', 'DESC')->get();
     
 
          $products_array=[];
@@ -68,7 +68,7 @@ class ProductController extends Controller
 
     public function create(): View
     {
-        $categories = Category::statusActive()->get();
+        $categories = Category::statusActive()->where('id',  '=' ,2)->get();
         $stocks = Stock::get();
         $units = Unit::statusActive()->get();
         return view('product.create', compact('categories', 'stocks', 'units'));
@@ -158,7 +158,7 @@ class ProductController extends Controller
     public function edit($id): View
     {
         $product = Product::with(['category', 'units', 'stocks'])->findOrFail($id);
-        $categories = Category::statusActive()->get();
+        $categories = Category::statusActive()->where('id',  '=' ,2)->get();
         $stocks = Stock::statusActive()->get();
         $units = Unit::statusActive()->get();
         foreach ($product->units as $unit) {

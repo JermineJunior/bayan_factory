@@ -57,6 +57,8 @@ Route::group(
 
 
     Route::get('entag-purchase-invoice', [TalabEntagController::class, 'index'])->name('entag-purchase-invoice');
+    Route::get('entag-purchase-show/{id}', [TalabEntagController::class, 'show'])
+    ->name('entag-purchase-show');
     Route::get('entag-purchase-create', [TalabEntagController::class, 'create'])
     ->name('entag-purchase-create');
     Route::get('entag-purchase-edit/{id}', [TalabEntagController::class, 'edit'])
@@ -117,6 +119,8 @@ Route::put('sarf-kham-update/{id}', [SarfKhamEntagController::class, 'update'])
     ->name('sarf-kham-destroy');   
     Route::get('sarf-kham-print/{id}', [SarfKhamEntagController::class, 'print'])
     ->name('sarf-kham-print');            
+    Route::get('sarf-kham-recipe-lines/{purchase_invoice}', [SarfKhamEntagController::class, 'recipeLines'])
+    ->name('sarf-kham-recipe-lines');
     Route::post('sarf-kham-search-by-stock', [SarfKhamEntagController::class, 'searchByStockId'])
     ->name('sarf-kham-search-by-stock'); 
     

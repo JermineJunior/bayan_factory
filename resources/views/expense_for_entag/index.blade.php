@@ -17,7 +17,8 @@
     <div class="breadcrumb-header justify-content-between">
         <div class="my-auto">
             <div class="d-flex">
-                <h5 class="content-title mb-0 my-auto"> ادارة المصروفات المالية للإنتاج</h5><span class="text-muted mt-1 tx-13 mr-2 mb-0">/
+                <h5 class="content-title mb-0 my-auto"> ادارة المصروفات المالية للإنتاج</h5><span
+                    class="text-muted mt-1 tx-13 mr-2 mb-0">/
                     قائمة المصروفات الماليه للإنتاج</span>
             </div>
         </div>
@@ -74,8 +75,8 @@
                     <div class="col-sm-6 col-md-4 col-xl-12 mg-t-20">
                         <div class="d-flex justify-content-between gap-2">
                             @can('اضافة مصروف')
-                                <a class="modal-effect btn btn-primary add-new" data-effect="effect-super-scaled" data-toggle="modal"
-                                    href="#addModal"><i class="fa fa-plus"> </i>&nbsp;&nbsp;إضافة مصروف
+                                <a class="modal-effect btn btn-primary add-new" data-effect="effect-super-scaled"
+                                    data-toggle="modal" href="#addModal"><i class="fa fa-plus"> </i>&nbsp;&nbsp;إضافة مصروف
                                     </i></a>
                             @endcan
 
@@ -97,10 +98,10 @@
                                     <th class="wd-15p border-bottom-0">لصالح</th>
                                     {{-- <th class="wd-15p border-bottom-0">البنك</th>
                                     <th class="wd-15p border-bottom-0">الخزنة</th> --}}
-                                    <th >المبلغ</th>
-                                    <th >حالة الطلبية</th>
-                                    <th >ملاحظات</th>
-                                    <th >العمليات </th>
+                                    <th>المبلغ</th>
+                                    <th>حالة الطلبية</th>
+                                    <th>ملاحظات</th>
+                                    <th>العمليات </th>
 
                                 </tr>
                             </thead>
@@ -111,21 +112,22 @@
                                         {{-- <td style="text-align: center;">{{ $loop->iteration }}</td> --}}
                                         <td style="text-align:center">{{ $expense->purchaseInvoice->invoice_number }}</td>
                                         <td style="text-align:center">{{ $expense->id }}</td>
-                                        <td >{{ $expense->purchaseInvoice->invoice_date }}</td>
+                                        <td>{{ $expense->purchaseInvoice->invoice_date }}</td>
                                         <td>{{ $expense->madin->tree4_name }}</td>
                                         {{-- <td>{{ $expense->bankName->tree4_name ?? null }}</td>
                                         <td>{{ $expense->cach->tree4_name ?? null }}</td> --}}
-                                        <td style="text-align: center; width:7%">{{ number_format($expense->cach_name + $expense->bank_name, 2) }}</td>
-                                        
-                                        
-                                        
+                                        <td style="text-align: center; width:7%">
+                                            {{ number_format($expense->cach_name + $expense->bank_name, 2) }}</td>
+
+
+
                                         <td>
-                                            @if ( $expense->purchaseInvoice->entag_status_purchase == 0)
+                                            @if ($expense->purchaseInvoice->entag_status_purchase == 0)
                                                 قيد التنفيذ...
                                             @else
                                                 تم إعتماد الطلب
                                             @endif
-                                         </td>
+                                        </td>
                                         <td>{{ $expense->note }}</td>
                                         <td>
                                             @can('تعديل مصروف')
@@ -188,12 +190,12 @@
                                     {{-- <option value="">اختر الحساب</option> --}}
                                     @foreach ($purchase_invoices as $item)
                                         <option value="{{ $item->id }}">
-                                        رقم الطلبيه
-                                        {{ $item->invoice_number }} التاريخ {{$item->invoice_date}}
-                                        </option>                                   
+                                            رقم الطلبيه
+                                            {{ $item->invoice_number }} التاريخ {{ $item->invoice_date }}
+                                        </option>
                                     @endforeach
                                 </select>
-                            </div>                              
+                            </div>
 
                             <div class="form-group row align-items-center">
                                 {{-- المبلغ نقدا --}}
@@ -202,7 +204,7 @@
                                         <input type="text" name="dain_name[0]"
                                             class="form-control cach_price dain_name" placeholder="المبلغ نقدا">
                                     </div>
-                                </div>                            
+                                </div>
 
                                 {{-- الخزنة --}}
                                 <div class="col-md-8">
@@ -241,7 +243,7 @@
                             </div>
                             <div class="form-group">
                                 <label for="note">البيان</label>
-                                <textarea name="note" class="form-control note"></textarea>
+                                <textarea name="note" class="form-control note" required></textarea>
                             </div>
 
                         </div>
@@ -277,16 +279,17 @@
                             </div>
                             <div class="form-group">
                                 <span class="tx-danger">*</span><label for="madin">طلبات قيد النتفيذ</label>
-                                <select name="entag_ERF_id" id="entag_ERF_id" class="form-control" required style="width: 100%">
+                                <select name="entag_ERF_id" id="entag_ERF_id" class="form-control" required
+                                    style="width: 100%">
                                     {{-- <option value="">اختر الحساب</option> --}}
                                     @foreach ($purchase_invoices as $item)
                                         <option value="{{ $item->id }}">
-                                        رقم الطلبيه
-                                        {{ $item->invoice_number }} التاريخ {{$item->invoice_date}}
-                                        </option>                                   
+                                            رقم الطلبيه
+                                            {{ $item->invoice_number }} التاريخ {{ $item->invoice_date }}
+                                        </option>
                                     @endforeach
                                 </select>
-                            </div>                              
+                            </div>
 
 
                             <div class="form-group row align-items-center">
@@ -415,11 +418,11 @@
         $('select').select2();
         $(document).ready(function() {
 
-$('.add-new').on('click',function(){
-    $('.bank_price').val('');
-    $('.cach_price').val('');
-    $('.note').val('');
-});
+            $('.add-new').on('click', function() {
+                $('.bank_price').val('');
+                $('.cach_price').val('');
+                $('.note').val('');
+            });
 
 
             $('#formStore').validate({
@@ -650,7 +653,7 @@ $('.add-new').on('click',function(){
                 modal.find('.modal-body #cach_name').val(cachName);
                 modal.find('.modal-body #entag_ERF_id').val(entag_ERF_id);
 
-                
+
                 modal.find('.modal-body #bank_name').val(bankName);
                 modal.find('.modal-body #cach_price').val(cachPrice).toLocaleString('en-US', {
                     minimumFractionDigits: 2,

@@ -14,6 +14,8 @@ use App\Models\Restriction;
 use App\Models\SaleInvoice;
 use App\Models\StockDetail;
 use App\Models\ProductStock;
+use App\Models\ProductUnits;
+use App\Models\ProductRecipe;
 use Illuminate\Http\Request;
 use App\Models\ProductStocks;
 use App\Models\PurchaseInvoice;
@@ -203,6 +205,7 @@ class SarfKhamEntagController extends Controller
                 //$qty = ($request->qty[$index] + $request->bounce[$index]) * $product_unit->pivot->conversion_factor;
                 $qty = $request->qty[$index];
                 if ($qty > $total) {
+                    DB::rollback();
                     return redirect()->route('sarf-kham-create')
                     ->with('error', 'الكمية  الطلوبة أكبر من الكمية الموجودة في المخزن.');
 
@@ -256,6 +259,96 @@ class SarfKhamEntagController extends Controller
         //         ->withInput();
         // }
     }    
+
+
+    public function recipeLines(PurchaseInvoice $purchase_invoice)
+    {
+        $purchase_invoice->load('details.product');
+
+        $needs = [];
+        $missing_recipes = [];
+
+        foreach ($purchase_invoice->details as $detail) {
+            $recipe = ProductRecipe::with(['items.rawProduct', 'items.unit'])
+                ->where('product_id', $detail->product_id)->first();
+
+            if (!$recipe) {
+                $missing_recipes[] = $detail->product->name ?? $detail->product_id;
+                continue;
+            }
+
+            $finalUnit = ProductUnits::where([
+                'product_id' => $detail->product_id,
+                'unit_id' => $detail->unit_id,
+            ])->first();
+
+            $finalFactor = (float) ($finalUnit->conversion_factor ?? 1);
+            if ($finalFactor <= 0) {
+                $finalFactor = 1;
+            }
+
+            $orderQtyBase = (float) $detail->qty * $finalFactor;
+
+            foreach ($recipe->items as $item) {
+                $rawUnit = ProductUnits::where([
+                    'product_id' => $item->raw_product_id,
+                    'unit_id' => $item->unit_id,
+                ])->first();
+
+                $key = $item->raw_product_id . '_' . $item->unit_id;
+
+                if (!isset($needs[$key])) {
+                    $needs[$key] = [
+                        'product_id' => $item->raw_product_id,
+                        'product_name' => $item->rawProduct->name ?? '-',
+                        'unit_id' => $item->unit_id,
+                        'unit_name' => $item->unit->name ?? '-',
+                        'qty' => 0,
+                        'price' => $item->price_override !== null
+                            ? (float) $item->price_override
+                            : (float) ($rawUnit->price ?? 0),
+                        'available' => 0,
+                        'units' => [],
+                    ];
+                }
+
+                $needs[$key]['qty'] += (float) $item->qty * $orderQtyBase;
+            }
+        }
+
+        $rows = array_values($needs);
+        $productIds = array_unique(array_column($rows, 'product_id'));
+
+        $availableByProduct = [];
+        foreach ($productIds as $productId) {
+            $totalWared = (float) StockDetail::where('product_id', $productId)->sum('wared');
+            $totalSader = (float) StockDetail::where('product_id', $productId)->sum('sader');
+            $availableByProduct[$productId] = $totalWared - $totalSader;
+        }
+
+        $productUnits = ProductUnits::whereIn('product_id', $productIds)->get();
+        $unitNames = Unit::whereIn('id', $productUnits->pluck('unit_id')->unique())->pluck('name', 'id');
+
+        $unitsByProduct = [];
+        foreach ($productUnits as $productUnit) {
+            $unitsByProduct[$productUnit->product_id][] = [
+                'id' => $productUnit->unit_id,
+                'name' => $unitNames[$productUnit->unit_id] ?? '',
+                'price' => (float) $productUnit->price,
+            ];
+        }
+
+        foreach ($rows as $index => $row) {
+            $rows[$index]['available'] = $availableByProduct[$row['product_id']] ?? 0;
+            $rows[$index]['units'] = $unitsByProduct[$row['product_id']] ?? [];
+        }
+
+        return response()->json([
+            'success' => true,
+            'rows' => $rows,
+            'missing_recipes' => $missing_recipes,
+        ]);
+    }
 
     public function edit($id)
     {

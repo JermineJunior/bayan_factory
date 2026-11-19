@@ -15,7 +15,7 @@
     <div class="breadcrumb-header justify-content-between">
         <div class="my-auto">
             <div class="d-flex">
-                <h5 class="content-title mb-0 my-auto">   ادارة فواتير طلبات الإنتاج</h5><span
+                <h5 class="content-title mb-0 my-auto"> ادارة فواتير طلبات الإنتاج</h5><span
                     class="text-muted mt-1 tx-13 mr-2 mb-0">/
                     قائمة فاتورة طلبات الإنتاج</span>
             </div>
@@ -74,7 +74,7 @@
                         <div class="d-flex justify-content-between gap-2">
                             @can('اضافة فاتورة مشتريات')
                                 <a class="btn btn-primary" href="{{ route('entag-purchase-create') }}"><i class="fa fa-plus">
-                                    </i>&nbsp;&nbsp;إضافة طلبيه 
+                                    </i>&nbsp;&nbsp;إضافة طلبيه
                                     </i></a>
                             @endcan
 
@@ -107,34 +107,39 @@
                                         {{-- <td>{{ $loop->iteration }}</td> --}}
                                         <td>{{ $purchase_invoice->invoice_number }}</td>
                                         <td>{{ $purchase_invoice->invoice_date }}</td>
-                                         <td>
-                                            @if ( $purchase_invoice->entag_status_purchase == 0)
+                                        <td>
+                                            @if ($purchase_invoice->entag_status_purchase == 0)
                                                 <span style="color: #8ddd96"> قيد التنفيذ...</span>
                                             @else
-                                               <span style="color: #15a409"> تم إعتماد الطلب</span>
-                                            @endif                                            
-                                         </td>
+                                                <span style="color: #15a409"> تم إعتماد الطلب</span>
+                                            @endif
+                                        </td>
                                         {{-- <td>{{ $purchase_invoice->supplier->tree4_name ?? '-' }}</td> --}}
                                         {{-- <td>{{ number_format($purchase_invoice->total_amount, 2) }}</td> --}}
                                         <td>
+                                            <a class="btn btn-outline-primary btn-sm"
+                                                href="{{ route('entag-purchase-show', $purchase_invoice->id) }}"
+                                                title="عرض">
+                                                <i class="fa fa-eye"></i>
+                                            </a>
                                             @can('تعديل فاتورة مشتريات')
-                                            @if ( $purchase_invoice->entag_status_purchase == 0)
-                                                <a class="btn btn-outline-success btn-sm"
-                                                    href="{{ route('entag-purchase-edit', $purchase_invoice->id) }}"
-                                                    title="تعديل">
-                                                    <i class="fa fa-edit"></i>
-                                                </a>
-                                            @endif
+                                                @if ($purchase_invoice->entag_status_purchase == 0)
+                                                    <a class="btn btn-outline-success btn-sm"
+                                                        href="{{ route('entag-purchase-edit', $purchase_invoice->id) }}"
+                                                        title="تعديل">
+                                                        <i class="fa fa-edit"></i>
+                                                    </a>
+                                                @endif
                                             @endcan
-                                           {{--   @if ( $purchase_invoice->entag_status_purchase == 0)
-                                            @can('حذف فاتورة مشتريات')
-                                                <a class="modal-effect btn btn-outline-danger btn-sm" data-target="#deleteModal"
-                                                    data-toggle="modal" href="#deleteModal"
-                                                    data-id="{{ $purchase_invoice->id }}" title="حذف">
-                                                    <i class="fa fa-trash">
-                                                    </i>
-                                                </a>                                            
-                                         @endif
+                                            @if ($purchase_invoice->entag_status_purchase == 0)
+                                                @can('حذف فاتورة مشتريات')
+                                                    <a class="modal-effect btn btn-outline-danger btn-sm"
+                                                        data-target="#deleteModal" data-toggle="modal" href="#deleteModal"
+                                                        data-id="{{ $purchase_invoice->id }}" title="حذف">
+                                                        <i class="fa fa-trash">
+                                                        </i>
+                                                    </a>
+                                                @endif
                                             @endcan
                                             {{-- @if (!$purchase_invoice->returnInvoice)
                                                 @can('اضافة مردودات المشتريات')

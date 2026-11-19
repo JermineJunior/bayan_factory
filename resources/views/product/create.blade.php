@@ -124,18 +124,18 @@
 
                                         <!-- سعر الشراء بالدولار -->
                                         <div class="col-md-2">
-                                            <label for="price_purchase_usd" class="form-label">سعر الشراء جنية مصري ()</label>
+                                            <label for="price_purchase_usd" class="form-label">سعر الشراء جنية بالدولار</label>
                                             <input type="text" name="units[0][price_purchase_usd]"
                                                 id="price_purchase_usd_0" class="form-control product_price_purchase_usd"
-                                                placeholder="ادخل سعر الشراء جنية مصري">
+                                                placeholder="ادخل سعر الشراء بالدولار">
                                         </div>
 
                                         <!-- سعر البيع بالدولار -->
                                         <div class="col-md-2">
-                                            <label for="price_usd" class="form-label">سعر البيع جنية مصري ()</label>
+                                            <label for="price_usd" class="form-label">سعر البيع بالدولار</label>
                                             <input type="text" name="units[0][price_usd]" id="price_usd_0"
                                                 class="form-control product_price_usd"
-                                                placeholder="ادخل سعر البيع جنية مصري">
+                                                placeholder="ادخل سعر البيع بالدولار">
                                         </div>
 
 

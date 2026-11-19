@@ -117,6 +117,11 @@
                                         {{-- <td>{{ $purchase_invoice->supplier->tree4_name ?? '-' }}</td> --}}
                                         {{-- <td>{{ number_format($purchase_invoice->total_amount, 2) }}</td> --}}
                                         <td>
+                                            <a class="btn btn-outline-primary btn-sm"
+                                                href="{{ route('entag-purchase-show', $purchase_invoice->id) }}"
+                                                title="عرض">
+                                                <i class="fa fa-eye"></i>
+                                            </a>
                                             @can('تعديل فاتورة مشتريات')
                                                 <a class="btn btn-outline-success btn-sm"
                                                     href="{{ route('entag-purchase-edit', $purchase_invoice->id) }}"

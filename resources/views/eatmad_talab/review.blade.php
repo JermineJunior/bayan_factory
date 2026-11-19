@@ -57,52 +57,68 @@
                             </div><!-- billed-from -->
                         </div><!-- invoice-header -->
 
-                        @if (count($missing_recipes) > 0)
+                        @if ($sarf_invoices->count() == 0)
                             <div class="alert alert-danger">
-                                لا توجد وصفة إنتاج للمنتجات التالية:
-                                {{ implode(' - ', $missing_recipes) }}
+                                لا توجد فاتورة صرف خام لهذه الطلبية.
                             </div>
                         @endif
 
                         <div class="col-xl-12">
                             <div class="card">
                                 <div class="card-body">
-                                    <div class="table-responsive">
-                                        <h5 class="text-center">المواد الخام المطلوبة للطلبية</h5>
-                                        <table class="table text-md-nowrap">
-                                            <thead>
-                                                <tr>
-                                                    <th style="text-align:center">#</th>
-                                                    <th>المادة الخام</th>
-                                                    <th>الوحدة الأساسية</th>
-                                                    <th style="text-align:center">الكمية المطلوبة</th>
-                                                    <th style="text-align:center">سعر الوحدة الأساسية</th>
-                                                    <th style="text-align:center">الإجمالي</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                @forelse ($required_materials as $material)
+                                    @forelse ($sarf_invoices as $sarf_invoice)
+                                        <div class="d-flex justify-content-between align-items-center mt-3">
+                                            <h5>إذن صرف خام رقم {{ $sarf_invoice->invoice_number }} - {{ $sarf_invoice->invoice_date }}</h5>
+                                            <a class="btn btn-info btn-sm" target="_blank"
+                                                href="{{ route('sarf-kham-print', $sarf_invoice->id) }}">
+                                                <i class="fa fa-print"></i> طباعة
+                                            </a>
+                                        </div>
+
+                                        <div class="table-responsive">
+                                            <table class="table text-md-nowrap">
+                                                <thead>
                                                     <tr>
-                                                        <td style="text-align: center">{{ $loop->iteration }}</td>
-                                                        <td>{{ $material['raw_product_name'] }}</td>
-                                                        <td>{{ $material['unit_name'] }}</td>
-                                                        <td style="text-align: center">{{ number_format($material['qty_base'], 4) }}</td>
-                                                        <td style="text-align: center">{{ number_format($material['price_base'], 4) }}</td>
-                                                        <td style="text-align: center">{{ number_format($material['total'], 4) }}</td>
+                                                        <th style="text-align:center">#</th>
+                                                        <th>المادة الخام</th>
+                                                        <th>الوحدة</th>
+                                                        <th style="text-align:center">الكمية</th>
+                                                        <th style="text-align:center">السعر</th>
+                                                        <th style="text-align:center">الإجمالي</th>
                                                     </tr>
-                                                @empty
-                                                    <tr>
-                                                        <td colspan="6" class="text-center">لا توجد مواد خام مطلوبة</td>
-                                                    </tr>
-                                                @endforelse
-                                            </tbody>
-                                        </table>
-                                    </div><!-- bd -->
+                                                </thead>
+                                                <tbody>
+                                                    @forelse ($sarf_invoice->details as $line)
+                                                        <tr>
+                                                            <td style="text-align: center">{{ $loop->iteration }}</td>
+                                                            <td>{{ $line->product->name ?? '-' }}</td>
+                                                            <td>{{ $line->unit->name ?? '-' }}</td>
+                                                            <td style="text-align: center">{{ number_format($line->qty, 4) }}</td>
+                                                            <td style="text-align: center">{{ number_format($line->price, 4) }}</td>
+                                                            <td style="text-align: center">{{ number_format($line->row_sub_total, 4) }}</td>
+                                                        </tr>
+                                                    @empty
+                                                        <tr>
+                                                            <td colspan="6" class="text-center">لا توجد مواد خام مصروفة</td>
+                                                        </tr>
+                                                    @endforelse
+                                                </tbody>
+                                            </table>
+                                        </div><!-- bd -->
+                                    @empty
+                                        <div class="text-center">لا توجد مواد خام مصروفة</div>
+                                    @endforelse
 
                                     <div class="table-responsive">
                                         <h5 class="text-center">
-                                            إجمالي تكلفة المواد الخام للطلبية:
+                                            إجمالي تكلفة المواد الخام المصروفة:
                                             {{ number_format($total_cost, 4) }}
+                                            <br>
+                                            التكلفة التقديرية حسب الوصفة:
+                                            {{ number_format($estimated_recipe_cost, 4) }}
+                                            <br>
+                                            الفرق:
+                                            {{ number_format($total_cost - $estimated_recipe_cost, 4) }}
                                             <br>
                                             تكلفة الوحدة النهائية:
                                             {{ number_format($price_unit, 4) }}

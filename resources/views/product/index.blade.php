@@ -101,7 +101,7 @@
                                     <th >الاسم</th>
                                     {{-- <th >الاسم العلمي</th> --}}
                                     <th class="wd-25p border-bottom-0">الكمية</th>
-                                    <th class="wd-15p border-bottom-0">التصنيف</th>
+                                    {{-- <th class="wd-15p border-bottom-0">التصنيف</th> --}}
                                     {{-- <th class="wd-20p border-bottom-0">تاريخ الصلاحية</th> --}}
                                     <th class="wd-5p">الحالة</th>
                                     <th class="wd-15p border-bottom-0">العمليات </th>
@@ -117,7 +117,7 @@
                                         {{-- <td>{{ $product->name_en }}</td> --}}
                                         <td>{{$product->available }}</td>
                                         {{-- <td>{{ $product->convertQuantity($product->available) }}</td> --}}
-                                        <td>{{ $product->category->name }}</td>
+                                        {{-- <td>{{ $product->category->name }}</td> --}}
                                         {{-- <td>{{ $product->expire_date }}</td> --}}
                                         <!-- عرض عدد الحجاج في هذه الحملة -->
                                         <td>

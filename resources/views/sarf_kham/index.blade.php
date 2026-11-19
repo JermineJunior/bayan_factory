@@ -134,7 +134,7 @@
                                                     <i class="fa fa-print"></i>
                                                 </a>
                                             @endcan
-                                            @if ( $sale_invoice->purchaseInvoice->entag_status_purchase == 0)
+                                            @if (true)
                                             @can('تعديل فاتورة مبيعات')
                                                 <a class="btn btn-outline-success btn-sm"
                                                     href="{{ route('sarf-kham-edit', $sale_invoice->id) }}" title="تعديل">
