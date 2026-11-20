@@ -541,11 +541,10 @@
             {{-- Form side --}}
             <div class="login-form">
                 <div class="brand-chip">
-                    <img src="{{ asset('image/login/bayan.jpg') }}" alt="{{ GeneralSiteSettings('name') }}">
+                    <img src="{{ asset('image/logo/' . GeneralSiteSettings('logo')) }}" alt="{{ GeneralSiteSettings('name') }}">
                     <strong>{{ GeneralSiteSettings('name') }}</strong>
                 </div>
 
-                <span class="eyebrow"><i class="fas fa-shield-alt"></i> دخول آمن</span>
                 <h1 class="login-title">مرحباً بعودتك إلى <span>{{ GeneralSiteSettings('name') }}</span></h1>
                 <p class="login-sub">سجّل الدخول إلى حسابك للوصول إلى لوحة التحكم وإدارة أعمالك.</p>
 
@@ -611,14 +610,14 @@
                     </button>
                 </form>
 
-                <p class="login-foot">&copy; {{ date('Y') }} {{ GeneralSiteSettings('name') }} — جميع الحقوق محفوظة</p>
+                <p class="login-foot">&copy; {{ date('Y') }} بيان للبرمجيات — جميع الحقوق محفوظة</p>
             </div>
 
             {{-- Visual side --}}
             <div class="login-visual">
                 <div class="visual-inner">
                     <div class="visual-logo-tile">
-                        <img src="{{ asset('image/login/bayan.jpg') }}" alt="{{ GeneralSiteSettings('name') }}">
+                        <img src="{{ asset('image/logo/' . GeneralSiteSettings('logo')) }}" alt="{{ GeneralSiteSettings('name') }}">
                     </div>
                     <h3>{{ GeneralSiteSettings('name') }}</h3>
                     <p>نظام متكامل لإدارة المخازن والمبيعات والمشتريات والحسابات في مكان واحد.</p>
