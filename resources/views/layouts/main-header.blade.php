@@ -3,13 +3,13 @@
     <div class="container-fluid">
         <div class="main-header-left ">
             <div class="responsive-logo">
-                <a href="{{ url('/' . ($page = 'home')) }}"><img src="{{ asset('image/login/bayan.jpg') }}"
+                <a href="{{ url('/' . ($page = 'home')) }}"><img src="{{ asset('image/logo/' . GeneralSiteSettings('logo')) }}"
                         class="logo-1" alt="logo"></a>
-                <a href="{{ url('/' . ($page = 'home')) }}"><img src="{{ asset('image/login/bayan.jpg') }}"
+                <a href="{{ url('/' . ($page = 'home')) }}"><img src="{{ asset('image/logo/' . GeneralSiteSettings('logo')) }}"
                         class="dark-logo-1" alt="logo"></a>
-                <a href="{{ url('/' . ($page = 'home')) }}"><img src="{{ asset('image/login/bayan.jpg') }}"
+                <a href="{{ url('/' . ($page = 'home')) }}"><img src="{{ asset('image/logo/' . GeneralSiteSettings('logo')) }}"
                         class="logo-2" alt="logo"></a>
-                <a href="{{ url('/' . ($page = 'home')) }}"><img src="{{ asset('image/login/bayan.jpg') }}"
+                <a href="{{ url('/' . ($page = 'home')) }}"><img src="{{ asset('image/logo/' . GeneralSiteSettings('logo')) }}"
                         class="dark-logo-2" alt="logo"></a>
             </div>
             <div class="app-sidebar__toggle" data-toggle="sidebar">
@@ -218,7 +218,7 @@
                 </div>
                 <div class="dropdown main-profile-menu nav nav-item nav-link">
                     <a class="profile-user d-flex" href=""><img alt=""
-                            src="{{ asset('image/login/bayan.jpg') }}"></a>
+                            src="{{ asset('image/logo/' . GeneralSiteSettings('logo')) }}"></a>
                     <div class="dropdown-menu">
                         <div class="main-header-profile bg-primary p-3">
                             <div class="d-flex wd-100p">
