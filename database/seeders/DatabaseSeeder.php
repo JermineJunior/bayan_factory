@@ -29,6 +29,7 @@ class DatabaseSeeder extends Seeder
             SafeSeeder::class,
             CurrencySeeder::class,
             ProductSeeder::class,
+            ProductsSeeder::class,
             AccountTreeSeeder::class,
         ]);
     }
