@@ -259,68 +259,52 @@ class TalabEntagController extends Controller
 
     public function update(Request $request)
     {
-         $purchaseInvoice = PurchaseInvoice::with('details')
-         ->where('invoice_number',$request->invoice_number)
-         ->first();
-         $purchase = $purchaseInvoice->details;
+        DB::beginTransaction();
 
-        PurchaseInvoiceDetail::where('purchase_invoice_id',$purchaseInvoice->id)->delete();
-        PurchaseInvoice::where('invoice_number',$request->invoice_number)->delete();
+        try {
+            $purchase_invoice = PurchaseInvoice::where('invoice_number', $request->invoice_number)
+                ->where('branch_id', session('branch_id'))
+                ->firstOrFail();
 
-        // try {
-            DB::beginTransaction();
             $invoice_status = $request->deferend_amount != '' ? 0 : 1;
 
+            $cash_amount_total = (float) str_replace(',', '', $request->get('cash_amount_total') ?: 0);
+            $bank_amount_total = (float) str_replace(',', '', $request->get('bank_amount_total') ?: 0);
+            $deferend_amount = (float) str_replace(',', '', $request->get('deferend_amount') ?: 0);
+            $discount_amount = (float) str_replace(',', '', $request->get('discount') ?: 0);
 
-            $purchase_invoice = PurchaseInvoice::create(
-                attributes: [
-                    'supplier_id' => $request->get('supplier_id'),
-                    'representative_id' => $request->get('representative_id'),
-                    'invoice_number' => $request->get('invoice_number'),
-                    'invoice_date' => $request->get('invoice_date'),
-                    'stock_id' => $request->get('stock_id'),
-                    'sub_total_amount' => 0,
-                    'discount_amount' => $request->get('discount'),
-                    'tax_amount' => 0,
-                    'tax_status' => $request->get('tax_status') ? 1 : 0,
-                    'total_amount' =>0,
-                    'payment_status' => $request->get('payment_status'),
-                    'status' => 1,
-                    'cash_name' => $request->get('cash_name'),
-                    'bank_name' => $request->get('bank_name'),
-                    'cash_amount_total' => $request->get('cash_amount_total'),
-                    'bank_amount_total' => $request->get('bank_amount_total'),
-                    'process_no' => $request->get('process_no'),
-                    'deferend_amount' => $request->get('deferend_amount'),
-                    'invoice_status' => $invoice_status,
-                    'branch_id' => session('branch_id'),
-                    'user_id' => Auth::id(),
-                ], 
-            );
+            $purchase_invoice->update([
+                'supplier_id' => $request->get('supplier_id'),
+                'representative_id' => $request->get('representative_id'),
+                'invoice_number' => $request->get('invoice_number'),
+                'invoice_date' => $request->get('invoice_date'),
+                'stock_id' => $request->get('stock_id'),
+                'sub_total_amount' => 0,
+                'discount_amount' => $discount_amount,
+                'tax_amount' => 0,
+                'tax_status' => $request->get('tax_status') ? 1 : 0,
+                'total_amount' => 0,
+                'status' => 1,
+                'cash_name' => $request->get('cash_name'),
+                'bank_name' => $request->get('bank_name'),
+                'cash_amount_total' => $cash_amount_total,
+                'bank_amount_total' => $bank_amount_total,
+                'process_no' => $request->get('process_no'),
+                'deferend_amount' => $deferend_amount,
+                'invoice_status' => $invoice_status,
+                'branch_id' => session('branch_id'),
+                'user_id' => Auth::id(),
+            ]);
+
+            $purchase_invoice->details()->delete();
 
             foreach ($request->product_id as $index => $product_id) {
-              
-                foreach ($purchase as $item) {
-                     
-                    if ($item->product_id == $product_id) {
-                       
-                        $product = Product::with('stocks', 'units')->find($item->product_id);
-                        $product_unit = $product->units()->where('unit_id', $item->unit_id)->first();
-                        $producStock = $product->stocks()->where('stock_id', $purchase_invoice->stock_id)->first();
-                       
-                      
-                        $qty = $item->qty * $product_unit->pivot->conversion_factor;
+                $product = Product::whereId($product_id)->first();
 
-                        $newQuantity = $qty;
-                        // $newQuantity = $producStock->pivot->quantity - $qty;
-
-                        // $product->stocks()->syncWithoutDetaching([
-                        //     $purchase_invoice->stock_id => ['quantity' => $newQuantity],
-                        // ]);
-                    }
+                if (!$product) {
+                    throw new \Exception('المنتج غير موجود.');
                 }
 
-            
                 $purchase_invoice->details()->create(
                     attributes: [
                         'product_id' => $product_id,
@@ -333,9 +317,6 @@ class TalabEntagController extends Controller
                     ],
                 );
 
-                $product = Product::whereId($product_id)->first();
-                $product_unit = $product->units()->where('unit_id', $request->unit_id[$index])->first();
-                // $qty = ($request->qty[$index] + $request->bounce[$index]) * $product_unit->pivot->conversion_factor;
                 $qty = $request->qty[$index];
                 $productStock = $product->stocks()->where('stock_id', $request->stock_id)->first();
 
@@ -416,13 +397,14 @@ class TalabEntagController extends Controller
     
             DB::commit();
 
-            return redirect()->route('entag-purchase-invoice')->with('success_created', 'Product created successfully.');
-        // } catch (\Exception $exception) {
-        //     DB::rollback();
-        //     return back()
-        //         ->withErrors(['error' => $exception->getMessage()])
-        //         ->withInput();
-        // }
+            return redirect()->route('entag-purchase-invoice')->with('success_updated', 'تم تحديث طلب الإنتاج بنجاح.');
+        } catch (\Exception $exception) {
+            DB::rollback();
+
+            return redirect()->route('entag-purchase-invoice')
+                ->withErrors(['error' => $exception->getMessage()])
+                ->withInput();
+        }
     }
 
     public function destroy( $id)

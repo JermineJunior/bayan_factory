@@ -34,7 +34,7 @@
                         <div class="d-flex gap-2 no-print">
                             @can('تعديل فاتورة مشتريات')
                                 @if ($purchase_invoice->entag_status_purchase == 0)
-                                    <a class="btn btn-outline-success btn-sm"
+                                    <a class="btn btn-outline-success btn-sm ml-2"
                                         href="{{ route('entag-purchase-edit', $purchase_invoice->id) }}"
                                         title="تعديل">
                                         <i class="fa fa-edit"></i> تعديل
@@ -42,7 +42,7 @@
                                 @endif
                             @endcan
 
-                            <button type="button" class="btn btn-info btn-sm" onclick="window.print()">
+                            <button type="button" class="btn btn-info btn-sm ml-2" onclick="window.print()">
                                 <i class="fa fa-print"></i> طباعة
                             </button>
 
