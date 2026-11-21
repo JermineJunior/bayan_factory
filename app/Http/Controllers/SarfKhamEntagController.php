@@ -49,6 +49,15 @@ class SarfKhamEntagController extends Controller
         return view('sarf_kham/index', compact('sale_invoices'));
     }
 
+    public function show($id)
+    {
+        $sale_invoice = SaleInvoice::with(['details.product', 'details.unit', 'stock', 'purchaseInvoice', 'customer'])
+            ->where('branch_id', session('branch_id'))
+            ->findOrFail($id);
+
+        return view('sarf_kham/show', compact('sale_invoice'));
+    }
+
     public function create()
     {
         $purchase_invoices = PurchaseInvoice::where('supplier_id',null)

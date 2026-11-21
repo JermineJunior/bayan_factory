@@ -128,6 +128,10 @@
                                         <td>{{ $sale_invoice->customer->tree4_name ?? '-' }}</td> --}}
                                         {{-- <td>{{ number_format($sale_invoice->total_amount, 2) }}</td> --}}
                                         <td>
+                                            <a class="btn btn-outline-primary btn-sm"
+                                                href="{{ route('sarf-kham-show', $sale_invoice->id) }}" title="عرض">
+                                                <i class="fa fa-eye"></i>
+                                            </a>
                                             @can('طباعة فاتورة مبيعات')
                                                 <a class="btn btn-outline-info btn-sm"
                                                     href="{{ route('sale_invoice.pdf', $sale_invoice->id) }}" title="طباعة">

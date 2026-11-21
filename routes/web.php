@@ -56,6 +56,7 @@ Route::group(
     attributes: ['prefix' => 'admin', 'middleware' => ['auth']],
     routes: function () {
 
+    Route::view('reports', 'reports.index')->name('reports.index');
 
     Route::get('entag-purchase-invoice', [TalabEntagController::class, 'index'])->name('entag-purchase-invoice');
     Route::get('entag-purchase-show/{id}', [TalabEntagController::class, 'show'])
@@ -110,6 +111,8 @@ Route::group(
     Route::get('sarf-kham-invoice', [SarfKhamEntagController::class, 'index'])->name('sarf-kham-invoice');
     Route::get('sarf-kham-create', [SarfKhamEntagController::class, 'create'])
     ->name('sarf-kham-create');   
+    Route::get('sarf-kham-show/{id}', [SarfKhamEntagController::class, 'show'])
+    ->name('sarf-kham-show');
     Route::get('sarf-kham-edit/{id}', [SarfKhamEntagController::class, 'edit'])
     ->name('sarf-kham-edit');    
 Route::post('sarf-kham-store', [SarfKhamEntagController::class, 'store'])
