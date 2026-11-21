@@ -43,9 +43,11 @@
                     @endif
 
                     <div class="d-flex justify-content-between gap-2 my-3">
-                        <a class="btn btn-primary" href="{{ route('service.create') }}">
-                            <i class="fa fa-plus"></i>&nbsp;&nbsp;إضافة خدمة
-                        </a>
+                        @can('اضافة خدمة انتاج')
+                            <a class="btn btn-primary" href="{{ route('service.create') }}">
+                                <i class="fa fa-plus"></i>&nbsp;&nbsp;إضافة خدمة
+                            </a>
+                        @endcan
                         <a href="javascript:history.back()" class="btn btn-warning">
                             <i class="fa fa-arrow-right"></i>&nbsp;&nbsp;رجوع
                         </a>
@@ -81,19 +83,23 @@
                                             </form>
                                         </td>
                                         <td>
-                                            <a href="{{ route('service.edit', $service->id) }}"
-                                                class="btn btn-outline-success btn-sm" title="تعديل">
-                                                <i class="fa fa-edit"></i>
-                                            </a>
-                                            <form action="{{ route('service.destroy', $service->id) }}" method="POST"
-                                                class="d-inline"
-                                                onsubmit="return confirm('هل تريد حذف هذه الخدمة؟ لا يمكن حذف خدمة مستخدمة في وصفة إنتاج، يمكنك تعطيلها بدلاً من ذلك.');">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="btn btn-outline-danger btn-sm" title="حذف">
-                                                    <i class="fa fa-trash"></i>
-                                                </button>
-                                            </form>
+                                            @can('تعديل خدمة انتاج')
+                                                <a href="{{ route('service.edit', $service->id) }}"
+                                                    class="btn btn-outline-success btn-sm" title="تعديل">
+                                                    <i class="fa fa-edit"></i>
+                                                </a>
+                                            @endcan
+                                            @can('حذف خدمة انتاج')
+                                                <form action="{{ route('service.destroy', $service->id) }}" method="POST"
+                                                    class="d-inline"
+                                                    onsubmit="return confirm('هل تريد حذف هذه الخدمة؟ لا يمكن حذف خدمة مستخدمة في وصفة إنتاج، يمكنك تعطيلها بدلاً من ذلك.');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="btn btn-outline-danger btn-sm" title="حذف">
+                                                        <i class="fa fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                            @endcan
                                         </td>
                                     </tr>
                                 @empty

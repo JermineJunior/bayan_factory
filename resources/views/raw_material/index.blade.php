@@ -78,9 +78,11 @@
 
                     <div class="col-sm-6 col-md-4 col-xl-12 mg-t-20">
                         <div class="d-flex justify-content-between gap-2">
-                            <a class="btn btn-primary" href="{{ route('raw-material.create') }}"><i class="fa fa-plus">
-                                </i>&nbsp;&nbsp;إضافة
-                                </i></a>
+                            @can('اضافة مادة خام')
+                                <a class="btn btn-primary" href="{{ route('raw-material.create') }}"><i class="fa fa-plus">
+                                    </i>&nbsp;&nbsp;إضافة
+                                    </i></a>
+                            @endcan
 
                             <a href="javascript:history.back()" class="btn btn-warning">
                                 <i class="fa fa-arrow-right"></i>&nbsp;&nbsp;رجوع
@@ -115,15 +117,19 @@
                                             </button>
                                         </td>
                                         <td>
-                                            <a class="btn btn-outline-success btn-sm"
-                                                href="{{ route('raw-material.edit', $product->id) }}" title="تعديل">
-                                                <i class="fa fa-edit">
-                                                </i></a>
-                                            <a class="modal-effect btn btn-outline-danger btn-sm" data-target="#deleteModal"
-                                                data-toggle="modal" href="#deleteModal" data-id="{{ $product->id }}"
-                                                title="حذف">
-                                                <i class="fa fa-trash">
-                                                </i></a>
+                                            @can('تعديل مادة خام')
+                                                <a class="btn btn-outline-success btn-sm"
+                                                    href="{{ route('raw-material.edit', $product->id) }}" title="تعديل">
+                                                    <i class="fa fa-edit">
+                                                    </i></a>
+                                            @endcan
+                                            @can('حذف مادة خام')
+                                                <a class="modal-effect btn btn-outline-danger btn-sm" data-target="#deleteModal"
+                                                    data-toggle="modal" href="#deleteModal" data-id="{{ $product->id }}"
+                                                    title="حذف">
+                                                    <i class="fa fa-trash">
+                                                    </i></a>
+                                            @endcan
                                         </td>
                                     </tr>
                                 @endforeach

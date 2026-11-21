@@ -70,6 +70,7 @@ return [
             ['label' => 'تقرير دفتر اليومية', 'route' => 'journal.index', 'can' => 'تقرير دفتر اليومية'],
             ['label' => 'تقرير القيود', 'route' => 'journalEntry.index', 'can' => 'تقرير القيود'],
             ['label' => 'الدفاتر المحاسبية', 'route' => 'accountingBooks.index', 'can' => 'الدفاتر المحاسبية'],
+            ['label' => 'ميزان المراجعة', 'route' => 'trialBalance.index', 'can' => 'ميزان المراجعة'],
         ],
     ],
 ];

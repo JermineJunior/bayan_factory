@@ -11,6 +11,10 @@ use Spatie\Permission\Models\Permission;
 
 class RoleController extends Controller
 {
+    private const REPORT_GROUP = 'التقارير';
+
+    private const REPORT_PREFIXES = ['تقرير', 'كشف حساب'];
+
     public function index(): View
     {
         $roles = Role::all();
@@ -21,7 +25,9 @@ class RoleController extends Controller
     public function create(): View
     {
         $permissions = Permission::get();
-        return view('role.create', compact('permissions'));
+        $groupedPermissions = $this->groupPermissions($permissions);
+
+        return view('role.create', compact('permissions', 'groupedPermissions'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -55,7 +61,9 @@ class RoleController extends Controller
     {
         $role = Role::with('permissions')->find($id);
         $permissions = Permission::get();
-        return view('role.edit', compact('role', 'permissions'));
+        $groupedPermissions = $this->groupPermissions($permissions);
+
+        return view('role.edit', compact('role', 'permissions', 'groupedPermissions'));
     }
 
     public function update(Request $request, $id): RedirectResponse
@@ -75,5 +83,53 @@ class RoleController extends Controller
     {
         $role->delete();
         return redirect()->route('role.index')->with('success_deleted', 'Role deleted successfully');
+    }
+
+    private function groupPermissions($permissions): array
+    {
+        $grouped = [];
+        $assigned = [];
+
+        foreach (config('permission_groups', []) as $title => $names) {
+            $names = (array) $names;
+
+            $group = $permissions->filter(function ($permission) use ($title, $names, $assigned) {
+                if (isset($assigned[$permission->name])) {
+                    return false;
+                }
+
+                if (in_array($permission->name, $names, true)) {
+                    return true;
+                }
+
+                if ($title === self::REPORT_GROUP) {
+                    foreach (self::REPORT_PREFIXES as $prefix) {
+                        if (str_starts_with($permission->name, $prefix)) {
+                            return true;
+                        }
+                    }
+                }
+
+                return false;
+            })->values();
+
+            if ($group->isEmpty()) {
+                continue;
+            }
+
+            $grouped[$title] = $group;
+
+            foreach ($group as $permission) {
+                $assigned[$permission->name] = true;
+            }
+        }
+
+        $others = $permissions->reject(fn ($permission) => isset($assigned[$permission->name]))->values();
+
+        if ($others->isNotEmpty()) {
+            $grouped['أخرى'] = $others;
+        }
+
+        return $grouped;
     }
 }

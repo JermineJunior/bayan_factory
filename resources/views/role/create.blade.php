@@ -4,9 +4,40 @@
     <link href="{{ URL::asset('assets/plugins/fontawesome-free/css/all.min.css') }}" rel="stylesheet">
     <!--Internal  treeview -->
     <style>
+        .permission-group {
+            margin-bottom: 25px;
+        }
+
+        .permission-group-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid #d8dde3;
+        }
+
+        .permission-group-header h5 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .permission-group-toggle {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: 0;
+            color: #555;
+            font-size: 13px;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
         .permission-container {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 10px;
             background: #f8f9fa;
             padding: 10px;
@@ -16,25 +47,36 @@
         .permission-label {
             display: flex;
             align-items: center;
-            font-size: 16px;
+            min-height: 44px;
+            font-size: 14px;
             gap: 10px;
             padding: 8px;
             background: #fff;
             border-radius: 5px;
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            overflow-wrap: anywhere;
         }
 
         .custom-checkbox {
             transform: scale(1.2);
         }
 
-        #toggle-permissions {
-            transition: all 0.3s ease-in-out;
+        @media (max-width: 1199.98px) {
+            .permission-container {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
         }
 
-        #toggle-permissions:hover {
-            background-color: #007bff;
-            color: white;
+        @media (max-width: 991.98px) {
+            .permission-container {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 575.98px) {
+            .permission-container {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 @endsection
@@ -78,24 +120,33 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="mb-3">
                             <h5 class="mb-0">الأذونات</h5>
-                            <button type="button" id="toggle-permissions" class="btn btn-sm btn-primary">
-                                تحديد الكل
-                            </button>
                         </div>
 
                         <div id="permission-error" class="text-danger"></div>
 
-                        <div class="permission-container">
-                            @foreach ($permissions as $permission)
-                                <label class="permission-label">
-                                    <input type="checkbox" class="custom-checkbox permission-checkbox" name="permission[]"
-                                        value="{{ $permission->name }}">
-                                    {{ $permission->name }}
-                                </label>
-                            @endforeach
-                        </div>
+                        @foreach ($groupedPermissions as $groupTitle => $groupPermissions)
+                            <div class="permission-group">
+                                <div class="permission-group-header">
+                                    <h5>{{ $groupTitle }}</h5>
+                                    <label class="permission-group-toggle">
+                                        <input type="checkbox" class="group-toggle">
+                                        <span>تحديد الكل</span>
+                                    </label>
+                                </div>
+                                <div class="permission-container">
+                                    @foreach ($groupPermissions as $permission)
+                                        <label class="permission-label">
+                                            <input type="checkbox" class="custom-checkbox permission-checkbox"
+                                                name="permission[]" value="{{ $permission->name }}">
+                                            <span>{{ $permission->name }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endforeach
+
                         <div class="col-md-12 text-center mt-3">
                             <button type="submit" class="btn btn-main-primary">تأكيد</button>
                         </div>
@@ -115,16 +166,28 @@
     <script src="{{ URL::asset('assets/plugins/form_validation/messages_ar.js') }}"></script>
     <script>
         $(document).ready(function() {
-            $("#toggle-permissions").click(function() {
-                let checkboxes = $(".permission-checkbox");
-                let allChecked = checkboxes.length === checkboxes.filter(":checked").length;
-                if (allChecked) {
-                    checkboxes.prop("checked", false);
-                    $(this).text("تحديد الكل").removeClass("btn-danger").addClass("btn-primary");
-                } else {
-                    checkboxes.prop("checked", true);
-                    $(this).text("إلغاء التحديد").removeClass("btn-primary").addClass("btn-danger");
-                }
+            function syncGroupToggle($group) {
+                var $checkboxes = $group.find('.permission-checkbox');
+                var $toggle = $group.find('.group-toggle');
+                var checkedCount = $checkboxes.filter(':checked').length;
+                var total = $checkboxes.length;
+
+                $toggle.prop('checked', total > 0 && checkedCount === total);
+                $toggle.prop('indeterminate', checkedCount > 0 && checkedCount < total);
+            }
+
+            $('.permission-group').each(function() {
+                syncGroupToggle($(this));
+            });
+
+            $('.group-toggle').on('change', function() {
+                var $group = $(this).closest('.permission-group');
+                $group.find('.permission-checkbox').prop('checked', this.checked);
+                $(this).prop('indeterminate', false);
+            });
+
+            $('.permission-checkbox').on('change', function() {
+                syncGroupToggle($(this).closest('.permission-group'));
             });
 
             $('#roleForm').validate({

@@ -121,32 +121,68 @@
 
 
 
-                    <li class="slide">
-                        <a class="side-menu__item" data-toggle="slide" href="#"><svg
-                                xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 24 24">
-                                <path
-                                    d="M19 13H5v-2h14v2zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z" />
-                            </svg><span class="side-menu__label">قسم الإنتاج </span><i
-                                class="angle fe fe-chevron-down"></i></a>
-                        <ul class="slide-menu">
-                            {{-- @can('قائمة الشركات') --}}
-                                <li><a class="slide-item" href="{{ route('entag-purchase-invoice') }}">طلبية أنتاج</a></li>
-                            {{-- @endcan --}}
-                            <li><a class="slide-item" href="{{ route('sarf-kham-invoice') }}">صرف خام</a></li>
-                            <li><a class="slide-item" href="{{ route('recipe.index') }}">وصفات الإنتاج</a></li>
-                            <li><a class="slide-item" href="{{ route('service.index') }}">الخدمات</a></li>
-                            @can('قائمة الوحدات')
-                                <li><a class="slide-item" href="{{ route('expense-for-entage') }}">مصروفات مالية للإنتاج</a></li>
-                            @endcan
-                            {{-- @can('قائمة الوحدات') --}}
-                                <li><a class="slide-item" href="{{ route('eatmad-talab') }}">إعتماد طلبية</a></li>
-                            {{-- @endcan                             --}}
-                            @can('قائمة البنوك')
-                                <li><a class="slide-item" href="{{ route('entag-purchase-report') }}">تقارير الإنتاج</a></li>
-                            @endcan
-    
-                        </ul>
-                    </li>
+                    @canany([
+                        'قائمة طلبيات الانتاج',
+                        'اضافة طلبية انتاج',
+                        'تعديل طلبية انتاج',
+                        'حذف طلبية انتاج',
+                        'اعتماد طلبية انتاج',
+                        'قائمة صرف الخام',
+                        'اضافة صرف خام',
+                        'تعديل صرف خام',
+                        'حذف صرف خام',
+                        'قائمة مصروفات الانتاج',
+                        'اضافة مصروف انتاج',
+                        'قائمة المواد الخام',
+                        'اضافة مادة خام',
+                        'تعديل مادة خام',
+                        'حذف مادة خام',
+                        'قائمة وصفات الانتاج',
+                        'اضافة وصفة انتاج',
+                        'تعديل وصفة انتاج',
+                        'حذف وصفة انتاج',
+                        'قائمة خدمات الانتاج',
+                        'اضافة خدمة انتاج',
+                        'تعديل خدمة انتاج',
+                        'حذف خدمة انتاج',
+                        'تقارير الانتاج',
+                        'تقرير تكلفة الانتاج',
+                    ])
+                        <li class="slide">
+                            <a class="side-menu__item" data-toggle="slide" href="#"><svg
+                                    xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 24 24">
+                                    <path
+                                        d="M19 13H5v-2h14v2zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z" />
+                                </svg><span class="side-menu__label">قسم الإنتاج </span><i
+                                    class="angle fe fe-chevron-down"></i></a>
+                            <ul class="slide-menu">
+                                @can('قائمة طلبيات الانتاج')
+                                    <li><a class="slide-item" href="{{ route('entag-purchase-invoice') }}">طلبية أنتاج</a></li>
+                                @endcan
+                                @can('قائمة صرف الخام')
+                                    <li><a class="slide-item" href="{{ route('sarf-kham-invoice') }}">صرف خام</a></li>
+                                @endcan
+                                @can('قائمة المواد الخام')
+                                    <li><a class="slide-item" href="{{ route('raw-material.index') }}">المواد الخام </a></li>
+                                @endcan
+                                @can('قائمة وصفات الانتاج')
+                                    <li><a class="slide-item" href="{{ route('recipe.index') }}">وصفات الإنتاج</a></li>
+                                @endcan
+                                @can('قائمة خدمات الانتاج')
+                                    <li><a class="slide-item" href="{{ route('service.index') }}">الخدمات</a></li>
+                                @endcan
+                                @can('قائمة مصروفات الانتاج')
+                                    <li><a class="slide-item" href="{{ route('expense-for-entage') }}">مصروفات مالية للإنتاج</a></li>
+                                @endcan
+                                @can('اعتماد طلبية انتاج')
+                                    <li><a class="slide-item" href="{{ route('eatmad-talab') }}">إعتماد طلبية</a></li>
+                                @endcan
+                                @canany(['تقارير الانتاج', 'تقرير تكلفة الانتاج'])
+                                    <li><a class="slide-item" href="{{ route('entag-purchase-report') }}">تقارير الإنتاج</a></li>
+                                @endcanany
+                            </ul>
+                        </li>
+                    @endcanany
 
 
 
@@ -166,8 +202,6 @@
                             @endcan
                             @can('قائمة المنتجات')
                                 <li><a class="slide-item" href="{{ route('product.index') }}">قائمة المنتجات </a>
-                                </li>
-                                <li><a class="slide-item" href="{{ route('raw-material.index') }}">المواد الخام </a>
                                 </li>
                             @endcan
                             @can('التحويل بين المخازن')
@@ -286,6 +320,7 @@
                     'تقرير دفتر اليومية',
                     'تقرير القيود',
                     'الدفاتر المحاسبية',
+                    'ميزان المراجعة',
                     'المستوى الاول',
                     'المستوى الثاني',
                     'المستوى

@@ -45,6 +45,7 @@ use App\Http\Controllers\PreliminaryInvoiceController;
 use App\Http\Controllers\PurchaseInvoiceReportContorller;
 use App\Http\Controllers\PurchaseInvoiceReturnController;
 use App\Http\Controllers\InvoicepermissionWithdrawStockController;
+use App\Http\Controllers\AccountingReportController;
 
 Auth::routes();
 
@@ -57,6 +58,8 @@ Route::group(
     routes: function () {
 
     Route::view('reports', 'reports.index')->name('reports.index');
+
+    Route::get('trial-balance', [AccountingReportController::class, 'trialBalance'])->name('trialBalance.index');
 
     Route::get('entag-purchase-invoice', [TalabEntagController::class, 'index'])->name('entag-purchase-invoice');
     Route::get('entag-purchase-show/{id}', [TalabEntagController::class, 'show'])

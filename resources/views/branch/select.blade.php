@@ -96,7 +96,7 @@
             <!-- صورة النظام -->
             <div class="col-md-4 col-lg-6 col-xl-7 d-none d-md-flex bg-primary-transparent">
                 <div class="system-image-container w-100">
-                    <img src="{{ asset('image/login/bayan.jpg') }}" alt="شعار النظام">
+                    <img src="{{ asset('image/logo/' . GeneralSiteSettings('logo')) }}" alt="{{ GeneralSiteSettings('name') }}">
                 </div>
             </div>
 

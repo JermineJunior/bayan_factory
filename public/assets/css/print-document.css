@@ -1,0 +1,102 @@
+@media print {
+    @page {
+        size: A4;
+        margin: 10mm;
+    }
+
+    html,
+    body {
+        width: 100% !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .main-sidebar,
+    .main-header,
+    .main-footer,
+    .breadcrumb-header,
+    #global-loader,
+    .no-print {
+        display: none !important;
+    }
+
+    .main-content,
+    .app-content,
+    .container-fluid,
+    .main-content-body-invoice,
+    .card,
+    .card-body {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: #fff !important;
+    }
+
+    #print {
+        width: 100% !important;
+    }
+
+    .invoice-header {
+        width: 100% !important;
+        margin: 0 0 12px !important;
+        padding: 0 0 10px !important;
+        border-bottom: 1px solid #000 !important;
+    }
+
+    .invoice-title {
+        font-size: 22px !important;
+        margin: 0 !important;
+    }
+
+    .billed-from {
+        font-size: 12px !important;
+    }
+
+    .billed-from .img-bill {
+        width: 110px !important;
+        height: 110px !important;
+        object-fit: contain !important;
+    }
+
+    .table-responsive {
+        overflow: visible !important;
+    }
+
+    table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+    }
+
+    table th,
+    table td {
+        font-size: 12px !important;
+        padding: 5px 6px !important;
+        border: 1px solid #000 !important;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+
+    tfoot {
+        display: table-footer-group;
+    }
+
+    tr {
+        page-break-inside: avoid;
+    }
+
+    .alert {
+        border: 1px solid #dc3545 !important;
+        background: #fff !important;
+        color: #dc3545 !important;
+    }
+}

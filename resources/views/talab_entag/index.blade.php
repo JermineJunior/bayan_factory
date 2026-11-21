@@ -72,7 +72,7 @@
 
                     <div class="col-sm-6 col-md-4 col-xl-12 mg-t-20">
                         <div class="d-flex justify-content-between gap-2">
-                            @can('اضافة فاتورة مشتريات')
+                            @can('اضافة طلبية انتاج')
                                 <a class="btn btn-primary" href="{{ route('entag-purchase-create') }}"><i class="fa fa-plus">
                                     </i>&nbsp;&nbsp;إضافة طلبيه
                                     </i></a>
@@ -122,7 +122,7 @@
                                                 title="عرض">
                                                 <i class="fa fa-eye"></i>
                                             </a>
-                                            @can('تعديل فاتورة مشتريات')
+                                            @can('تعديل طلبية انتاج')
                                                 @if ($purchase_invoice->entag_status_purchase == 0)
                                                     <a class="btn btn-outline-success btn-sm"
                                                         href="{{ route('entag-purchase-edit', $purchase_invoice->id) }}"
@@ -132,7 +132,7 @@
                                                 @endif
                                             @endcan
                                             @if ($purchase_invoice->entag_status_purchase == 0)
-                                                @can('حذف فاتورة مشتريات')
+                                                @can('حذف طلبية انتاج')
                                                     <a class="modal-effect btn btn-outline-danger btn-sm"
                                                         data-target="#deleteModal" data-toggle="modal" href="#deleteModal"
                                                         data-id="{{ $purchase_invoice->id }}" title="حذف">

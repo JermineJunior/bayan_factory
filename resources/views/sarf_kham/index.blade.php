@@ -72,7 +72,7 @@
 
                     <div class="col-sm-6 col-md-4 col-xl-12 mg-t-20">
                         <div class="d-flex justify-content-between gap-2">
-                            @can('اضافة فاتورة مبيعات')
+                            @can('اضافة صرف خام')
                                 <a class="btn btn-primary" href="{{ route('sarf-kham-create') }}"><i class="fa fa-plus">
                                     </i>&nbsp;&nbsp;إضافة فاتورة 
                                     </i></a>
@@ -139,14 +139,14 @@
                                                 </a>
                                             @endcan
                                             @if (true)
-                                            @can('تعديل فاتورة مبيعات')
+                                            @can('تعديل صرف خام')
                                                 <a class="btn btn-outline-success btn-sm"
                                                     href="{{ route('sarf-kham-edit', $sale_invoice->id) }}" title="تعديل">
                                                     <i class="fa fa-edit"></i>
                                                 </a>
                                             @endcan
                                             
-                                            @can('حذف فاتورة مبيعات')
+                                            @can('حذف صرف خام')
                                                 <a class="modal-effect btn btn-outline-danger btn-sm" data-target="#deleteModal"
                                                     data-toggle="modal" href="#deleteModal" data-id="{{ $sale_invoice->id }}"
                                                     title="حذف">

@@ -78,9 +78,11 @@
 
                     <div class="col-sm-6 col-md-4 col-xl-12 mg-t-20">
                         <div class="d-flex justify-content-between gap-2">
-                            <a class="btn btn-primary" href="{{ route('recipe.create') }}"><i class="fa fa-plus">
-                                </i>&nbsp;&nbsp;إضافة
-                                </i></a>
+                            @can('اضافة وصفة انتاج')
+                                <a class="btn btn-primary" href="{{ route('recipe.create') }}"><i class="fa fa-plus">
+                                    </i>&nbsp;&nbsp;إضافة
+                                    </i></a>
+                            @endcan
 
                             <a href="javascript:history.back()" class="btn btn-warning">
                                 <i class="fa fa-arrow-right"></i>&nbsp;&nbsp;رجوع
@@ -117,13 +119,17 @@
                                             <a class="btn btn-outline-info btn-sm"
                                                 href="{{ route('recipe.show', $recipe->id) }}" title="معاينة">
                                                 <i class="fa fa-eye"></i></a>
-                                            <a class="btn btn-outline-success btn-sm"
-                                                href="{{ route('recipe.edit', $recipe->id) }}" title="تعديل">
-                                                <i class="fa fa-edit"></i></a>
-                                            <a class="modal-effect btn btn-outline-danger btn-sm" data-target="#deleteModal"
-                                                data-toggle="modal" href="#deleteModal" data-id="{{ $recipe->id }}"
-                                                title="حذف">
-                                                <i class="fa fa-trash"></i></a>
+                                            @can('تعديل وصفة انتاج')
+                                                <a class="btn btn-outline-success btn-sm"
+                                                    href="{{ route('recipe.edit', $recipe->id) }}" title="تعديل">
+                                                    <i class="fa fa-edit"></i></a>
+                                            @endcan
+                                            @can('حذف وصفة انتاج')
+                                                <a class="modal-effect btn btn-outline-danger btn-sm" data-target="#deleteModal"
+                                                    data-toggle="modal" href="#deleteModal" data-id="{{ $recipe->id }}"
+                                                    title="حذف">
+                                                    <i class="fa fa-trash"></i></a>
+                                            @endcan
                                         </td>
                                     </tr>
                                 @endforeach
