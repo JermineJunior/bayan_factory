@@ -134,6 +134,7 @@
                             {{-- @endcan --}}
                             <li><a class="slide-item" href="{{ route('sarf-kham-invoice') }}">صرف خام</a></li>
                             <li><a class="slide-item" href="{{ route('recipe.index') }}">وصفات الإنتاج</a></li>
+                            <li><a class="slide-item" href="{{ route('service.index') }}">الخدمات</a></li>
                             @can('قائمة الوحدات')
                                 <li><a class="slide-item" href="{{ route('expense-for-entage') }}">مصروفات مالية للإنتاج</a></li>
                             @endcan

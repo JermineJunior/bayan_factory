@@ -25,6 +25,7 @@ use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\RecipeController;
 use App\Http\Controllers\RevenueController;
+use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\RawMaterialController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\CategoryController;
@@ -214,6 +215,10 @@ Route::put('sarf-kham-update/{id}', [SarfKhamEntagController::class, 'update'])
 
         // Recipe Route
         Route::resource('recipe', RecipeController::class);
+
+        // Service Route
+        Route::resource(name: 'service', controller: ServiceController::class)->except(methods: ['show']);
+        Route::post(uri: 'service/toggleStatus/{service}', action: [ServiceController::class, 'toggleStatus'])->name('service.toggleStatus');
 
         // Product Route
         Route::resource(name: 'product', controller: ProductController::class)->except(methods: 'show');

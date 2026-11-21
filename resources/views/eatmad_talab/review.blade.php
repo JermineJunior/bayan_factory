@@ -109,16 +109,54 @@
                                         <div class="text-center">لا توجد مواد خام مصروفة</div>
                                     @endforelse
 
+                                    <div class="table-responsive mt-4">
+                                        <h5>الخدمات التقديرية حسب الوصفة</h5>
+                                        <table class="table text-md-nowrap">
+                                            <thead>
+                                                <tr>
+                                                    <th style="text-align:center">#</th>
+                                                    <th>المنتج النهائي</th>
+                                                    <th>الخدمة</th>
+                                                    <th style="text-align:center">الكمية</th>
+                                                    <th style="text-align:center">السعر</th>
+                                                    <th style="text-align:center">الإجمالي</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @forelse ($estimated_service_lines as $line)
+                                                    <tr>
+                                                        <td style="text-align: center">{{ $loop->iteration }}</td>
+                                                        <td>{{ $line['product_name'] }}</td>
+                                                        <td>{{ $line['service_name'] }}</td>
+                                                        <td style="text-align: center">{{ number_format($line['qty'], 4) }}</td>
+                                                        <td style="text-align: center">{{ number_format($line['price'], 4) }}</td>
+                                                        <td style="text-align: center">{{ number_format($line['total'], 4) }}</td>
+                                                    </tr>
+                                                @empty
+                                                    <tr>
+                                                        <td colspan="6" class="text-center">لا توجد خدمات مسجلة في وصفة هذا الطلب</td>
+                                                    </tr>
+                                                @endforelse
+                                            </tbody>
+                                        </table>
+                                    </div><!-- bd -->
+
                                     <div class="table-responsive">
                                         <h5 class="text-center">
                                             إجمالي تكلفة المواد الخام المصروفة:
                                             {{ number_format($total_cost, 4) }}
                                             <br>
-                                            التكلفة التقديرية حسب الوصفة:
+                                            التكلفة التقديرية للمواد حسب الوصفة:
                                             {{ number_format($estimated_recipe_cost, 4) }}
                                             <br>
                                             الفرق:
                                             {{ number_format($total_cost - $estimated_recipe_cost, 4) }}
+                                            <br>
+                                            إجمالي تكلفة الخدمات التقديرية:
+                                            {{ number_format($estimated_services_cost, 4) }}
+                                            <br>
+                                            إجمالي التكلفة التقديرية (مواد + خدمات):
+                                            {{ number_format($estimated_recipe_cost + $estimated_services_cost, 4) }}
                                             <br>
                                             تكلفة الوحدة النهائية:
                                             {{ number_format($price_unit, 4) }}

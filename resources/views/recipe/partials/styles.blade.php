@@ -320,6 +320,13 @@
         border: 1px solid #e9eefb;
     }
 
+    .recipe-page .rc-totals {
+        display: flex;
+        align-items: flex-end;
+        gap: 26px;
+        flex-wrap: wrap;
+    }
+
     .recipe-page .rc-total-label {
         display: block;
         font-size: 12px;
@@ -329,10 +336,14 @@
     }
 
     .recipe-page .rc-total-value {
-        font-size: 26px;
+        font-size: 22px;
         font-weight: 800;
         line-height: 1.2;
         color: var(--rc-blue-dark);
+    }
+
+    .recipe-page .rc-total-value.rc-grand {
+        font-size: 28px;
     }
 
     .recipe-page .rc-actions {

@@ -31,6 +31,14 @@
                 })->values(),
             ];
         })->values();
+
+        $serviceData = $services->map(function ($service) {
+            return [
+                'id' => $service->id,
+                'name' => $service->name,
+                'price' => (float) $service->price,
+            ];
+        })->values();
     @endphp
 
     <div class="recipe-page">
@@ -143,14 +151,56 @@
                         يتم حساب إجمالي كل بند تلقائيًا من حاصل ضرب الكمية في السعر.
                     </div>
 
+                    <div class="rc-divider"></div>
+
+                    <div class="rc-section">
+                        <span class="rc-step">3</span>
+                        <h6>الخدمات</h6>
+                        <small>— العمالة والكهرباء وأي تكاليف تشغيل قياسية</small>
+                    </div>
+
+                    <div class="rc-table-wrap">
+                        <table class="rc-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 5%">#</th>
+                                    <th style="width: 40%">الخدمة</th>
+                                    <th style="width: 15%">الكمية</th>
+                                    <th style="width: 16%">السعر</th>
+                                    <th style="width: 18%">الإجمالي</th>
+                                    <th style="width: 6%"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="service-rows"></tbody>
+                        </table>
+                    </div>
+
+                    <div id="service-empty" class="rc-empty">
+                        <i class="fas fa-clipboard-list"></i>
+                        لا توجد خدمات مضافة بعد، اضغط على "إضافة خدمة" للبدء.
+                    </div>
+
                     <div class="rc-footer">
-                        <div>
-                            <span class="rc-total-label">إجمالي تكلفة الوحدة</span>
-                            <div class="rc-total-value"><span id="grand_total">0.0000</span></div>
+                        <div class="rc-totals">
+                            <div class="rc-total-block">
+                                <span class="rc-total-label">تكلفة المواد الخام</span>
+                                <div class="rc-total-value"><span id="materials_total">0.0000</span></div>
+                            </div>
+                            <div class="rc-total-block">
+                                <span class="rc-total-label">تكلفة الخدمات</span>
+                                <div class="rc-total-value"><span id="services_total">0.0000</span></div>
+                            </div>
+                            <div class="rc-total-block">
+                                <span class="rc-total-label">إجمالي تكلفة الوحدة</span>
+                                <div class="rc-total-value rc-grand"><span id="grand_total">0.0000</span></div>
+                            </div>
                         </div>
                         <div class="rc-actions">
                             <button type="button" id="add-row" class="rc-btn rc-btn-add">
                                 <i class="fas fa-plus"></i> إضافة مادة خام
+                            </button>
+                            <button type="button" id="add-service" class="rc-btn rc-btn-add">
+                                <i class="fas fa-plus"></i> إضافة خدمة
                             </button>
                             <button type="submit" class="rc-btn rc-btn-primary">
                                 <i class="fas fa-save"></i> حفظ الوصفة
@@ -169,11 +219,16 @@
     <script>
         (function() {
             const rawData = @json($rawData);
+            const serviceData = @json($serviceData);
             const tbody = document.getElementById('recipe-rows');
             const emptyState = document.getElementById('rc-empty');
             const addBtn = document.getElementById('add-row');
+            const serviceTbody = document.getElementById('service-rows');
+            const serviceEmptyState = document.getElementById('service-empty');
+            const addServiceBtn = document.getElementById('add-service');
             const form = document.getElementById('recipeForm');
             let rowIndex = 0;
+            let serviceIndex = 0;
 
             const select2Options = {
                 width: '100%',
@@ -226,15 +281,27 @@
             }
 
             function recalc() {
-                let total = 0;
+                let materialsTotal = 0;
                 tbody.querySelectorAll('tr').forEach(tr => {
                     const qty = parseFloat(tr.querySelector('.qty').value) || 0;
                     const price = parseFloat(tr.querySelector('.price').value) || 0;
                     const rowTotal = qty * price;
                     tr.querySelector('.row-total').value = rowTotal.toFixed(4);
-                    total += rowTotal;
+                    materialsTotal += rowTotal;
                 });
-                document.getElementById('grand_total').textContent = total.toFixed(4);
+
+                let servicesTotal = 0;
+                serviceTbody.querySelectorAll('tr').forEach(tr => {
+                    const qty = parseFloat(tr.querySelector('.s-qty').value) || 0;
+                    const price = parseFloat(tr.querySelector('.s-price').value) || 0;
+                    const rowTotal = qty * price;
+                    tr.querySelector('.s-total').value = rowTotal.toFixed(4);
+                    servicesTotal += rowTotal;
+                });
+
+                document.getElementById('materials_total').textContent = materialsTotal.toFixed(4);
+                document.getElementById('services_total').textContent = servicesTotal.toFixed(4);
+                document.getElementById('grand_total').textContent = (materialsTotal + servicesTotal).toFixed(4);
             }
 
             function addRow(item = null) {
@@ -320,9 +387,99 @@
                 recalc();
             }
 
+            function serviceOptions(serviceId) {
+                return serviceData.map(service =>
+                    `<option value="${service.id}" ${String(service.id) === String(serviceId) ? 'selected' : ''}>${escapeHtml(service.name)}</option>`
+                ).join('');
+            }
+
+            function updateServiceRowNumbers() {
+                serviceTbody.querySelectorAll('tr').forEach((tr, index) => {
+                    tr.querySelector('.s-row-num').textContent = index + 1;
+                });
+            }
+
+            function toggleServiceEmptyState() {
+                const hasRows = serviceTbody.querySelectorAll('tr').length > 0;
+                serviceEmptyState.style.display = hasRows ? 'none' : 'block';
+            }
+
+            function addServiceRow(item = null) {
+                if (!serviceData.length) {
+                    toggleServiceEmptyState();
+                    return;
+                }
+
+                const idx = serviceIndex++;
+                const serviceId = item ? item.service_id : serviceData[0].id;
+                const selectedService = serviceData.find(service => String(service.id) === String(serviceId)) || serviceData[0];
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="text-center"><span class="s-row-num"></span></td>
+                    <td>
+                        <select name="services[${idx}][service_id]" class="rc-control service-select" required>
+                            ${serviceOptions(serviceId)}
+                        </select>
+                    </td>
+                    <td>
+                        <input type="number" name="services[${idx}][qty]" class="rc-control s-qty" step="0.0001" min="0.0001"
+                            value="${item ? item.qty : 1}" required>
+                    </td>
+                    <td>
+                        <input type="number" name="services[${idx}][price]" class="rc-control s-price" step="0.0001" min="0"
+                            value="${item ? item.price : selectedService.price}" required>
+                    </td>
+                    <td>
+                        <input type="text" class="rc-control rc-row-total s-total" value="0.0000" readonly>
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="rc-del remove-service" title="حذف الخدمة">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                serviceTbody.appendChild(tr);
+
+                const serviceSelect = tr.querySelector('.service-select');
+                const priceInput = tr.querySelector('.s-price');
+
+                $(serviceSelect).select2(select2Options);
+
+                serviceSelect.addEventListener('change', function() {
+                    const service = serviceData.find(row => String(row.id) === String(this.value));
+                    priceInput.value = service ? service.price : 0;
+                    recalc();
+                });
+
+                tr.querySelector('.s-qty').addEventListener('input', recalc);
+                priceInput.addEventListener('input', recalc);
+                tr.querySelector('.remove-service').addEventListener('click', function() {
+                    tr.remove();
+                    updateServiceRowNumbers();
+                    toggleServiceEmptyState();
+                    recalc();
+                });
+
+                updateServiceRowNumbers();
+                toggleServiceEmptyState();
+                recalc();
+            }
+
             addBtn.addEventListener('click', function() {
                 addRow();
                 const lastRow = tbody.querySelector('tr:last-child');
+                if (lastRow) {
+                    lastRow.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'nearest'
+                    });
+                }
+            });
+
+            addServiceBtn.addEventListener('click', function() {
+                addServiceRow();
+                const lastRow = serviceTbody.querySelector('tr:last-child');
                 if (lastRow) {
                     lastRow.scrollIntoView({
                         behavior: 'smooth',
@@ -350,6 +507,8 @@
             } else {
                 toggleEmptyState();
             }
+
+            toggleServiceEmptyState();
         })();
     </script>
 @endsection

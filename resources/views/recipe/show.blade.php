@@ -22,7 +22,7 @@
                 <div class="rc-head-icon"><i class="fas fa-eye"></i></div>
                 <div>
                     <h5>معاينة الوصفة</h5>
-                    <span>تفاصيل المنتج النهائي والمواد الخام وتكلفة الوحدة</span>
+                    <span>تفاصيل المنتج النهائي والمواد الخام والخدمات وتكلفة الوحدة</span>
                 </div>
             </div>
             <div class="rc-actions">
@@ -67,8 +67,20 @@
                             <span>عدد المواد الخام</span>
                             <strong>{{ $recipe->items->count() }}</strong>
                         </div>
+                        <div class="rc-stat">
+                            <span>عدد الخدمات</span>
+                            <strong>{{ $recipe->services->count() }}</strong>
+                        </div>
+                        <div class="rc-stat">
+                            <span>تكلفة المواد</span>
+                            <strong>{{ number_format($recipe->materials_cost, 4) }}</strong>
+                        </div>
+                        <div class="rc-stat">
+                            <span>تكلفة الخدمات</span>
+                            <strong>{{ number_format($recipe->services_cost, 4) }}</strong>
+                        </div>
                         <div class="rc-stat is-primary">
-                            <span>تكلفة الوحدة</span>
+                            <span>إجمالي تكلفة الوحدة</span>
                             <strong>{{ number_format($recipe->total_cost, 4) }}</strong>
                         </div>
                     </div>
@@ -129,6 +141,51 @@
                         السعر المعروض يشمل أي تعديل يدوي محفوظ على بنود الوصفة.
                     </div>
                 @endif
+
+                <div class="rc-divider"></div>
+
+                <div class="rc-section">
+                    <span class="rc-step"><i class="fas fa-clipboard-list"></i></span>
+                    <h6>الخدمات</h6>
+                    <small>— {{ $recipe->services->count() }} خدمة</small>
+                </div>
+
+                <div class="rc-table-wrap">
+                    <table class="rc-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 6%">#</th>
+                                <th style="width: 46%">الخدمة</th>
+                                <th style="width: 14%">الكمية</th>
+                                <th style="width: 16%">السعر</th>
+                                <th style="width: 18%">الإجمالي</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($recipe->services as $line)
+                                @php
+                                    $price = $line->price_override ?? ($line->service->price ?? 0);
+                                @endphp
+                                <tr>
+                                    <td class="text-center"><span class="rc-row-num">{{ $loop->iteration }}</span></td>
+                                    <td>{{ $line->service->name ?? '-' }}</td>
+                                    <td>{{ number_format($line->qty, 4) }}</td>
+                                    <td>{{ number_format($price, 4) }}</td>
+                                    <td><span class="rc-amount">{{ number_format($line->qty * $price, 4) }}</span></td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5">
+                                        <div class="rc-empty" style="display:block">
+                                            <i class="fas fa-clipboard-list"></i>
+                                            لا توجد خدمات مسجلة في هذه الوصفة.
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>

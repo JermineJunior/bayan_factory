@@ -19,6 +19,7 @@ use App\Models\StockDetail;
 use Illuminate\Http\Request;
 use App\Models\Representative;
 use App\Models\PurchaseInvoice;
+use App\Models\PurchaseInvoiceServiceLine;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
 
@@ -62,6 +63,8 @@ class EatmadTalabControler extends Controller
         $total_cost = (float) $sarf_invoices->sum('total_amount');
         $total_qty_base = 0;
         $estimated_recipe_cost = 0;
+        $estimated_services_cost = 0;
+        $estimated_service_lines = [];
 
         foreach ($purchase_invoices->details as $detail) {
             $finalUnit = ProductUnits::where([
@@ -77,7 +80,7 @@ class EatmadTalabControler extends Controller
             $orderQtyBase = (float) $detail->qty * $finalFactor;
             $total_qty_base += $orderQtyBase;
 
-            $recipe = ProductRecipe::with('items')
+            $recipe = ProductRecipe::with(['items', 'services.service'])
                 ->where('product_id', $detail->product_id)->first();
 
             if ($recipe) {
@@ -93,6 +96,25 @@ class EatmadTalabControler extends Controller
 
                     $estimated_recipe_cost += (float) $item->qty * $price * $orderQtyBase;
                 }
+
+                foreach ($recipe->services as $line) {
+                    $price = $line->price_override !== null
+                        ? (float) $line->price_override
+                        : (float) ($line->service->price ?? 0);
+
+                    $service_qty = (float) $line->qty * $orderQtyBase;
+                    $service_total = $service_qty * $price;
+
+                    $estimated_service_lines[] = [
+                        'product_name' => $detail->product->name ?? '-',
+                        'service_name' => $line->service->name ?? '-',
+                        'qty' => $service_qty,
+                        'price' => $price,
+                        'total' => $service_total,
+                    ];
+
+                    $estimated_services_cost += $service_total;
+                }
             }
         }
 
@@ -103,6 +125,8 @@ class EatmadTalabControler extends Controller
             'sarf_invoices',
             'total_cost',
             'estimated_recipe_cost',
+            'estimated_services_cost',
+            'estimated_service_lines',
             'price_unit',
             'total_qty_base'
         ));
@@ -127,9 +151,13 @@ class EatmadTalabControler extends Controller
             $sale_invoice->update(['entage_status' => 1]);
         }
 
-        $total_cost = (float) $sale_invoices->sum('total_amount');
+        $materials_total = (float) $sale_invoices->sum('total_amount');
 
+        $qty_base_by_detail = [];
+        $weight_by_detail = [];
         $total_qty_base = 0;
+        $total_weight = 0;
+
         foreach ($purchase_invoice->details as $detail) {
             $finalUnit = ProductUnits::where([
                 'product_id' => $detail->product_id,
@@ -141,15 +169,72 @@ class EatmadTalabControler extends Controller
                 $finalFactor = 1;
             }
 
-            $total_qty_base += (float) $detail->qty * $finalFactor;
+            $qty_base = (float) $detail->qty * $finalFactor;
+            $qty_base_by_detail[$detail->id] = $qty_base;
+            $total_qty_base += $qty_base;
+
+            $materials_per_unit = $this->recipeMaterialsCostPerUnit($detail->product_id);
+            $weight = $qty_base * $materials_per_unit;
+            $weight_by_detail[$detail->id] = $weight;
+            $total_weight += $weight;
         }
 
-        $cost_per_base = $total_qty_base > 0 ? $total_cost / $total_qty_base : 0;
-
+        $invoice_total_cost = 0;
         $price_befor = 0;
         $price_after = 0;
 
         foreach ($purchase_invoice->details as $value) {
+            $qty_base = $qty_base_by_detail[$value->id] ?? 0;
+
+            if ($total_weight > 0) {
+                $materials_cost = $materials_total * ($weight_by_detail[$value->id] / $total_weight);
+            } elseif ($total_qty_base > 0) {
+                $materials_cost = $materials_total * ($qty_base / $total_qty_base);
+            } else {
+                $materials_cost = 0;
+            }
+
+            $services_cost = 0;
+
+            PurchaseInvoiceServiceLine::where('purchase_invoice_detail_id', $value->id)->delete();
+
+            $recipe = ProductRecipe::with('services.service')
+                ->where('product_id', $value->product_id)->first();
+
+            if ($recipe) {
+                foreach ($recipe->services as $line) {
+                    $price = $line->price_override !== null
+                        ? (float) $line->price_override
+                        : (float) ($line->service->price ?? 0);
+
+                    $service_qty = (float) $line->qty * $qty_base;
+                    $service_total = $service_qty * $price;
+
+                    PurchaseInvoiceServiceLine::create([
+                        'purchase_invoice_detail_id' => $value->id,
+                        'service_id' => $line->service_id,
+                        'service_name' => $line->service->name ?? '',
+                        'qty' => $service_qty,
+                        'price' => $price,
+                        'total' => $service_total,
+                    ]);
+
+                    $services_cost += $service_total;
+                }
+            }
+
+            $detail_total_cost = $materials_cost + $services_cost;
+            $unit_cost = $qty_base > 0 ? $detail_total_cost / $qty_base : 0;
+
+            $value->update([
+                'materials_cost' => $materials_cost,
+                'services_cost' => $services_cost,
+                'total_cost' => $detail_total_cost,
+                'unit_cost' => $unit_cost,
+            ]);
+
+            $invoice_total_cost += $detail_total_cost;
+
             $product = Product::with('stocks', 'units')->find($value->product_id);
             $product_units = ProductUnits::where('product_id', $value->product_id)->get();
 
@@ -159,7 +244,7 @@ class EatmadTalabControler extends Controller
                 }
 
                 $unit->update([
-                    'price_purchase' => $cost_per_base * (float) $unit->conversion_factor,
+                    'price_purchase' => $unit_cost * (float) $unit->conversion_factor,
                 ]);
 
                 if ($unit->id == $value->unit_id) {
@@ -209,7 +294,7 @@ class EatmadTalabControler extends Controller
         }
 
         $purchase_invoice->update([
-            'total_cost' => $total_cost,
+            'total_cost' => $invoice_total_cost,
             'price_befor' => $price_befor,
             'price_after' => $price_after,
         ]);
@@ -217,5 +302,36 @@ class EatmadTalabControler extends Controller
         DB::commit();
 
         return back()->with('success_deleted', 'تم إعتماد الطلب بنجاح');
+    }
+
+    private function recipeMaterialsCostPerUnit($productId): float
+    {
+        $recipe = ProductRecipe::with('items')->where('product_id', $productId)->first();
+
+        if (!$recipe) {
+            return 0;
+        }
+
+        $total = 0;
+
+        foreach ($recipe->items as $item) {
+            $price = $item->price_override !== null
+                ? (float) $item->price_override
+                : $this->unitPurchasePrice($item->raw_product_id, $item->unit_id);
+
+            $total += (float) $item->qty * $price;
+        }
+
+        return $total;
+    }
+
+    private function unitPurchasePrice($productId, $unitId): float
+    {
+        $productUnit = ProductUnits::where([
+            'product_id' => $productId,
+            'unit_id' => $unitId,
+        ])->first();
+
+        return (float) ($productUnit->price ?? 0);
     }
 }

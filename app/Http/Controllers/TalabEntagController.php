@@ -528,7 +528,9 @@ class TalabEntagController extends Controller
     
     function report() {
 
-        return view('talab_entag/entag_report/index');
+        $products = Product::where('category_id', 2)->orderBy('name')->get();
+
+        return view('talab_entag/entag_report/index', compact('products'));
     }
 
     function reportShow(Request $request) {
@@ -572,6 +574,37 @@ class TalabEntagController extends Controller
             ->where('branch_id', session('branch_id'))->get();
 
             return view('talab_entag/entag_report/expens_entag_report',compact('expenses','start','end'));
+
+        }else if($request->report_type == 4){
+            // تكلفة الانتاج حسب الفترة
+            $productId = $request->product_id;
+
+            $query = PurchaseInvoice::where('supplier_id', null)
+                ->where('entag_status_purchase', 1)
+                ->whereBetween('invoice_date', [$start, $end])
+                ->where('branch_id', session('branch_id'))
+                ->with(['details' => function ($q) use ($productId) {
+                    $q->with(['product', 'unit'])
+                        ->when($productId, function ($query) use ($productId) {
+                            $query->where('product_id', $productId);
+                        });
+                }]);
+
+            if ($productId) {
+                $query->whereHas('details', function ($q) use ($productId) {
+                    $q->where('product_id', $productId);
+                });
+            }
+
+            $purchase_invoices = $query->orderBy('invoice_date')->orderBy('id')->get();
+            $selected_product = $productId ? Product::find($productId) : null;
+
+            return view('talab_entag/entag_report/production_cost_report', compact(
+                'purchase_invoices',
+                'start',
+                'end',
+                'selected_product'
+            ));
         }
         
     }    

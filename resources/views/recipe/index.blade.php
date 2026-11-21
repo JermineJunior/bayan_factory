@@ -93,10 +93,13 @@
                         <table class="table text-md-nowrap" id="example1">
                             <thead>
                                 <tr>
-                                    <th style="text-align: center; width:7%">#</th>
+                                    <th style="text-align: center; width:5%">#</th>
                                     <th>المنتج النهائي</th>
                                     <th>عدد المواد الخام</th>
-                                    <th>تكلفة الوحدة</th>
+                                    <th>عدد الخدمات</th>
+                                    <th>تكلفة المواد</th>
+                                    <th>تكلفة الخدمات</th>
+                                    <th>إجمالي تكلفة الوحدة</th>
                                     <th class="wd-15p border-bottom-0">العمليات </th>
                                 </tr>
                             </thead>
@@ -106,6 +109,9 @@
                                         <td style="text-align: center">{{ $loop->iteration }}</td>
                                         <td>{{ $recipe->product->name ?? '-' }}</td>
                                         <td>{{ $recipe->items->count() }}</td>
+                                        <td>{{ $recipe->services->count() }}</td>
+                                        <td>{{ number_format($recipe->materials_cost, 4) }}</td>
+                                        <td>{{ number_format($recipe->services_cost, 4) }}</td>
                                         <td>{{ number_format($recipe->total_cost, 4) }}</td>
                                         <td>
                                             <a class="btn btn-outline-info btn-sm"

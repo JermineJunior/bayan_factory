@@ -41,6 +41,7 @@
                                                 <option value="1">الخام المستهلك حسب الفترة</option>
                                                 <option value="2">الانتاج حسب الفترة</option>
                                                 <option value="3">المصروفات الماليه للانتاج حسب الفترة</option>
+                                                <option value="4">تكلفة الإنتاج حسب الفترة</option>
                                         </select>
                                     </div>
                                     <div class="col-6">
@@ -57,6 +58,16 @@
                                         </label>
                                         <input type="date" name="end" value="<?php echo date('Y-m-d'); ?>"
                                             class="form-control" required>
+                                    </div>
+                                    <div class="col-12 mt-3">
+                                        <label for="product_id" class="control-label">المنتج النهائي (اختياري - لتقرير
+                                            تكلفة الإنتاج)</label>
+                                        <select name="product_id" id="product_id" class="form-control">
+                                            <option value="">كل المنتجات</option>
+                                            @foreach ($products as $product)
+                                                <option value="{{ $product->id }}">{{ $product->name }}</option>
+                                            @endforeach
+                                        </select>
                                     </div>
                                 </div>
                                 </br>

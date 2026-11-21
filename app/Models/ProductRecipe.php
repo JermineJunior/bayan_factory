@@ -19,4 +19,9 @@ class ProductRecipe extends Model
     {
         return $this->hasMany(ProductRecipeItem::class);
     }
+
+    public function services(): HasMany
+    {
+        return $this->hasMany(ProductRecipeService::class);
+    }
 }
