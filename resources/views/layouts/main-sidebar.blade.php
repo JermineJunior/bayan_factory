@@ -90,8 +90,9 @@
                     <li class="slide">
                         <a class="side-menu__item" data-toggle="slide" href="#"><svg
                                 xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 24 24">
-                                <path
-                                    d="M19 13H5v-2h14v2zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z" />
+                               
+  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12a7.5 7.5 0 0 0 15 0m-15 0a7.5 7.5 0 1 1 15 0m-15 0H3m16.5 0H21m-1.5 0H12m-8.457 3.077 1.41-.513m14.095-5.13 1.41-.513M5.106 17.785l1.15-.964m11.49-9.642 1.149-.964M7.501 19.795l.75-1.3m7.5-12.99.75-1.3m-6.063 16.658.26-1.477m2.605-14.772.26-1.477m0 17.726-.26-1.477M10.698 4.614l-.26-1.477M16.5 19.794l-.75-1.299M7.5 4.205 12 12m6.894 5.785-1.149-.964M6.256 7.178l-1.15-.964m15.352 8.864-1.41-.513M4.954 9.435l-1.41-.514M12.002 12l-3.75 6.495" />
+
                             </svg><span class="side-menu__label"> الضبط العام</span><i
                                 class="angle fe fe-chevron-down"></i></a>
                         <ul class="slide-menu">
@@ -151,23 +152,44 @@
                         <li class="slide">
                             <a class="side-menu__item" data-toggle="slide" href="#"><svg
                                     xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 24 24">
-                                    <path
-                                        d="M19 13H5v-2h14v2zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z" />
+                                   <path d="M33.47,7.37a1,1,0,0,0-1,.06L23,13.77V8.26a1,1,0,0,0-1.64-.77L13.48,14H10V4.62a1,1,0,0,0-.78-1l-4-.9a1,1,0,0,0-.85.2A1,1,0,0,0,4,3.73V14H3a1,1,0,0,0-1,1V31a1,1,0,0,0,1,1H33a1,1,0,0,0,1-1V8.26A1,1,0,0,0,33.47,7.37ZM6,5l2,.44V14H6ZM32,30H4V16h9.83a1,1,0,0,0,.64-.23L21,10.37v5.28a1,1,0,0,0,1.56.83L32,10.14Z"/>
+
+<rect x="6" y="17.99" width="8" height="2"/>
+
+<rect x="6" y="21.99" width="8" height="2"/>
+
+<rect x="6" y="25.99" width="8" height="2"/>
+
+<rect x="19" y="18.99" width="2" height="3"/>
+
+<rect x="19" y="24.99" width="2" height="3"/>
+
+<rect x="23" y="18.99" width="2" height="3"/>
+
+<rect x="23" y="24.99" width="2" height="3"/>
+
+<rect x="27" y="18.99" width="2" height="3"/>
+
+<rect x="27" y="24.99" width="2" height="3"/>
+
+</g>
                                 </svg><span class="side-menu__label">قسم الإنتاج </span><i
                                     class="angle fe fe-chevron-down"></i></a>
                             <ul class="slide-menu">
+                                 @can('قائمة المواد الخام')
+                                    <li><a class="slide-item" href="{{ route('raw-material.index') }}">المواد الخام </a></li>
+                                @endcan
+                                 @can('قائمة وصفات الانتاج')
+                                    <li><a class="slide-item" href="{{ route('recipe.index') }}">وصفات الإنتاج</a></li>
+                                @endcan
                                 @can('قائمة طلبيات الانتاج')
                                     <li><a class="slide-item" href="{{ route('entag-purchase-invoice') }}">طلبية أنتاج</a></li>
                                 @endcan
+                               
                                 @can('قائمة صرف الخام')
                                     <li><a class="slide-item" href="{{ route('sarf-kham-invoice') }}">صرف خام</a></li>
                                 @endcan
-                                @can('قائمة المواد الخام')
-                                    <li><a class="slide-item" href="{{ route('raw-material.index') }}">المواد الخام </a></li>
-                                @endcan
-                                @can('قائمة وصفات الانتاج')
-                                    <li><a class="slide-item" href="{{ route('recipe.index') }}">وصفات الإنتاج</a></li>
-                                @endcan
+                            
                                 @can('قائمة خدمات الانتاج')
                                     <li><a class="slide-item" href="{{ route('service.index') }}">الخدمات</a></li>
                                 @endcan

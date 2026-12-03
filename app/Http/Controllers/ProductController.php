@@ -161,6 +161,7 @@ class ProductController extends Controller
         $categories = Category::statusActive()->where('id',  '=' ,2)->get();
         $stocks = Stock::statusActive()->get();
         $units = Unit::statusActive()->get();
+        $reorder_level = $product->reorder_level;
         foreach ($product->units as $unit) {
             if ($unit->pivot->unit_id == $product->unit_reorder_level) {
                 $reorder_level = $product->reorder_level / $unit->pivot->conversion_factor;
