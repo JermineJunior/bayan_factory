@@ -271,7 +271,7 @@
                                             <th>الوحدة</th>
                                             <th>الكمية</th> <!-- صغير -->
                                             <th>البونص</th>
-                                            <th>تاريخ الصلاحية</th>
+                                            {{-- <th>تاريخ الصلاحية</th> --}}
                                             <th>السعر</th> <!-- أكبر -->
                                             <th>الإجمالي</th> <!-- أكبر -->
                                             <th>حذف</th>
@@ -318,12 +318,12 @@
                                                         value="{{ number_format($item->bounce) }}"
                                                         data-bounce="{{ $item->bounce }}">
                                                 </td>
-                                                <td>
+                                                {{-- <td>
                                                     <input type="date" id="expire_date_{{ $loop->iteration }}"
                                                         class="form-control expire_date"
                                                         name="expire_date[{{ $loop->iteration }}]"
                                                         value="{{ $item->expire_date }}">
-                                                </td>
+                                                </td> --}}
                                                 <td>
                                                     <input type="text" id="price_{{ $loop->iteration }}"
                                                         class="form-control price" style="width:120px"

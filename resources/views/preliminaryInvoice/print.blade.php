@@ -174,7 +174,7 @@
                                                         <th class="w-30p">المنتج</th>
                                                         <th>الكمية</th>
                                                         <th>البونص</th>
-                                                        <th>تاريخ الصلاحية</th>
+                                                        {{-- <th>تاريخ الصلاحية</th> --}}
                                                         <th>سعر الوحدة</th>
                                                         <th>الاجمالي</th>
                                                     </tr>
@@ -186,7 +186,7 @@
                                                             <td class="wd-30p">{{ $item->product->name }}</td>
                                                             <td>{{ number_format($item->qty) }}</td>
                                                             <td>{{ number_format($item->bounce) }}</td>
-                                                            <td class="wd-15p">{{ $item->expire_date }}</td>
+                                                            {{-- <td class="wd-15p">{{ $item->expire_date }}</td> --}}
                                                             <td class="wd-15p">{{ number_format($item->price, 2) }}</td>
                                                             <td class="wd-30p">{{ number_format($item->row_sub_total, 2) }}
                                                             </td>
