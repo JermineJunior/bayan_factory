@@ -134,6 +134,12 @@
                         @endif
                     </div>
                     <div class="card-body">
+                        @if ($sale_invoice)
+                            <input type="hidden" name="sale_invoice_id" value="{{ $sale_invoice->id }}">
+                            <div class="alert alert-info py-2">
+                                مردودات من فاتورة مبيعات رقم {{ $sale_invoice->invoice_number }}
+                            </div>
+                        @endif
 
                         <div class="row">
                             <div class="col-md-2">
@@ -155,7 +161,7 @@
                                     <label for="stock_id">المخزن</label>
                                     <select name="stock_id" id="stock_id" class="form-control">
                                         @foreach ($stocks as $stock)
-                                            <option value="{{ $stock->id }}">{{ $stock->name }}</option>
+                                            <option value="{{ $stock->id }}" @selected($sale_invoice && $sale_invoice->stock_id == $stock->id)>{{ $stock->name }}</option>
                                         @endforeach
                                     </select>
                                 </div>
@@ -176,7 +182,7 @@
                                             <select name="customer_id" id="customer_id" class="form-control select2">
                                                 <option value="">-- اختر اسم العميل --</option>
                                                 @foreach ($customers as $customer)
-                                                    <option value="{{ $customer->id }}">{{ $customer->tree4_name }}
+                                                    <option value="{{ $customer->id }}" @selected($sale_invoice && $sale_invoice->customer_id == $customer->id)>{{ $customer->tree4_name }}
                                                     </option>
                                                 @endforeach
                                             </select>
@@ -201,7 +207,7 @@
                                             class="form-control">
                                             <option value=""> -- اختر المندوب --</option>
                                             @foreach ($representatives as $representative)
-                                                <option value="{{ $representative->id }}">
+                                                <option value="{{ $representative->id }}" @selected($sale_invoice && $sale_invoice->representative_id == $representative->id)>
                                                     {{ $representative->tree4_name }}</option>
                                             @endforeach
                                         </select>
@@ -273,7 +279,42 @@
                                             <th>حذف</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="product-rows"></tbody>
+                                    <tbody id="product-rows">
+                                        @foreach ($returnable_details as $detail)
+                                            <tr>
+                                                <td>{{ $loop->iteration }}</td>
+                                                <td>
+                                                    <input type="text" id="product_name_{{ $loop->iteration }}" style="width:130px" name="product_name[{{ $loop->iteration }}]" class="form-control product_name" value="{{ $detail->product->name }}" readonly>
+                                                    <input type="hidden" id="product_id_{{ $loop->iteration }}" name="product_id[{{ $loop->iteration }}]" class="product_id" value="{{ $detail->product_id }}">
+                                                </td>
+                                                <td>
+                                                    <select id="unit_id_{{ $loop->iteration }}" class="form-control unit_id" style="width:120px" name="unit_id[{{ $loop->iteration }}]" data-product-id="{{ $detail->product_id }}">
+                                                        @foreach ($detail->product->units as $unit)
+                                                            <option value="{{ $unit->id }}" @selected($detail->unit_id == $unit->id)>{{ $unit->name }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                </td>
+                                                <td>
+                                                    <input type="text" id="qty_{{ $loop->iteration }}" class="form-control qty" style="width:90px" name="qty[{{ $loop->iteration }}]" value="{{ $detail->remaining_qty }}" max="{{ $detail->remaining_qty }}">
+                                                </td>
+                                                <td>
+                                                    <input type="text" id="bounce_{{ $loop->iteration }}" class="form-control bounce" style="width:90px" name="bounce[{{ $loop->iteration }}]" value="0">
+                                                </td>
+                                                <td>
+                                                    <input type="date" name="expire_date[{{ $loop->iteration }}]" id="expire_date{{ $loop->iteration }}" class="form-control" value="{{ $detail->expire_date }}">
+                                                </td>
+                                                <td>
+                                                    <input type="text" id="price_{{ $loop->iteration }}" class="form-control price" style="width:120px" name="price[{{ $loop->iteration }}]" value="{{ number_format($detail->price, 2) }}">
+                                                </td>
+                                                <td>
+                                                    <input type="text" id="row_sub_total_{{ $loop->iteration }}" class="form-control row_sub_total" style="width:130px" name="row_sub_total[{{ $loop->iteration }}]" value="{{ number_format($detail->remaining_qty * $detail->price, 2) }}" readonly>
+                                                </td>
+                                                <td>
+                                                    <button type="button" class="btn btn-danger remove-product"><i class="fa fa-trash"></i></button>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
                            
                                 </table>
 
@@ -296,7 +337,7 @@
                                             قيمة الضريبة (17%)
                                             <label style="margin-right: 10px;">
                                                 <input type="checkbox" name="tax_status" 
-                                                id="apply_tax">
+                                                id="apply_tax" @checked($sale_invoice && $sale_invoice->tax_status)>
                                                 تطبيق الضريبة
                                             </label>
                                         </th>
@@ -505,7 +546,6 @@
  
     <script>
 
-        let newArray=[];
         document.addEventListener('DOMContentLoaded', function() {
 
             document.getElementById('add-product').focus();
@@ -514,7 +554,20 @@
             $('#bank_name').select2();
             $('#cash_id').select2();
             $('#bank_id').select2();
-            let addedProducts = [];
+            let addedProducts = @json($prefilled_product_ids).map(String);
+
+            $('#product-rows .price, #product-rows .qty, #product-rows .bounce').each(function() {
+                attachCommaFormatter('#' + this.id);
+            });
+
+            $('.btn-add-invoice').each(function() {
+                if (addedProducts.includes(String($(this).data('id')))) {
+                    $(this).addClass('btn-white disabled').removeClass('btn-primary');
+                }
+            });
+
+            $('.unit_id').select2();
+            totalPrice();
 
             let debounceTimer;
             $('#add-product').on('input', function() {
@@ -654,32 +707,16 @@
 
             $(document).on('click', '.remove-product', function() {
                 let currentRow = $(this).closest('tr');
-                let productId = currentRow.find('.product_id').val();
+                let productId = String(currentRow.find('.product_id').val());
                 addedProducts = addedProducts.filter(id => id !== productId);
                 currentRow.remove();
-
-                /////////////  Remove item from array items ///////////////
-                for (let i = 0; i < addedProducts.length; i++) {
-                    if (addedProducts[i] != productId) {
-                        newArray.push(addedProducts[i])
-                    }
-                }
-                if (newArray.lenth >= 1) {
-                    addedProducts = [];
-                    for (let i = 0; i < newArray.length; i++) {
-                        addedProducts.productId.push(newArray[1]);                           
-                    }
-                }else{
-                    addedProducts = [];
-                }
-                /////////////  Remove item from array items ///////////////
 
                 $('.btn-add-invoice').each(function(index,
                     button) {
                     const $btn = $(
                         button); // تحويل العنصر إلى jQuery object
 
-                    if ($btn.data('id') == currentRow.find('.product_id').val()) {
+                    if ($btn.data('id') == productId) {
                         $btn.addClass(
                             'btn-primary'
                         ).removeClass(
@@ -1206,7 +1243,7 @@
                 e.preventDefault();
 
                 const button = $(this);
-                const productId = button.data('id');
+                const productId = String(button.data('id'));
 
                 // ✅ تحقق من القائمة المؤقتة بدل الـ DOM
                 if (addedProducts.includes(productId)) {

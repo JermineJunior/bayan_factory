@@ -29,7 +29,8 @@ class SaleInvoiceContoller extends Controller
 {
     public function index(): View
     {
-        $sale_invoices = SaleInvoice::where('branch_id', session('branch_id'))
+        $sale_invoices = SaleInvoice::withCount('returns')
+        ->where('branch_id', session('branch_id'))
         ->where('entag_ERF_id','=',null)
         ->orderBy('id', 'DESC')->get();
         return view('sale.index', compact('sale_invoices'));

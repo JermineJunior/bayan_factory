@@ -11,6 +11,8 @@ use App\Models\ProductCard;
 use App\Models\Restriction;
 use App\Models\StockDetail;
 use App\Models\ProductStock;
+use App\Models\SaleInvoice;
+use App\Models\SaleReturnDetail;
 use Illuminate\Http\Request;
 use App\Models\SaleInvoiceReturn;
 use Illuminate\Http\JsonResponse;
@@ -24,8 +26,8 @@ class SaleInvoiceReturnController extends Controller
 {
     public function index()
     {
-        $sale_invoice_returns = SaleInvoiceReturn::where('branch_id', session('branch_id'))
-
+        $sale_invoice_returns = SaleInvoiceReturn::with('saleInvoice')
+        ->where('branch_id', session('branch_id'))
         ->orderByDesc('id')->get();
         return view('sale_return.index', compact('sale_invoice_returns'));
     }
@@ -40,6 +42,41 @@ class SaleInvoiceReturnController extends Controller
             $invoice_number ++;
         }   
              
+        $sale_invoice = null;
+        $returnable_details = collect();
+        $prefilled_product_ids = [];
+
+        if ($request->filled('sale_invoice')) {
+            $sale_invoice = SaleInvoice::where('branch_id', session('branch_id'))
+                ->with('details.product.units')
+                ->findOrFail($request->sale_invoice);
+
+            $already_returned = SaleReturnDetail::whereIn(
+                    'sale_invoice_return_id',
+                    SaleInvoiceReturn::where('sale_invoice_id', $sale_invoice->id)->pluck('id')
+                )
+                ->select('product_id', 'unit_id', DB::raw('SUM(qty) as total_qty'))
+                ->groupBy('product_id', 'unit_id')
+                ->get()
+                ->keyBy(fn ($detail) => $detail->product_id . '-' . $detail->unit_id);
+
+            foreach ($sale_invoice->details as $detail) {
+                $key = $detail->product_id . '-' . $detail->unit_id;
+                $already_returned_qty = (int) ($already_returned->get($key)?->total_qty ?? 0);
+                $remaining_qty = (int) $detail->qty - $already_returned_qty;
+
+                if ($remaining_qty <= 0) {
+                    continue;
+                }
+
+                $detail->remaining_qty = $remaining_qty;
+                $returnable_details->push($detail);
+                $prefilled_product_ids[] = $detail->product_id;
+            }
+
+            $prefilled_product_ids = array_values(array_unique($prefilled_product_ids));
+        }
+
         $customers = Tree4::whereTree3_code(1205)->whereStatus(1)->get();
         $representatives = Tree4::where('tree3_code', '1206')->get();
         $stocks = Stock::statusActive()->get();
@@ -83,17 +120,53 @@ class SaleInvoiceReturnController extends Controller
             $bank_no = Bank::where('name', $bank->tree4_name)->first();
             $bank->no_bank = $bank_no->no_bank;
         }
-        return view('sale_return.create', compact('customers', 'representatives', 'invoice_number', 'stocks', 'safes', 'banks', 'products'));
+        return view('sale_return.create', compact('customers', 'representatives', 'invoice_number', 'stocks', 'safes', 'banks', 'products', 'sale_invoice', 'returnable_details', 'prefilled_product_ids'));
     }
 
     public function store(StoreSaleInvoiceReturnRequest $request): RedirectResponse
     {
         try {
             DB::beginTransaction();
+
+            $sale_invoice = null;
+            if ($request->filled('sale_invoice_id')) {
+                $sale_invoice = SaleInvoice::where('branch_id', session('branch_id'))
+                    ->with('details')
+                    ->findOrFail($request->sale_invoice_id);
+
+                $sold_quantities = $sale_invoice->details
+                    ->groupBy(fn ($detail) => $detail->product_id . '-' . $detail->unit_id)
+                    ->map(fn ($details) => $details->sum('qty'));
+
+                $returned_quantities = SaleReturnDetail::whereIn(
+                        'sale_invoice_return_id',
+                        SaleInvoiceReturn::where('sale_invoice_id', $sale_invoice->id)->pluck('id')
+                    )
+                    ->select('product_id', 'unit_id', DB::raw('SUM(qty) as total_qty'))
+                    ->groupBy('product_id', 'unit_id')
+                    ->get()
+                    ->keyBy(fn ($detail) => $detail->product_id . '-' . $detail->unit_id);
+
+                foreach ($request->product_id as $index => $product_id) {
+                    $unit_id = $request->unit_id[$index];
+                    $key = $product_id . '-' . $unit_id;
+                    $sold_qty = (int) ($sold_quantities->get($key) ?? 0);
+                    $returned_qty = (int) ($returned_quantities->get($key)?->total_qty ?? 0);
+                    $remaining_qty = $sold_qty - $returned_qty;
+
+                    if ((int) $request->qty[$index] > $remaining_qty) {
+                        $product = Product::find($product_id);
+                        DB::rollBack();
+                        return back()->withInput()->with('error', 'الكمية المرتجعة من المنتج ' . ($product->name ?? '') . ' أكبر من الكمية المتبقية في فاتورة المبيعات.');
+                    }
+                }
+            }
+
             $invoice_status = $request->deferend_amount != '' ? 0 : 1;
             $sale_invoice_return = SaleInvoiceReturn::create(
                 attributes: [
                     'customer_id' => $request->get('customer_id'),
+                    'sale_invoice_id' => $request->get('sale_invoice_id'),
                     'representative_id' => $request->get('representative_id'),
                     'invoice_number' => $request->get('invoice_number'),
                     'invoice_date' => $request->get('invoice_date'),
@@ -118,15 +191,17 @@ class SaleInvoiceReturnController extends Controller
 
             foreach ($request->product_id as $index => $product_id) {
 
-            $total_sader_from_product = StockDetail::where('product_id',$product_id)->sum('sader');
-            $total_wared_to_product = StockDetail::where('product_id', $product_id)->sum('wared');
-            $total = $total_wared_to_product - $total_sader_from_product;
-            $qty= $total + $request->bounce[$index];
-                if( $request->qty[$index] > $qty){
-           
-                    return back()->with('error', 'الكمية المدفوعة أكبر من الكمية الموجودة في المخزن.');
-                }  
-                                
+                if ($sale_invoice === null) {
+                    $total_sader_from_product = StockDetail::where('product_id',$product_id)->sum('sader');
+                    $total_wared_to_product = StockDetail::where('product_id', $product_id)->sum('wared');
+                    $total = $total_wared_to_product - $total_sader_from_product;
+                    $qty= $total + $request->bounce[$index];
+                    if( $request->qty[$index] > $qty){
+
+                        return back()->with('error', 'الكمية المدفوعة أكبر من الكمية الموجودة في المخزن.');
+                    }
+                }
+
                 $sale_invoice_return->details()->create(
                     attributes: [
                         'product_id' => $product_id,

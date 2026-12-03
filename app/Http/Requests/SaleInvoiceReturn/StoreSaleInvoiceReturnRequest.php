@@ -23,6 +23,7 @@ class StoreSaleInvoiceReturnRequest extends FormRequest
     {
         return [
             'supplier_id' => 'nullable|exists:tree4s,id',
+            'sale_invoice_id' => 'nullable|exists:sale_invoices,id',
             'invoice_number' => 'required|numeric',
             'invoice_date' => 'required|date',
             'sub_total' => 'required|numeric|min:0',
@@ -54,6 +55,7 @@ class StoreSaleInvoiceReturnRequest extends FormRequest
     {
         return [
             'supplier_id.exists' => 'العميل المحدد غير موجود في النظام.',
+            'sale_invoice_id.exists' => 'فاتورة المبيعات المحددة غير موجودة.',
 
             'invoice_number.required' => 'يجب إدخال رقم الفاتورة.',
             'invoice_number.numeric' => 'يجب أن يكون رقم الفاتورة عددًا صحيحًا.',

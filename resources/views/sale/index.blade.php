@@ -133,15 +133,17 @@
                                                     <i class="fa fa-trash">
                                                     </i></a>
                                             @endcan
-                                            {{-- @if (!$sale_invoice->returnInvoice)
-                                                @can('اضافة مردودات المبيعات')
-                                                    <a class="btn btn-outline-info btn-sm"
-                                                        href="{{ route('sale_invoice_return.create', ['sale_invoice' => $sale_invoice->id]) }}"
-                                                        title="اضافة مردودات مبيعات">
-                                                        <i class="fa fa-reply"></i>
-                                                    </a>
-                                                @endcan
-                                            @endif --}}
+                                            @can('اضافة فاتورة مردودات مبيعات')
+                                                <a class="btn btn-outline-info btn-sm"
+                                                    href="{{ route('sale_invoice_return.create', ['sale_invoice' => $sale_invoice->id]) }}"
+                                                    title="تحويل الى مردودات مبيعات">
+                                                    <i class="fa fa-reply"></i>
+                                                </a>
+                                                @if ($sale_invoice->returns_count)
+                                                    <span class="badge badge-info"
+                                                        title="عدد المردودات لهذه الفاتورة">{{ $sale_invoice->returns_count }}</span>
+                                                @endif
+                                            @endcan
                                         </td>
                                     </tr>
                                 @endforeach

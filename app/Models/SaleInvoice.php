@@ -54,6 +54,11 @@ class SaleInvoice extends Model
         return $this->hasOne(SaleInvoiceReturn::class, 'sale_invoice_id');
     }
 
+    public function returns(): HasMany
+    {
+        return $this->hasMany(SaleInvoiceReturn::class, 'sale_invoice_id');
+    }
+
     public function stock(): BelongsTo
     {
         return $this->belongsTo(Stock::class);
