@@ -108,7 +108,7 @@
                                             @can('تحويل لفاتورة مبيعات')
                                                 <a class="btn btn-outline-info btn-sm"
                                                     href="{{ route('preliminaryInvoice.transform', $preliminaryInvoice->id) }}"
-                                                    title="اضافة مردودات مبيعات">
+                                                    title="تحويل لفاتورة مبيعات">
                                                     <i class="fa fa-reply"></i>
                                                 </a>
                                             @endcan
