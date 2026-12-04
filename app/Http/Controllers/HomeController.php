@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use Carbon\Carbon;
+use App\Models\Branch;
+use App\Models\Product;
 use App\Models\SaleInvoice;
 use App\Models\PurchaseInvoice;
 use App\Models\SaleInvoiceReturn;
 use App\Models\PurchaseInvoiceReturn;
-use ConsoleTVs\Charts\Classes\Chartjs\Chart;
+use Illuminate\Support\Facades\DB;
 
 class HomeController extends Controller
 {
@@ -18,6 +20,12 @@ class HomeController extends Controller
      */
     public function index()
     {
+        $branchId = session('branch_id');
+        $now = Carbon::now();
+        $year = $now->year;
+        $month = $now->month;
+        $previousMonth = $now->copy()->subMonthNoOverflow();
+
         $arabicMonths = [
             1 => 'يناير',
             2 => 'فبراير',
@@ -33,92 +41,200 @@ class HomeController extends Controller
             12 => 'ديسمبر',
         ];
 
-        // إحضار بيانات المبيعات حسب الأشهر
-        $sales = SaleInvoice::where('entag_ERF_id',null)->selectRaw('SUM(total_amount) as total, MONTH(created_at) as month')->whereYear('created_at', date('Y'))->where('branch_id', session('branch_id'))->groupBy('month')->orderBy('month')->get()->keyBy('month');
+        $salesBase = SaleInvoice::query()
+            ->where('branch_id', $branchId)
+            ->whereNull('entag_ERF_id');
 
-        // إحضار بيانات المشتريات حسب الأشهر
-        $purchases = PurchaseInvoice::where('entag_status_purchase',null)->selectRaw('SUM(total_amount) as total, MONTH(created_at) as month')->whereYear('created_at', date('Y'))->where('branch_id', session('branch_id'))->groupBy('month')->orderBy('month')->get()->keyBy('month');
+        $purchaseBase = PurchaseInvoice::query()
+            ->where('branch_id', $branchId)
+            ->whereNotNull('supplier_id');
 
-        // تجهيز بيانات الأشهر لكل المخططات
-        $months = [];
-        $salesTotals = [];
-        $purchaseTotals = [];
+        $salesByMonth = (clone $salesBase)
+            ->whereYear('created_at', $year)
+            ->selectRaw('MONTH(created_at) as month, SUM(total_amount) as total')
+            ->groupBy('month')
+            ->pluck('total', 'month');
+
+        $purchasesByMonth = (clone $purchaseBase)
+            ->whereYear('created_at', $year)
+            ->selectRaw('MONTH(created_at) as month, SUM(total_amount) as total')
+            ->groupBy('month')
+            ->pluck('total', 'month');
+
+        $monthLabels = [];
+        $monthlySales = [];
+        $monthlyPurchases = [];
 
         for ($i = 1; $i <= 12; $i++) {
-            $months[] = $arabicMonths[$i];
-            $salesTotals[] = $sales[$i]->total ?? 0; // إجمالي المبيعات لكل شهر
-            $purchaseTotals[] = $purchases[$i]->total ?? 0; // إجمالي المشتريات لكل شهر
+            $sales = (float) ($salesByMonth[$i] ?? 0);
+
+            $monthLabels[] = $arabicMonths[$i];
+            $monthlySales[] = $sales;
+            $monthlyPurchases[] = (float) ($purchasesByMonth[$i] ?? 0);
         }
 
-        // حساب إجمالي المبيعات والمردودات
-        $totalSales = SaleInvoice::where('entag_ERF_id','=',null)
-        ->whereMonth('created_at', now()->month)->where('branch_id', session('branch_id'))->count();
-      
-        $totalSalesReturns = SaleInvoiceReturn::whereMonth('created_at', now()->month)->where('branch_id', session('branch_id'))->count();
+        $currentSales = (float) (clone $salesBase)
+            ->whereYear('created_at', $year)
+            ->whereMonth('created_at', $month)
+            ->sum('total_amount');
+        $lastSales = (float) (clone $salesBase)
+            ->whereYear('created_at', $previousMonth->year)
+            ->whereMonth('created_at', $previousMonth->month)
+            ->sum('total_amount');
+        $currentSalesCount = (clone $salesBase)
+            ->whereYear('created_at', $year)
+            ->whereMonth('created_at', $month)
+            ->count();
 
-        // حساب إجمالي المشتريات والمردودات
-        $totalPurchases = PurchaseInvoice::where('supplier_id','!=',null)->whereMonth('created_at', now()->month)->where('branch_id', session('branch_id'))->count();
-        $totalPurchaseReturns = PurchaseInvoiceReturn::whereMonth('created_at', now()->month)->where('branch_id', session('branch_id'))->count();
+        $currentPurchases = (float) (clone $purchaseBase)
+            ->whereYear('created_at', $year)
+            ->whereMonth('created_at', $month)
+            ->sum('total_amount');
+        $lastPurchases = (float) (clone $purchaseBase)
+            ->whereYear('created_at', $previousMonth->year)
+            ->whereMonth('created_at', $previousMonth->month)
+            ->sum('total_amount');
+        $currentPurchasesCount = (clone $purchaseBase)
+            ->whereYear('created_at', $year)
+            ->whereMonth('created_at', $month)
+            ->count();
 
-        // مخطط المبيعات (Bar Chart)
-        $salesChart = new Chart();
-        $salesChart
-            ->labels($months)
-            ->dataset('إجمالي المبيعات', 'bar', $salesTotals)
-            ->options([
-                'responsive' => true,
-                'maintainAspectRatio' => false,
-            ]);
+        $currentSalesReturns = (float) SaleInvoiceReturn::query()
+            ->where('branch_id', $branchId)
+            ->whereYear('created_at', $year)
+            ->whereMonth('created_at', $month)
+            ->sum('total_amount');
+        $lastSalesReturns = (float) SaleInvoiceReturn::query()
+            ->where('branch_id', $branchId)
+            ->whereYear('created_at', $previousMonth->year)
+            ->whereMonth('created_at', $previousMonth->month)
+            ->sum('total_amount');
+        $currentSalesReturnsCount = SaleInvoiceReturn::query()
+            ->where('branch_id', $branchId)
+            ->whereYear('created_at', $year)
+            ->whereMonth('created_at', $month)
+            ->count();
 
-        // مخطط المشتريات (Bar Chart)
-        $purchaseChart = new Chart();
-        $purchaseChart
-            ->labels($months)
-            ->dataset('إجمالي المشتريات', 'bar', $purchaseTotals)
-            ->options([
-                'responsive' => true,
-                'maintainAspectRatio' => false,
-            ]);
+        $currentPurchaseReturns = (float) PurchaseInvoiceReturn::query()
+            ->where('branch_id', $branchId)
+            ->whereYear('created_at', $year)
+            ->whereMonth('created_at', $month)
+            ->sum('total_amount');
+        $currentPurchaseReturnsCount = PurchaseInvoiceReturn::query()
+            ->where('branch_id', $branchId)
+            ->whereYear('created_at', $year)
+            ->whereMonth('created_at', $month)
+            ->count();
 
-        // مخطط مقارنة المبيعات ومردودات المبيعات (Pie Chart)
-        $salesComparisonChart = new Chart();
-        $salesComparisonChart
-            ->labels(['إجمالي المبيعات', 'مردودات المبيعات'])
-            ->dataset('المبيعات مقابل مردودات المبيعات', 'pie', [$totalSales, $totalSalesReturns])
-            ->options([
-                'responsive' => true,
-                'maintainAspectRatio' => false,
-            ]);
+        $currentNetSales = $currentSales - $currentSalesReturns;
+        $lastNetSales = $lastSales - $lastSalesReturns;
 
-        // مخطط مقارنة المشتريات ومردودات المشتريات (Pie Chart)
-        $purchaseComparisonChart = new Chart();
-        $purchaseComparisonChart
-            ->labels(['إجمالي المشتريات', 'مردودات المشتريات'])
-            ->dataset('المشتريات مقابل مردودات المشتريات', 'pie', [$totalPurchases, $totalPurchaseReturns])
-            ->options([
-                'responsive' => true,
-                'maintainAspectRatio' => false,
-            ]);
+        $salesTrend = $this->percentageChange($currentSales, $lastSales);
+        $purchasesTrend = $this->percentageChange($currentPurchases, $lastPurchases);
+        $netSalesTrend = $this->percentageChange($currentNetSales, $lastNetSales);
 
+        $yearSales = (float) (clone $salesBase)->whereYear('created_at', $year)->sum('total_amount');
+        $yearPurchases = (float) (clone $purchaseBase)->whereYear('created_at', $year)->sum('total_amount');
+        $yearSalesCount = (clone $salesBase)->whereYear('created_at', $year)->count();
+        $yearPurchasesCount = (clone $purchaseBase)->whereYear('created_at', $year)->count();
 
+        $productionBase = PurchaseInvoice::query()
+            ->where('branch_id', $branchId)
+            ->whereNull('supplier_id');
 
+        $talabUnderProcess = (clone $productionBase)->where('entag_status_purchase', 0)->count();
+        $talabFinished = (clone $productionBase)->where('entag_status_purchase', 1)->count();
 
-            // طلبات تم تنفيذها
-            $talab_finished = PurchaseInvoice::where('branch_id', session('branch_id'))
-            ->where('entag_status_purchase',1)->count();
+        $lowStockCount = Product::query()
+            ->where('products.status', 1)
+            ->where('products.reorder_level', '>', 0)
+            ->whereRaw('(SELECT COALESCE(SUM(ps.quantity), 0) FROM product_stocks ps WHERE ps.product_id = products.id) < products.reorder_level')
+            ->count();
 
-            /// طلبات قيد التنفيذ
-            $talab_under_process = PurchaseInvoice::where('branch_id', session('branch_id'))
-            ->where('entag_status_purchase',0)->count();
+        $lowStockProducts = Product::query()
+            ->select('products.id', 'products.name', 'products.reorder_level')
+            ->selectRaw('COALESCE(SUM(product_stocks.quantity), 0) as total_quantity')
+            ->leftJoin('product_stocks', 'product_stocks.product_id', '=', 'products.id')
+            ->where('products.status', 1)
+            ->where('products.reorder_level', '>', 0)
+            ->groupBy('products.id', 'products.name', 'products.reorder_level')
+            ->havingRaw('COALESCE(SUM(product_stocks.quantity), 0) < products.reorder_level')
+            ->orderBy('total_quantity')
+            ->limit(6)
+            ->get();
 
+        $topProductRows = DB::table('sale_invoice_details as sid')
+            ->join('sale_invoices as si', 'si.id', '=', 'sid.sale_invoice_id')
+            ->join('products', 'products.id', '=', 'sid.product_id')
+            ->where('si.branch_id', $branchId)
+            ->whereNull('si.entag_ERF_id')
+            ->whereYear('si.created_at', $year)
+            ->selectRaw('products.name as name, SUM(sid.row_sub_total) as total')
+            ->groupBy('products.id', 'products.name')
+            ->orderByDesc('total')
+            ->limit(6)
+            ->get();
 
-    $date = Carbon::now();
-    // Get the Arabic month name
-    $arabicMonthName = $date->translatedFormat('F'); // 'F' for full month name            
+        $topCustomers = DB::table('sale_invoices as si')
+            ->join('tree4s', 'tree4s.id', '=', 'si.customer_id')
+            ->where('si.branch_id', $branchId)
+            ->whereNull('si.entag_ERF_id')
+            ->whereYear('si.created_at', $year)
+            ->selectRaw('tree4s.tree4_name as name, SUM(si.total_amount) as total, COUNT(si.id) as invoices')
+            ->groupBy('tree4s.id', 'tree4s.tree4_name')
+            ->orderByDesc('total')
+            ->limit(5)
+            ->get();
 
-        return view('dashboard.index', compact('totalSales', 'totalSalesReturns',
-         'totalPurchases', 'totalPurchaseReturns', 'salesChart', 'purchaseChart', 
-         'salesComparisonChart', 'purchaseComparisonChart','talab_finished',
-         'arabicMonthName','talab_under_process'));
+        $chartData = [
+            'months' => $monthLabels,
+            'sales' => $monthlySales,
+            'purchases' => $monthlyPurchases,
+            'production' => [$talabUnderProcess, $talabFinished],
+            'topProducts' => [
+                'labels' => $topProductRows->pluck('name')->values(),
+                'values' => $topProductRows->pluck('total')->map(fn ($value) => (float) $value)->values(),
+            ],
+        ];
+
+        $branchName = Branch::whereKey($branchId)->value('name') ?? 'الفرع الحالي';
+        $today = $now->copy()->locale('ar')->translatedFormat('l، j F Y');
+
+        return view('dashboard.index', compact(
+            'branchName',
+            'today',
+            'year',
+            'currentSales',
+            'currentSalesCount',
+            'currentPurchases',
+            'currentPurchasesCount',
+            'currentNetSales',
+            'currentSalesReturns',
+            'currentSalesReturnsCount',
+            'currentPurchaseReturns',
+            'currentPurchaseReturnsCount',
+            'salesTrend',
+            'purchasesTrend',
+            'netSalesTrend',
+            'yearSales',
+            'yearSalesCount',
+            'yearPurchases',
+            'yearPurchasesCount',
+            'talabUnderProcess',
+            'talabFinished',
+            'lowStockCount',
+            'lowStockProducts',
+            'topCustomers',
+            'chartData'
+        ));
+    }
+
+    private function percentageChange(float $current, float $previous): float
+    {
+        if ($previous == 0.0) {
+            return $current > 0 ? 100.0 : 0.0;
+        }
+
+        return round((($current - $previous) / $previous) * 100, 1);
     }
 }
