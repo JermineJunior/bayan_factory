@@ -7,6 +7,7 @@ use App\Models\Unit;
 use App\Models\Stock;
 use App\Models\Product;
 use App\Models\Category;
+use App\Models\ProductType;
 
 use Illuminate\View\View;
 use App\Models\ProductCard;
@@ -34,10 +35,8 @@ use App\Http\Requests\Product\UpdateProductRequest;
 
 class ProductController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        
-
         //////////////////   get product has quantity   ////////////////////////
         $product_stocks = ProductStock::get();
         $product_ids=[];
@@ -47,7 +46,14 @@ class ProductController extends Controller
             }
         }
 
-        $products = Product::whereIn('id',$product_ids)->where('category_id', '=',2)->with('category','stockDetails')->orderBy('id', 'DESC')->get();
+        $products = Product::whereIn('id',$product_ids)
+            ->where('category_id', '=',2)
+            ->when($request->filled('product_type_id'), function ($query) use ($request) {
+                $query->where('product_type_id', $request->product_type_id);
+            })
+            ->with('category','productType','stockDetails')
+            ->orderBy('id', 'DESC')
+            ->get();
     
 
          $products_array=[];
@@ -63,7 +69,9 @@ class ProductController extends Controller
          }
         //////////////////   get product has quantity   ////////////////////////
 
-        return view('product.index', compact('products'));
+        $productTypes = ProductType::statusActive()->where('category_id', 2)->orderBy('name')->get();
+
+        return view('product.index', compact('products', 'productTypes'));
     }
 
     public function create(): View
@@ -71,7 +79,8 @@ class ProductController extends Controller
         $categories = Category::statusActive()->where('id',  '=' ,2)->get();
         $stocks = Stock::get();
         $units = Unit::statusActive()->get();
-        return view('product.create', compact('categories', 'stocks', 'units'));
+        $productTypes = ProductType::statusActive()->orderBy('name')->get();
+        return view('product.create', compact('categories', 'stocks', 'units', 'productTypes'));
     }
 
     public function store(StoreProductRequest $request): RedirectResponse
@@ -87,6 +96,7 @@ class ProductController extends Controller
                 'name' => $request->name,
                 'name_en' => $request->name_en,
                 'category_id' => $request->category_id,
+                'product_type_id' => $request->product_type_id,
                 'expire_date' => $request->expire_date,
                 'unit_reorder_level' => $request->unit_reorder_level,
                 'unit_qty' => $request->unit_opening_balance,
@@ -157,10 +167,11 @@ class ProductController extends Controller
 
     public function edit($id): View
     {
-        $product = Product::with(['category', 'units', 'stocks'])->findOrFail($id);
+        $product = Product::with(['category', 'productType', 'units', 'stocks'])->findOrFail($id);
         $categories = Category::statusActive()->where('id',  '=' ,2)->get();
         $stocks = Stock::statusActive()->get();
         $units = Unit::statusActive()->get();
+        $productTypes = ProductType::statusActive()->orderBy('name')->get();
         $reorder_level = $product->reorder_level;
         foreach ($product->units as $unit) {
             if ($unit->pivot->unit_id == $product->unit_reorder_level) {
@@ -168,7 +179,7 @@ class ProductController extends Controller
             }
         }
 
-        return view('product.edit', compact('product', 'categories', 'stocks', 'units', 'reorder_level'));
+        return view('product.edit', compact('product', 'categories', 'stocks', 'units', 'productTypes', 'reorder_level'));
     }
 
     public function update(Product $product, UpdateProductRequest $request): RedirectResponse
@@ -188,6 +199,7 @@ class ProductController extends Controller
                 'name' => $request->name,
                 'name_en' => $request->name_en,
                 'category_id' => $request->category_id,
+                'product_type_id' => $request->product_type_id,
                 'expire_date' => $request->expire_date,
                 'unit_purchase_price' => $request->unit_purchase_price,
                 'unit_reorder_level' => $request->unit_reorder_level,

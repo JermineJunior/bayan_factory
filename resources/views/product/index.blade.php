@@ -93,12 +93,33 @@
                     {{-- <p class="tx-12 tx-gray-500 mb-2">Example of Valex Simple Table. <a href="">Learn more</a></p>  --}}
                 </div>
                 <div class="card-body">
+                    <form action="{{ route('product.index') }}" method="GET" class="row mb-3">
+                        <div class="col-md-4">
+                            <label for="product_type_filter">نوع المنتج</label>
+                            <select name="product_type_id" id="product_type_filter" class="form-control"
+                                onchange="this.form.submit()">
+                                <option value="">كل الأنواع</option>
+                                @foreach ($productTypes as $productType)
+                                    <option value="{{ $productType->id }}"
+                                        {{ request('product_type_id') == $productType->id ? 'selected' : '' }}>
+                                        {{ $productType->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary ml-2">بحث</button>
+                            <a href="{{ route('product.index') }}" class="btn btn-secondary mr-2">مسح</a>
+                        </div>
+                    </form>
+
                     <div class="table-responsive">
                         <table class="table text-md-nowrap" id="example1">
                             <thead>
                                 <tr>
                                     <th style="text-align: center; width:7%">#</th>
                                     <th >الاسم</th>
+                                    <th>النوع</th>
                                     {{-- <th >الاسم العلمي</th> --}}
                                     <th class="wd-25p border-bottom-0">الكمية</th>
                                     {{-- <th class="wd-15p border-bottom-0">التصنيف</th> --}}
@@ -114,6 +135,7 @@
                                     <tr data-id="{{ $product->id }}">
                                         <td style="text-align: center">{{ $loop->iteration }}</td>
                                         <td>{{ $product->name }}</td>
+                                        <td>{{ $product->productType->name ?? '-' }}</td>
                                         {{-- <td>{{ $product->name_en }}</td> --}}
                                         <td>{{$product->available }}</td>
                                         {{-- <td>{{ $product->convertQuantity($product->available) }}</td> --}}

@@ -119,8 +119,38 @@
                     </li>
                 @endcanany
 
-
-
+                @canany(['قائمة المنتجات', 'قائمة انواع المنتجات', 'قائمة المواد الخام', 'قائمة وصفات الانتاج', 'قائمة خدمات الانتاج'])
+                    <li class="slide">
+                        <a class="side-menu__item" data-toggle="slide" href="#"><svg
+                                xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                stroke-linejoin="round">
+                                <circle cx="12" cy="5" r="2.5" />
+                                <circle cx="5" cy="19" r="2.5" />
+                                <circle cx="19" cy="19" r="2.5" />
+                                <path d="M12 7.5V12M5 16.5V12h14v4.5" />
+                            </svg>
+                            <span class="side-menu__label">شجرة الانتاج</span><i
+                                class="angle fe fe-chevron-down"></i></a>
+                        <ul class="slide-menu">
+                            @can('قائمة المنتجات')
+                                <li><a class="slide-item" href="{{ route('product.index') }}">قائمة المنتجات </a></li>
+                            @endcan
+                            @can('قائمة انواع المنتجات')
+                                <li><a class="slide-item" href="{{ route('product-type.index') }}">أنواع المنتجات </a></li>
+                            @endcan
+                            @can('قائمة المواد الخام')
+                                <li><a class="slide-item" href="{{ route('raw-material.index') }}">المواد الخام </a></li>
+                            @endcan
+                            @can('قائمة وصفات الانتاج')
+                                <li><a class="slide-item" href="{{ route('recipe.index') }}">وصفات الإنتاج</a></li>
+                            @endcan
+                            @can('قائمة خدمات الانتاج')
+                                <li><a class="slide-item" href="{{ route('service.index') }}">خدمات الانتاج</a></li>
+                            @endcan
+                        </ul>
+                    </li>
+                @endcanany
 
                     @canany([
                         'قائمة طلبيات الانتاج',
@@ -134,18 +164,6 @@
                         'حذف صرف خام',
                         'قائمة مصروفات الانتاج',
                         'اضافة مصروف انتاج',
-                        'قائمة المواد الخام',
-                        'اضافة مادة خام',
-                        'تعديل مادة خام',
-                        'حذف مادة خام',
-                        'قائمة وصفات الانتاج',
-                        'اضافة وصفة انتاج',
-                        'تعديل وصفة انتاج',
-                        'حذف وصفة انتاج',
-                        'قائمة خدمات الانتاج',
-                        'اضافة خدمة انتاج',
-                        'تعديل خدمة انتاج',
-                        'حذف خدمة انتاج',
                         'تقارير الانتاج',
                         'تقرير تكلفة الانتاج',
                     ])
@@ -176,12 +194,6 @@
                                 </svg><span class="side-menu__label">قسم الإنتاج </span><i
                                     class="angle fe fe-chevron-down"></i></a>
                             <ul class="slide-menu">
-                                 @can('قائمة المواد الخام')
-                                    <li><a class="slide-item" href="{{ route('raw-material.index') }}">المواد الخام </a></li>
-                                @endcan
-                                 @can('قائمة وصفات الانتاج')
-                                    <li><a class="slide-item" href="{{ route('recipe.index') }}">وصفات الإنتاج</a></li>
-                                @endcan
                                 @can('قائمة طلبيات الانتاج')
                                     <li><a class="slide-item" href="{{ route('entag-purchase-invoice') }}">طلبية أنتاج</a></li>
                                 @endcan
@@ -190,9 +202,6 @@
                                     <li><a class="slide-item" href="{{ route('sarf-kham-invoice') }}">صرف خام</a></li>
                                 @endcan
                             
-                                @can('قائمة خدمات الانتاج')
-                                    <li><a class="slide-item" href="{{ route('service.index') }}">الخدمات</a></li>
-                                @endcan
                                 @can('قائمة مصروفات الانتاج')
                                     <li><a class="slide-item" href="{{ route('expense-for-entage') }}">مصروفات مالية للإنتاج</a></li>
                                 @endcan
@@ -208,7 +217,7 @@
 
 
 
-                @canany(['قائمة المخازن', 'قائمة المنتجات', 'التحويل بين المخازن', 'الارصدة الافتتاحية للمنتجات'])
+                @canany(['قائمة المخازن', 'التحويل بين المخازن', 'الارصدة الافتتاحية للمنتجات'])
                     <li class="slide">
                         <a class="side-menu__item" data-toggle="slide" href="#"><svg
                                 xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 24 24"
@@ -216,23 +225,19 @@
                                 <path
                                     d="M3 3h18v2H3V3zm0 4h6v6H3V7zm2 2v2h2V9H5zm8-2h8v6h-8V7zm2 2v2h4V9h-4zM3 15h6v6H3v-6zm2 2v2h2v-2H5zm8-2h8v6h-8v-6zm2 2v2h4v-2h-4z" />
                             </svg>
-                            <span class="side-menu__label">ادارة المنتجات والمخازن</span><i
+                            <span class="side-menu__label">ادارة المخازن والمخزون</span><i
                                 class="angle fe fe-chevron-down"></i></a>
                         <ul class="slide-menu">
                             @can('قائمة المخازن')
                                 <li><a class="slide-item" href="{{ route('stock.index') }}">قائمة المخازن</a></li>
                             @endcan
-                            @can('قائمة المنتجات')
-                                <li><a class="slide-item" href="{{ route('product.index') }}">قائمة المنتجات </a>
-                                </li>
-                            @endcan
                             @can('التحويل بين المخازن')
                                 <li><a class="slide-item" href="{{ route('stock-transform-index') }}">التحويل بين
                                         المخازن</a></li>
                                         
-                                <li><a class="slide-item" href="{{ route('permission-withdraw-stock') }}">
+                                {{-- <li><a class="slide-item" href="{{ route('permission-withdraw-stock') }}">
                                     إذن صرف من المخزن
-                                    </a></li>        
+                                    </a></li>         --}}
                             @endcan
                             @can('الارصدة الافتتاحية للمنتجات')
                                 <li><a class="slide-item" href="{{ route('product.opening') }}">الارصدة الافتتاحية

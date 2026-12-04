@@ -81,6 +81,21 @@
                                     </select>
                                 </div>
                             </div>
+                            <!-- Product Type -->
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label for="product_type_id">نوع المنتج</label>
+                                    <select class="form-control" name="product_type_id" id="product_type_id">
+                                        <option value="">بدون نوع</option>
+                                        @foreach ($productTypes->where('category_id', 2) as $productType)
+                                            <option value="{{ $productType->id }}"
+                                                {{ old('product_type_id') == $productType->id ? 'selected' : '' }}>
+                                                {{ $productType->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
                             <!-- Reorder Level -->
                             <div class="col-md-4">
                                 <div class="form-group">
@@ -195,6 +210,33 @@
         $(document).ready(function() {
             $('select').select2();
             let unitIndex = 1;
+
+            const productTypes = {!! $productTypes->map(fn($type) => [
+                'id' => $type->id,
+                'name' => $type->name,
+                'category_id' => (string) $type->category_id,
+            ])->values()->toJson() !!};
+
+            function loadProductTypes(categoryId, selectedId) {
+                const $select = $('#product_type_id');
+
+                $select.empty().append(new Option('بدون نوع', ''));
+
+                productTypes.forEach(function(productType) {
+                    if (productType.category_id === String(categoryId)) {
+                        const isSelected = String(productType.id) === String(selectedId);
+                        $select.append(new Option(productType.name, productType.id, false, isSelected));
+                    }
+                });
+
+                $select.trigger('change.select2');
+            }
+
+            $('#category_id').on('change', function() {
+                loadProductTypes($(this).val(), null);
+            });
+
+            loadProductTypes($('#category_id').val(), '{{ old('product_type_id') }}');
             let stockIndex = 1;
 
             // إضافة صف جديد للوحدات

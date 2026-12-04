@@ -53,6 +53,21 @@
                                         placeholder="ادخل اسم المادة الخام" autocomplete="off" required>
                                 </div>
                             </div>
+                            <!-- Product Type -->
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label for="product_type_id">نوع المادة الخام</label>
+                                    <select class="form-control" name="product_type_id" id="product_type_id">
+                                        <option value="">بدون نوع</option>
+                                        @foreach ($productTypes->where('category_id', 1) as $productType)
+                                            <option value="{{ $productType->id }}"
+                                                {{ old('product_type_id') == $productType->id ? 'selected' : '' }}>
+                                                {{ $productType->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
                             <!-- Reorder Level -->
                             <div class="col-md-4">
                                 <div class="form-group">

@@ -23,6 +23,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\CompoundContoller;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProductTypeController;
 use App\Http\Controllers\RecipeController;
 use App\Http\Controllers\RevenueController;
 use App\Http\Controllers\ServiceController;
@@ -235,6 +236,11 @@ Route::put('sarf-kham-update/{id}', [SarfKhamEntagController::class, 'update'])
         Route::get(uri: '/product/opening', action: [ProductController::class, 'opening'])->name(name: 'product.opening');
         Route::post(uri: '/product/opening', action: [ProductController::class, 'opening_store'])->name(name: 'product.opening.store');
         Route::post(uri: 'product/checkQty', action: [ProductController::class, 'updateQty'])->name(name: 'product.updateQty');
+        // Product Type Route
+        Route::resource(name: 'product-type', controller: ProductTypeController::class)
+            ->except(methods: ['show', 'edit', 'create'])
+            ->parameters(['product-type' => 'productType']);
+        Route::post(uri: 'product-type/toggleStatus/{productType}', action: [ProductTypeController::class, 'toggleStatus'])->name(name: 'product-type.toggleStatus');
         // Customer Route
         Route::resource(name: 'customer', controller: CustomerController::class)->except(methods: ['show', 'edit', 'create']);
         Route::post(uri: 'customer/toggleStatus/{customer}', action: [CustomerController::class, 'toggleStatus'])->name(name: 'customer.toggleStatus');

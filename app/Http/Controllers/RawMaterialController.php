@@ -6,6 +6,7 @@ use Illuminate\View\View;
 use App\Models\Unit;
 use App\Models\Stock;
 use App\Models\Product;
+use App\Models\ProductType;
 use App\Models\ProductCard;
 use App\Models\SaleInvoice;
 use App\Models\StockDetail;
@@ -59,7 +60,8 @@ class RawMaterialController extends Controller
     {
         $stocks = Stock::get();
         $units = Unit::statusActive()->get();
-        return view('raw_material.create', compact('stocks', 'units'));
+        $productTypes = ProductType::statusActive()->orderBy('name')->get();
+        return view('raw_material.create', compact('stocks', 'units', 'productTypes'));
     }
 
     public function store(StoreProductRequest $request): RedirectResponse
@@ -74,6 +76,7 @@ class RawMaterialController extends Controller
                 'name' => $request->name,
                 'name_en' => $request->name_en,
                 'category_id' => 1,
+                'product_type_id' => $request->product_type_id,
                 'expire_date' => $request->expire_date,
                 'unit_reorder_level' => $request->unit_reorder_level,
                 'unit_qty' => $request->unit_opening_balance,
@@ -134,9 +137,10 @@ class RawMaterialController extends Controller
 
     public function edit($id): View
     {
-        $product = Product::with(['category', 'units', 'stocks'])->where('category_id', 1)->findOrFail($id);
+        $product = Product::with(['category', 'productType', 'units', 'stocks'])->where('category_id', 1)->findOrFail($id);
         $stocks = Stock::statusActive()->get();
         $units = Unit::statusActive()->get();
+        $productTypes = ProductType::statusActive()->where('category_id', 1)->orderBy('name')->get();
         $reorder_level = $product->reorder_level;
 
         foreach ($product->units as $unit) {
@@ -145,7 +149,7 @@ class RawMaterialController extends Controller
             }
         }
 
-        return view('raw_material.edit', compact('product', 'stocks', 'units', 'reorder_level'));
+        return view('raw_material.edit', compact('product', 'stocks', 'units', 'productTypes', 'reorder_level'));
     }
 
     public function update(Product $product, UpdateProductRequest $request): RedirectResponse
@@ -171,6 +175,7 @@ class RawMaterialController extends Controller
                 'name' => $request->name,
                 'name_en' => $request->name_en,
                 'category_id' => 1,
+                'product_type_id' => $request->product_type_id,
                 'expire_date' => $request->expire_date,
                 'unit_purchase_price' => $request->unit_purchase_price,
                 'unit_reorder_level' => $request->unit_reorder_level,

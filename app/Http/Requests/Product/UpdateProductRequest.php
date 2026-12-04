@@ -26,6 +26,11 @@ class UpdateProductRequest extends FormRequest
             'barcode' =>['max:255',Rule::unique('products','barcode')->ignore($this->product->id,'id')],
             'name' => ['required','string','max:255',Rule::unique('products','name')->ignore($this->product->id,'id')],
             'category_id' => 'required|exists:categories,id',
+            'product_type_id' => [
+                'nullable',
+                Rule::exists('product_types', 'id')
+                    ->where(fn ($query) => $query->where('category_id', $this->input('category_id'))),
+            ],
             'stock_id.*' => 'required|exists:stocks,id',
             'reorder_level' => 'nullable|integer|min:0',
             'units.*.unit_id' => 'required|exists:units,id',
@@ -40,6 +45,7 @@ class UpdateProductRequest extends FormRequest
             'name.unique' => 'اسم المنتج يجب أن يكون فريدًا.',
             'category_id.required' => 'يرجى اختيار الشركة.',
             'category_id.exists' => 'الشركة المحدد غير موجود.',
+            'product_type_id.exists' => 'نوع المنتج المحدد لا يتبع تصنيف المنتج.',
             'stock_id.*.required' => 'يرجى اختيار المخزن.',
             'stock_id.*.exists' => 'المخزن المحدد غير موجود.',
             'reorder_level.required' => 'يرجى إدخال مستوى إعادة الطلب.',

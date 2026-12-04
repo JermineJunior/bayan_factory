@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Product extends Model
 {
-    protected $fillable = ['barcode', 'name', 'name_en', 'category_id', 'reorder_level', 'unit_reorder_level', 'status', 'expire_date'];
+    protected $fillable = ['barcode', 'name', 'name_en', 'category_id', 'product_type_id', 'reorder_level', 'unit_reorder_level', 'status', 'expire_date'];
 
     protected $casts = [
         'stock_id' => 'array',
@@ -17,6 +17,11 @@ class Product extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(related: Category::class);
+    }
+
+    public function productType(): BelongsTo
+    {
+        return $this->belongsTo(ProductType::class);
     }
 
     public function units(): BelongsToMany
