@@ -30,7 +30,7 @@ class CustomerController extends Controller
             if (!$tree_id) {
                 continue;
             }
-            $customer->customer_id = $tree_id;
+            $customer->customer_id = $tree_id->id;
         }
         return view('customer.index', compact('customers'));
     }
@@ -83,7 +83,7 @@ class CustomerController extends Controller
             );
 
             $tree4->update([
-                'name' => $request->name,
+                'tree4_name' => $request->name, // bug here
             ]);
             Db::commit();
 
@@ -109,7 +109,7 @@ class CustomerController extends Controller
             return back()->with('error','لا يمكن حذف العميل!');
         }else{
       
-            $unit->delete();
+            $customer->delete();
         }     
 
         try {
