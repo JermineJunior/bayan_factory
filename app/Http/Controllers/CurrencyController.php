@@ -2,63 +2,116 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Product;
 use App\Models\Currency;
-use Exception;
+use App\Models\Restriction;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class CurrencyController extends Controller
 {
-    public function index()
+    public function index(): View
     {
-        $currency = Currency::first();
-        return view('currency.index', compact('currency'));
+        $currencies = Currency::withCount('exchangeRates')
+            ->orderByDesc('is_base')
+            ->orderBy('name_ar')
+            ->get();
+
+        return view('currency.index', compact('currencies'));
     }
 
-    public function storeOrUpdate(Request $request)
+    public function store(Request $request): RedirectResponse
     {
-        try {
-            DB::beginTransaction();
+        $request->merge(['code' => strtoupper(trim((string) $request->input('code')))]);
 
-            $request->validate([
-                'price_usd' => ['required', 'numeric', 'min:0'],
-            ]);
+        $request->validate([
+            'code' => ['required', 'string', 'max:10', Rule::unique('currencies', 'code')],
+            'name_en' => ['required', 'string', 'max:100'],
+            'name_ar' => ['required', 'string', 'max:100'],
+            'symbol' => ['nullable', 'string', 'max:10'],
+            'decimals' => ['required', 'integer', 'between:0,8'],
+            'is_active' => ['nullable', 'boolean'],
+        ], [
+            'code.unique' => 'كود العملة مستخدم بالفعل.',
+        ]);
 
-            // ✅ تحديث أو إنشاء سعر الدولار
-            $currency = Currency::updateOrCreate(
-                [],
-                [
-                    'price_usd' => $request->price_usd,
-                    'user_id' => Auth::id(),
-                ],
-            );
+        Currency::create([
+            'code' => $request->code,
+            'name_en' => $request->name_en,
+            'name_ar' => $request->name_ar,
+            'symbol' => $request->symbol,
+            'decimals' => $request->decimals,
+            'is_base' => false,
+            'is_active' => $request->boolean('is_active'),
+        ]);
 
-            // ✅ تحميل كل المنتجات مع الوحدات المرتبطة بها
-            $products = Product::with('units')->get();
+        return back()->with('success_created', 'تمت إضافة العملة بنجاح.');
+    }
 
-            foreach ($products as $product) {
-                foreach ($product->units as $unit) {
-                    // ✅ تحديث الأسعار في الجدول الوسيط (pivot)
-                    $product->units()->updateExistingPivot($unit->id, [
-                        'price' => $unit->pivot->price_usd * $currency->price_usd,
-                        'price_purchase' => $unit->pivot->price_purchase_usd * $currency->price_usd,
-                    ]);
-                }
-            }
+    public function update(Request $request, Currency $currency): RedirectResponse
+    {
+        $request->merge(['code' => strtoupper(trim((string) $request->input('code')))]);
 
-            DB::commit();
-            return back()->with('success', 'تم حفظ سعر الدولار وتحديث الأسعار بنجاح ✅');
-        } catch (Exception $e) {
-            DB::rollBack();
-            return back()->with('error', 'حدث خطأ أثناء تحديث الأسعار ❌');
+        $request->validate([
+            'code' => [
+                'required',
+                'string',
+                'max:10',
+                Rule::unique('currencies', 'code')->ignore($currency->id),
+            ],
+            'name_en' => ['required', 'string', 'max:100'],
+            'name_ar' => ['required', 'string', 'max:100'],
+            'symbol' => ['nullable', 'string', 'max:10'],
+            'decimals' => ['required', 'integer', 'between:0,8'],
+            'is_active' => ['nullable', 'boolean'],
+        ], [
+            'code.unique' => 'كود العملة مستخدم بالفعل.',
+        ]);
+
+        $currency->update([
+            'code' => $request->code,
+            'name_en' => $request->name_en,
+            'name_ar' => $request->name_ar,
+            'symbol' => $request->symbol,
+            'decimals' => $request->decimals,
+            'is_active' => $currency->is_base ? true : $request->boolean('is_active'),
+        ]);
+
+        return back()->with('success_updated', 'تم تحديث العملة بنجاح.');
+    }
+
+    public function destroy(Currency $currency): RedirectResponse
+    {
+        if ($currency->is_base) {
+            return back()->with('error', 'لا يمكن حذف العملة الأساسية.');
         }
+
+        $usedInRestrictions = Restriction::query()
+            ->where('currency_id', $currency->id)
+            ->orWhere('base_currency_id', $currency->id)
+            ->exists();
+
+        if ($currency->exchangeRates()->exists() || $usedInRestrictions) {
+            return back()->with('error', 'لا يمكن حذف عملة مرتبطة بأسعار صرف أو معاملات. قم بتعطيلها بدلاً من ذلك.');
+        }
+
+        $currency->delete();
+
+        return back()->with('success_deleted', 'تم حذف العملة بنجاح.');
     }
 
-    public function getLatest()
+    public function toggleStatus(Currency $currency): JsonResponse
     {
-        $currency = DB::table('currencies')->orderByDesc('id')->first();
-        return response()->json(['price_usd' => $currency->price_usd ?? 0]);
+        if ($currency->is_base) {
+            return response()->json([
+                'message' => 'لا يمكن تعطيل العملة الأساسية.',
+            ], 422);
+        }
+
+        $currency->update(['is_active' => !$currency->is_active]);
+
+        return response()->json(['status' => $currency->is_active]);
     }
 }

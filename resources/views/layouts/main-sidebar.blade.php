@@ -84,8 +84,8 @@
                     'قائمة الوحدات',
                     'قائمة البنوك',
                     'قائمة الخزن',
-                    'سعر الدولار
-                    اليوم',
+                    'قائمة العملات',
+                    'قائمة اسعار الصرف',
                     ])
                     <li class="slide">
                         <a class="side-menu__item" data-toggle="slide" href="#"><svg
@@ -112,8 +112,11 @@
                             @can('قائمة الخزن')
                                 <li><a class="slide-item" href="{{ route('safe.index') }}">قائمة الخزن </a></li>
                             @endcan
-                            @can('سعر الدولار اليوم')
-                                <li><a class="slide-item" href="{{ route('currency.index') }}">سعر العملة الأجنبية</a></li>
+                            @can('قائمة العملات')
+                                <li><a class="slide-item" href="{{ route('currency.index') }}">العملات</a></li>
+                            @endcan
+                            @can('قائمة اسعار الصرف')
+                                <li><a class="slide-item" href="{{ route('exchange-rate.index') }}">أسعار الصرف</a></li>
                             @endcan
                         </ul>
                     </li>

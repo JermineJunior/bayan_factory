@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\Currency;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Middleware\CheckSession;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +31,7 @@ use App\Http\Controllers\SettingController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CurrencyController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\ExchangeRateController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\EatmadTalabControler;
 use App\Http\Controllers\SaleInvoiceContoller;
@@ -256,10 +256,16 @@ Route::put('sarf-kham-update/{id}', [SarfKhamEntagController::class, 'update'])
         Route::resource(name: 'safe', controller: SafeController::class)->except(methods: ['show', 'edit', 'create']);
         Route::post(uri: 'safe/toggleStatus/{safe}', action: [SafeController::class, 'toggleStatus'])->name(name: 'safe.toggleStatus');
         Route::get(uri: 'safe/checkName', action: [SafeController::class, 'checkName'])->name('safe.checkName');
-        // Route Currency
-        Route::get('currency', [CurrencyController::class, 'index'])->name('currency.index');
-        Route::put('currency', [CurrencyController::class, 'storeOrUpdate'])->name('currency.update');
-        Route::get('/currency/latest', [CurrencyController::class, 'getLatest'])->name('currency.latest');
+        // Currency Routes
+        Route::resource('currency', CurrencyController::class)->except(['show', 'create', 'edit']);
+        Route::post('currency/toggleStatus/{currency}', [CurrencyController::class, 'toggleStatus'])->name('currency.toggleStatus');
+
+        // Exchange Rate Routes
+        Route::resource('exchange-rate', ExchangeRateController::class)
+            ->except(['show', 'create', 'edit'])
+            ->parameters(['exchange-rate' => 'exchangeRate']);
+        Route::get('exchange-rates/lookup', [ExchangeRateController::class, 'lookup'])->name('exchange-rate.lookup');
+        Route::post('exchange-rates/update-product-prices', [ExchangeRateController::class, 'updateProductPrices'])->name('exchange-rate.update-product-prices');
         // Purchase Invoice Route
         Route::resource(name: 'purchase_invoice', controller: PurchaseInvoiceController::class)->except(methods: ['show']);
         Route::post('purchase-invoice-search', action: [PurchaseInvoiceController::class, 'search'])->name(name: 'purchase-invoice-search');

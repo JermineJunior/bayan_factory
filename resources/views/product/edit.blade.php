@@ -588,6 +588,59 @@
                 return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
             }
 
+            const usdCurrencyId = @json($usdCurrencyId);
+            const exchangeRateLookupUrl = "{{ route('exchange-rate.lookup') }}";
+            let dollarRateRequest = null;
+
+            function todayDate() {
+                const today = new Date();
+                return [
+                    today.getFullYear(),
+                    String(today.getMonth() + 1).padStart(2, '0'),
+                    String(today.getDate()).padStart(2, '0')
+                ].join('-');
+            }
+
+            function getDollarRate(callback) {
+                if (!usdCurrencyId) {
+                    console.error("لم يتم العثور على عملة الدولار");
+                    return;
+                }
+
+                if (dollarRateRequest) {
+                    dollarRateRequest.done(function(response) {
+                        applyDollarRate(response, callback);
+                    });
+                    return;
+                }
+
+                dollarRateRequest = $.ajax({
+                    url: exchangeRateLookupUrl,
+                    method: "GET",
+                    dataType: "json",
+                    data: {
+                        currency_id: usdCurrencyId,
+                        date: todayDate()
+                    }
+                });
+
+                dollarRateRequest.done(function(response) {
+                    applyDollarRate(response, callback);
+                }).fail(function() {
+                    dollarRateRequest = null;
+                    console.error("فشل في جلب سعر الدولار");
+                });
+            }
+
+            function applyDollarRate(response, callback) {
+                if (response.rate === null || response.rate === undefined) {
+                    console.error("لا يوجد سعر صرف للدولار حتى تاريخ اليوم");
+                    return;
+                }
+
+                callback(parseFloat(response.rate) || 0);
+            }
+
             // سعر البيع بالدولار → تحويل للجنيه
             $(document).on('input', '.product_price_usd', function() {
                 const value = parseFloat($(this).val().replace(/,/g, '')) || 0;
@@ -595,19 +648,9 @@
                 const unitIndex = id.match(/\d+/)?.[0] || 0;
                 const priceField = $(`#price_${unitIndex}`);
 
-                $.ajax({
-                    url: "{{ route('currency.latest') }}",
-                    method: "GET",
-                    success: function(response) {
-                        const dollarRate = parseFloat(response.price_usd) || 0;
-                        const result = value * dollarRate;
-
-                        // تنسيق الناتج
-                        priceField.val(formatNumber(result));
-                    },
-                    error: function() {
-                        console.error("فشل في جلب سعر الدولار");
-                    }
+                getDollarRate(function(dollarRate) {
+                    const result = value * dollarRate;
+                    priceField.val(formatNumber(result));
                 });
             });
 
@@ -618,19 +661,9 @@
                 const unitIndex = id.match(/\d+/)?.[0] || 0;
                 const pricePurchaseField = $(`#price_purchase_${unitIndex}`);
 
-                $.ajax({
-                    url: "{{ route('currency.latest') }}",
-                    method: "GET",
-                    success: function(response) {
-                        const dollarRate = parseFloat(response.price_usd) || 0;
-                        const result = value * dollarRate;
-
-                        // تنسيق الناتج
-                        pricePurchaseField.val(formatNumber(result));
-                    },
-                    error: function() {
-                        console.error("فشل في جلب سعر الدولار");
-                    }
+                getDollarRate(function(dollarRate) {
+                    const result = value * dollarRate;
+                    pricePurchaseField.val(formatNumber(result));
                 });
             });
         });

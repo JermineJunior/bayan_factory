@@ -219,7 +219,6 @@ class RolesAndPermissionsSeeder extends Seeder
             ],
             ['id' => 153, 'name' => 'تقرير مديونيات عملاء المندوب', 'guard_name' => 'web', 'created_at' => '2025-09-29 09:27:18', 'updated_at' => '2025-09-29 09:27:18'],
             ['id' => 154, 'name' => 'بيع منتجات غير متوفرة', 'guard_name' => 'web', 'created_at' => '2025-09-29 09:27:18', 'updated_at' => '2025-09-29 09:27:18'],
-            ['id' => 155, 'name' => 'سعر الدولار اليوم', 'guard_name' => 'web', 'created_at' => '2025-10-17 15:08:14', 'updated_at' => '2025-10-17 15:08:14'],
             ['id' => 156, 'name' => 'اضافة التصنيف', 'guard_name' => 'web', 'created_at' => '2025-09-29 09:27:13', 'updated_at' => '2025-09-29 09:27:13'],
             ['id' => 157, 'name' => 'تعديل التصنيف', 'guard_name' => 'web', 'created_at' => '2025-09-29 09:27:13', 'updated_at' => '2025-09-29 09:27:13'],
             ['id' => 158, 'name' => 'حذف التصنيف', 'guard_name' => 'web', 'created_at' => '2025-09-29 09:27:13', 'updated_at' => '2025-09-29 09:27:13'],
@@ -236,7 +235,7 @@ class RolesAndPermissionsSeeder extends Seeder
         ]);
 
         $rolePermissions = [
-            1 => range(1, 168), // owner
+            1 => array_values(array_diff(range(1, 168), [155])), // owner
             2 => [1, 2, 5, 19, 20, 21, 23, 25, 26, 27, 33, 37, 38, 39, 40, 45, 46, 47, 48], // مستخدم
         ];
 

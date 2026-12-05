@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Models\Currency;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 
 class CurrencySeeder extends Seeder
 {
@@ -12,8 +12,26 @@ class CurrencySeeder extends Seeder
      */
     public function run(): void
     {
-        DB::table('currencies')->insert([
-            ['id' => 1, 'price_usd' => 74.00, 'user_id' => 2, 'created_at' => '2025-12-08 17:52:23', 'updated_at' => '2025-12-08 17:52:23'],
-        ]);
+        Currency::updateOrCreate(
+            ['code' => 'SDG'],
+            [
+                'name_en' => 'Sudanese Pound',
+                'name_ar' => 'الجنيه السوداني',
+                'symbol' => 'SDG',
+                'decimals' => 2,
+                'is_base' => true,
+            ],
+        );
+
+        Currency::updateOrCreate(
+            ['code' => 'USD'],
+            [
+                'name_en' => 'US Dollar',
+                'name_ar' => 'الدولار الأمريكي',
+                'symbol' => '$',
+                'decimals' => 2,
+                'is_base' => false,
+            ],
+        );
     }
 }

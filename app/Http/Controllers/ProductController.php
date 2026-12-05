@@ -7,6 +7,7 @@ use App\Models\Unit;
 use App\Models\Stock;
 use App\Models\Product;
 use App\Models\Category;
+use App\Models\Currency;
 use App\Models\ProductType;
 
 use Illuminate\View\View;
@@ -80,7 +81,8 @@ class ProductController extends Controller
         $stocks = Stock::get();
         $units = Unit::statusActive()->get();
         $productTypes = ProductType::statusActive()->orderBy('name')->get();
-        return view('product.create', compact('categories', 'stocks', 'units', 'productTypes'));
+        $usdCurrencyId = Currency::where('code', 'USD')->value('id');
+        return view('product.create', compact('categories', 'stocks', 'units', 'productTypes', 'usdCurrencyId'));
     }
 
     public function store(StoreProductRequest $request): RedirectResponse
@@ -179,7 +181,8 @@ class ProductController extends Controller
             }
         }
 
-        return view('product.edit', compact('product', 'categories', 'stocks', 'units', 'productTypes', 'reorder_level'));
+        $usdCurrencyId = Currency::where('code', 'USD')->value('id');
+        return view('product.edit', compact('product', 'categories', 'stocks', 'units', 'productTypes', 'reorder_level', 'usdCurrencyId'));
     }
 
     public function update(Product $product, UpdateProductRequest $request): RedirectResponse
