@@ -45,6 +45,29 @@ class ExchangeRate extends Model
         return $formatted;
     }
 
+    public static function forDate(int $currencyId, $date): ?self
+    {
+        $targetDate = Carbon::parse($date)->toDateString();
+
+        $beforeOrOn = static::query()
+            ->where('currency_id', $currencyId)
+            ->whereDate('effective_date', '<=', $targetDate)
+            ->orderByDesc('effective_date')
+            ->orderByDesc('id')
+            ->first();
+
+        if ($beforeOrOn) {
+            return $beforeOrOn;
+        }
+
+        return static::query()
+            ->where('currency_id', $currencyId)
+            ->whereDate('effective_date', '>', $targetDate)
+            ->orderBy('effective_date')
+            ->orderByDesc('id')
+            ->first();
+    }
+
     public static function rateFor(int $currencyId, $date): ?string
     {
         $currency = Currency::find($currencyId);
@@ -57,13 +80,8 @@ class ExchangeRate extends Model
             return '1';
         }
 
-        $rate = static::query()
-            ->where('currency_id', $currencyId)
-            ->whereDate('effective_date', '<=', Carbon::parse($date)->toDateString())
-            ->orderByDesc('effective_date')
-            ->orderByDesc('id')
-            ->value('rate');
+        $match = static::forDate($currencyId, $date);
 
-        return $rate !== null ? static::formatRate($rate, false) : null;
+        return $match !== null ? static::formatRate($match->rate, false) : null;
     }
 }

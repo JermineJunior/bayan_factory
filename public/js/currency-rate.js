@@ -36,8 +36,17 @@
             return str;
         }
 
-        function setMessage(message) {
-            $message.text(message || '');
+        function setMessage(message, type) {
+            $message
+                .removeClass('text-danger text-warning text-muted')
+                .addClass(type || 'text-muted')
+                .text(message || '');
+
+            if (message) {
+                $message.show();
+            } else {
+                $message.hide();
+            }
         }
 
         function lookup() {
@@ -68,14 +77,24 @@
             request.done(function (response) {
                 if (response.rate === null || response.rate === undefined || response.rate === '') {
                     $rate.val('').trigger('change');
-                    setMessage('لا يوجد سعر صرف لهذه العملة في هذا التاريخ');
+                    setMessage('لا يوجد سعر صرف لهذه العملة في هذا التاريخ', 'text-danger');
                     $submit.prop('disabled', true);
                     return;
                 }
 
                 $rate.val(formatRate(response.rate)).trigger('change');
-                setMessage('');
                 $submit.prop('disabled', false);
+
+                if (!response.effective_date) {
+                    setMessage('');
+                } else if (response.effective_date > date) {
+                    setMessage(
+                        'لا يوجد سعر قبل هذا التاريخ، تم استخدام أقرب سعر لاحق بتاريخ ' + response.effective_date,
+                        'text-warning'
+                    );
+                } else {
+                    setMessage('سعر بتاريخ ' + response.effective_date, 'text-muted');
+                }
             });
 
             request.fail(function (xhr, status) {

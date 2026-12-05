@@ -132,11 +132,34 @@ class ExchangeRateController extends Controller
             'date' => ['required', 'date'],
         ]);
 
+        $currencyId = $request->integer('currency_id');
+        $currency = Currency::find($currencyId);
+
+        if ($currency && $currency->is_base) {
+            return response()->json([
+                'rate' => '1',
+                'effective_date' => null,
+                'exact' => true,
+            ]);
+        }
+
+        $requestedDate = \Carbon\Carbon::parse($request->input('date'))->toDateString();
+        $match = ExchangeRate::forDate($currencyId, $requestedDate);
+
+        if (!$match) {
+            return response()->json([
+                'rate' => null,
+                'effective_date' => null,
+                'exact' => false,
+            ]);
+        }
+
+        $effectiveDate = $match->effective_date->toDateString();
+
         return response()->json([
-            'rate' => ExchangeRate::rateFor(
-                $request->integer('currency_id'),
-                $request->input('date'),
-            ),
+            'rate' => ExchangeRate::formatRate($match->rate, false),
+            'effective_date' => $effectiveDate,
+            'exact' => $effectiveDate === $requestedDate,
         ]);
     }
 

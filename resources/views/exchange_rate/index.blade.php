@@ -100,7 +100,7 @@
                                             <span class="badge badge-light">{{ $currency->symbol }}</span>
                                         </div>
                                         @if ($currency->latestExchangeRate)
-                                            <h4 class="text-primary mt-3 mb-1">
+                                              <h4 class="text-primary mt-3 mb-1">
                                                 {{ \App\Models\ExchangeRate::formatRate($currency->latestExchangeRate->rate) }}
                                             </h4>
                                             <span class="text-muted tx-12">
