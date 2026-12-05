@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Tree4;
+use App\Models\Currency;
+use App\Models\ExchangeRate;
 use Illuminate\View\View;
 use App\Models\Restriction;
 use Illuminate\Http\Request;
@@ -15,7 +17,7 @@ class OpeningContoller extends Controller
 {
     public function index(): View
     {
-        $operations = Restriction::with('tree4')->where('branch_id',session('branch_id'))
+        $operations = Restriction::with(['tree4', 'currency'])->where('branch_id',session('branch_id'))
         ->orderBy('id','desc')->get();
         return view('opening.index', compact('operations'));
     }
@@ -30,12 +32,26 @@ class OpeningContoller extends Controller
             $constant_number ++;
         }        
         $trees = Tree4::whereStatus(1)->orderBy('id','desc')->get();
+        $currencies = Currency::active()->orderBy('code')->get();
+        $baseCurrency = Currency::base();
 
-        return view('opening.create', compact('constant_number','trees'));
+        return view('opening.create', compact('constant_number','trees', 'currencies', 'baseCurrency'));
     }
 
     public function store(StoreOpeningRequest $request): RedirectResponse
     {
+        $baseCurrency = Currency::base();
+        $currencyId = (int) $request->input('currency_id');
+        $rate = ExchangeRate::rateFor($currencyId, $request->date);
+
+        if ($rate === null) {
+            return back()->withErrors(['currency_id' => 'لا يوجد سعر صرف لهذه العملة في هذا التاريخ'])->withInput();
+        }
+
+        $rate = (float) $rate;
+        $original = (float) str_replace(',', '', (string) $request->price);
+        $price = round($original * $rate, 2);
+
         try {
             DB::beginTransaction();
             if ($request->accountType == 1) {
@@ -49,7 +65,7 @@ class OpeningContoller extends Controller
                 Restriction::create([
                     'tree4_id' => $madin->id,
                     'tree4_code' => $madin->tree4_code,
-                    'madin' => $request->price,
+                    'madin' => $price,
                     'dain' => 0,
                     'date' => $request->date,
                     'node' => $request->note,
@@ -57,6 +73,11 @@ class OpeningContoller extends Controller
                     'type' => 7,
                     'branch_id' => session('branch_id'),
                     'user_id' => Auth::id(),
+                    'base_currency_id' => $baseCurrency?->id,
+                    'currency_id' => $currencyId,
+                    'exchange_rate' => $rate,
+                    'madin_original' => $original,
+                    'dain_original' => 0,
                 ]);
             }
 
@@ -65,13 +86,18 @@ class OpeningContoller extends Controller
                     'tree4_id' => $dain->id,
                     'tree4_code' => $dain->tree4_code,
                     'madin' => 0,
-                    'dain' => $request->price,
+                    'dain' => $price,
                     'date' => $request->date,
                     'node' => $request->note,
                     'constant_number' => $request->constant_number,
                     'type' => 7,
                     'branch_id' => session('branch_id'),
                     'user_id' => Auth::id(),
+                    'base_currency_id' => $baseCurrency?->id,
+                    'currency_id' => $currencyId,
+                    'exchange_rate' => $rate,
+                    'madin_original' => 0,
+                    'dain_original' => $original,
                 ]);
             }
 

@@ -214,7 +214,10 @@
                                                 data-toggle="modal" href="#"
                                                 data-madin="{{ $operation->madin_name}}"
                                                 data-dain="{{ $operation->dain_name }}"
-                                                data-price="{{ number_format($operation->price,2) }}" title="عرض التفاصيل"> <i
+                                                data-price="{{ number_format($operation->price,2) }}"
+                                                data-price-original="{{ number_format($operation->price_original, 2) }}"
+                                                data-currency-code="{{ $operation->currency_code }}"
+                                                data-exchange-rate="{{ number_format($operation->exchange_rate, 2) }}" title="عرض التفاصيل"> <i
                                                     class="fa fa-eye"></i>&nbsp;&nbsp;عرض التفاصيل</a>
                                         </td>
                                     </tr>
@@ -313,10 +316,19 @@
             let maidn = button.data('madin');
             let dain = button.data('dain');
             let price = button.data('price');
+            let priceOriginal = button.data('price-original');
+            let currencyCode = button.data('currency-code');
+            let exchangeRate = button.data('exchange-rate');
             let modal = $(this);
+            let priceText = price;
+
+            if (currencyCode) {
+                priceText += ' (' + priceOriginal + ' ' + currencyCode + ' × ' + exchangeRate + ')';
+            }
+
             modal.find('#maidn').text(maidn);
             modal.find('#dain').text(dain);
-            modal.find('#price').text(price);
+            modal.find('#price').text(priceText);
         });
 
         $('#deleteModal').on('show.bs.modal', function(event) {

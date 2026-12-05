@@ -125,7 +125,28 @@
                                         <span class="tx-danger">*</span><label for="date" class="control-label">
                                             التاريخ </label>
                                         <input type="date" name="date" id="date" value="<?php echo date('Y-m-d'); ?>"
-                                            class="form-control" placeholder="يرجي ادخال التاريخ">
+                                            class="form-control entry-date" placeholder="يرجي ادخال التاريخ">
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-xl-6">
+                                        <div class="form-group">
+                                            <label>العملة</label>
+                                            <select name="currency_id" class="form-control currency-select" required>
+                                                @foreach ($currencies as $currency)
+                                                    <option value="{{ $currency->id }}"
+                                                        {{ (string) old('currency_id', $baseCurrency?->id) === (string) $currency->id ? 'selected' : '' }}>
+                                                        {{ $currency->name_ar }} ({{ $currency->code }})
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-xl-6">
+                                        <div class="form-group">
+                                            <label>سعر الصرف</label>
+                                            <input type="text" class="form-control rate-input" readonly>
+                                        </div>
                                     </div>
                                 </div>
                                 </br>
@@ -332,5 +353,9 @@
                 }
             });
         }
+    </script>
+    <script src="{{ URL::asset('js/currency-rate.js') }}"></script>
+    <script>
+        initCurrencyRate('#openingForm', '{{ route('exchange-rate.lookup') }}');
     </script>
 @endsection

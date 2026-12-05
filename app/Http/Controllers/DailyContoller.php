@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Daily\StoreDailyRequest;
 use App\Models\Tree4;
+use App\Models\Currency;
+use App\Models\ExchangeRate;
 use Illuminate\View\View;
 use App\Models\Restriction;
 use Illuminate\Http\Request;
@@ -16,7 +18,7 @@ class DailyContoller extends Controller
     public function index(): View
     {
         // فقط السطور المدين، لتجنب التكرار
-        $restrictions = Restriction::with(['tree4', 'user'])
+        $restrictions = Restriction::with(['tree4', 'user', 'currency'])
             ->where('branch_id',session('branch_id'))
             ->whereIn('type', [5, 6])
             ->orderByDesc('id')
@@ -54,6 +56,10 @@ class DailyContoller extends Controller
                 }
 
 
+                $first = $group->first();
+                $isForeign = $first && $first->currency_id && $first->base_currency_id
+                    && (int) $first->currency_id !== (int) $first->base_currency_id;
+
                 return (object) [
                     'id' => $id,
                     'constant_number' => $constant_number,
@@ -63,7 +69,10 @@ class DailyContoller extends Controller
                     'user' => $user,
                     'type' => $type,
                     'node' => $node,
-                    'price' => $group->sum('madin') ?? $group->sum('dain')
+                    'price' => $group->sum('madin') ?: $group->sum('dain'),
+                    'price_original' => $group->sum('madin_original') ?: $group->sum('dain_original'),
+                    'currency_code' => $isForeign ? ($first->currency->code ?? '') : null,
+                    'exchange_rate' => (float) ($first->exchange_rate ?? 1),
                 ];
             })
             ->values(); // ترتيب النتائج
@@ -82,11 +91,25 @@ class DailyContoller extends Controller
         }  
 
         $trees = Tree4::get();
-        return view('daily.create', compact('constant_number','trees'));
+        $currencies = Currency::active()->orderBy('code')->get();
+        $baseCurrency = Currency::base();
+        return view('daily.create', compact('constant_number','trees', 'currencies', 'baseCurrency'));
     }
 
     public function store(StoreDailyRequest $request): RedirectResponse
     {
+        $baseCurrency = Currency::base();
+        $currencyId = (int) $request->input('currency_id');
+        $rate = ExchangeRate::rateFor($currencyId, $request->date);
+
+        if ($rate === null) {
+            return back()->withErrors(['currency_id' => 'لا يوجد سعر صرف لهذه العملة في هذا التاريخ'])->withInput();
+        }
+
+        $rate = (float) $rate;
+        $original = (float) str_replace(',', '', (string) $request->price);
+        $price = round($original * $rate, 2);
+
         try {
             DB::beginTransaction();
             $madin = Tree4::find($request->madin);
@@ -95,7 +118,7 @@ class DailyContoller extends Controller
             Restriction::create([
                 'tree4_id' => $madin->id,
                 'tree4_code' => $dain->tree4_code,
-                'madin' => $request->price,
+                'madin' => $price,
                 'dain' => 0,
                 'date' => $request->date,
                 'node' => $request->node,
@@ -103,19 +126,29 @@ class DailyContoller extends Controller
                 'type' => 5,
                 'branch_id' => session('branch_id'),
                 'user_id' => Auth::id(),
+                'base_currency_id' => $baseCurrency?->id,
+                'currency_id' => $currencyId,
+                'exchange_rate' => $rate,
+                'madin_original' => $original,
+                'dain_original' => 0,
             ]);
 
             Restriction::create([
                 'tree4_id' => $dain->id,
                 'tree4_code' => $madin->tree4_code,
                 'madin' => 0,
-                'dain' => $request->price,
+                'dain' => $price,
                 'date' => $request->date,
                 'node' => $request->node,
                 'constant_number' => $request->constant_number,
                 'type' => 5,
                 'branch_id' => session('branch_id'),
                 'user_id' => Auth::id(),
+                'base_currency_id' => $baseCurrency?->id,
+                'currency_id' => $currencyId,
+                'exchange_rate' => $rate,
+                'madin_original' => 0,
+                'dain_original' => $original,
             ]);            
 
             DB::commit();

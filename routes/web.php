@@ -134,10 +134,16 @@ Route::put('sarf-kham-update/{id}', [SarfKhamEntagController::class, 'update'])
     
 
     Route::get('expense-for-entage', [ExpenseForEntagController::class, 'index'])->name('expense-for-entage');
+    Route::get('expense-for-entage/create', [ExpenseForEntagController::class, 'create'])
+    ->name('expense-for-entage-create');
+    Route::get('expense-for-entage/{expense}/edit', [ExpenseForEntagController::class, 'edit'])
+    ->name('expense-for-entage-edit');
     Route::get('expense-for-entage-show', [ExpenseForEntagController::class, 'show'])
     ->name('expense-for-entage-show');
     Route::post('expense-for-entage-store', [ExpenseForEntagController::class, 'store'])
-    ->name('expense-for-entage-store');        
+    ->name('expense-for-entage-store');
+    Route::put('expense-for-entage/{expense}', [ExpenseForEntagController::class, 'update'])
+    ->name('expense-for-entage-update');
 
     Route::get('eatmad-talab', [EatmadTalabControler::class, 'index'])->name('eatmad-talab');
     Route::get('eatmad-talab-publish/{id}', [EatmadTalabControler::class, 'publishTalab'])->name('eatmad-talab-publish');

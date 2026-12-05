@@ -23,6 +23,8 @@ class StoreRevenueRequest extends FormRequest
     {
         return [
             'dain' =>'required|exists:tree4s,id',
+            'currency_id' => 'required|exists:currencies,id',
+            'date' => 'nullable|date',
         ];
     }
 }

@@ -25,7 +25,8 @@ class StoreDailyRequest extends FormRequest
             'madin' => 'required|exists:tree4s,id',
             'dain' => 'required|exists:tree4s,id',
             'date' => 'required|date',
-            'price' => 'required|numeric'
+            'price' => 'required|numeric',
+            'currency_id' => 'required|exists:currencies,id',
         ];
     }
 }

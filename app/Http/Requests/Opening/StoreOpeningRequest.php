@@ -27,6 +27,7 @@ class StoreOpeningRequest extends FormRequest
             'price' => 'required|numeric',
             'date' => 'required|date',
             'constant_number' => 'required|numeric',
+            'currency_id' => 'required|exists:currencies,id',
         ];
     }
 }

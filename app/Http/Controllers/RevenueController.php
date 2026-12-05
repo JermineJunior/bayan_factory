@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Tree4;
+use App\Models\Currency;
+use App\Models\ExchangeRate;
 use Illuminate\View\View;
 use App\Models\Restriction;
 use Illuminate\Support\Facades\DB;
@@ -16,16 +18,51 @@ class RevenueController extends Controller
 {
     public function index(): View
     {
-        $revenues = Revenue::where('branch_id',session('branch_id'))->orderBy('id','desc')->get();
+        $revenues = Revenue::with(['currency', 'restrictions'])->where('branch_id',session('branch_id'))->orderBy('id','desc')->get();
+
+        return view('revenue.index', compact('revenues'));
+    }
+
+    public function create(): View
+    {
+        return $this->formView(null);
+    }
+
+    public function edit(Revenue $revenue): View
+    {
+        return $this->formView($revenue);
+    }
+
+    private function formView(?Revenue $revenue): View
+    {
+        $revenue?->load('restrictions');
         $banks = Tree4::where('tree3_code', 1203)->get();
         $safes = Tree4::where('tree3_code', 1202)->get();
         $dains = Tree4::get();
- 
-        return view('revenue.index', compact('revenues', 'dains', 'banks', 'safes'));
+        $currencies = Currency::active()->orderBy('code')->get();
+        $baseCurrency = Currency::base();
+        $entryDate = optional($revenue?->restrictions->first())->date ?? today()->toDateString();
+
+        return view('revenue.form', compact('revenue', 'dains', 'banks', 'safes', 'currencies', 'baseCurrency', 'entryDate'));
     }
 
     public function store(StoreRevenueRequest $request): View|RedirectResponse
     {
+        $baseCurrency = Currency::base();
+        $currencyId = (int) $request->input('currency_id');
+        $date = $request->input('date') ?: today()->toDateString();
+        $rate = ExchangeRate::rateFor($currencyId, $date);
+
+        if ($rate === null) {
+            return back()->withErrors(['currency_id' => 'لا يوجد سعر صرف لهذه العملة في هذا التاريخ'])->withInput();
+        }
+
+        $rate = (float) $rate;
+        $cashOriginal = (float) str_replace(',', '', (string) ($request->madin_name[0] ?? 0));
+        $bankOriginal = (float) str_replace(',', '', (string) ($request->madin_name[1] ?? 0));
+        $cashSdg = round($cashOriginal * $rate, 2);
+        $bankSdg = round($bankOriginal * $rate, 2);
+
         try {
             DB::beginTransaction();
 
@@ -36,15 +73,19 @@ class RevenueController extends Controller
                 $note = $request->note;
             }
 
-            $sum = 0;
             $revenue = Revenue::create([
                 'dain_id' => $request->dain,
                 'bank_id' => $request->madin_id[1] ?? null,
                 'cach_id' => $request->madin_id[0] ?? null,
-                'cach_name' => $request->madin_name[0] ?? null,
-                'bank_name' => $request->madin_name[1] ?? null,
+                'cach_name' => $cashSdg,
+                'bank_name' => $bankSdg,
                 'branch_id' => session('branch_id'),
                 'note' => $note,
+                'base_currency_id' => $baseCurrency?->id,
+                'currency_id' => $currencyId,
+                'exchange_rate' => $rate,
+                'cash_original' => $cashOriginal,
+                'bank_original' => $bankOriginal,
             ]);
 
             $last_constant_number = Restriction::max('constant_number');
@@ -57,20 +98,25 @@ class RevenueController extends Controller
                 if ($request->madin_name[0] != null) {
                     $tree4 = Tree4::find($request->madin_id[0]); // الحساب المدين
                     $tree4_customer = Tree4::find($request->dain); /// الحساب الدائن
-                    $total = $request->madin_name[0] ;
+                    $total = $cashSdg;
 
                     Restriction::create([
                         'tree4_id' => $tree4->id,
                         'tree4_code' => $tree4_customer->tree4_code, 
                         'madin' => $total,   // الحساب المدين
                         'dain' => 0, 
-                        'date' => today(),
+                        'date' => $date,
                         'node' => $note,
                         'constant_number' => $constant_number,
                         'revenue_id' => $revenue->id,
                         'type' => 8,
                         'user_id' => Auth::id(),
                         'branch_id' => session('branch_id'),
+                        'base_currency_id' => $baseCurrency?->id,
+                        'currency_id' => $currencyId,
+                        'exchange_rate' => $rate,
+                        'madin_original' => $cashOriginal,
+                        'dain_original' => 0,
                     ]); 
               
                     Restriction::create([
@@ -78,13 +124,18 @@ class RevenueController extends Controller
                         'tree4_code' => $tree4->tree4_code, 
                         'madin' => 0,
                         'dain' => $total,  /// الحساب الدائن
-                        'date' => today(),
+                        'date' => $date,
                         'node' => $note,
                         'constant_number' => $constant_number,
                         'revenue_id' => $revenue->id,
                         'type' => 8,
                         'user_id' => Auth::id(),
                         'branch_id' => session('branch_id'),
+                        'base_currency_id' => $baseCurrency?->id,
+                        'currency_id' => $currencyId,
+                        'exchange_rate' => $rate,
+                        'madin_original' => 0,
+                        'dain_original' => $cashOriginal,
                     ]);                     
                 }
 
@@ -92,20 +143,25 @@ class RevenueController extends Controller
                 if ($request->madin_name[1] != null) {
                     $tree4 = Tree4::find($request->madin_id[1]); // الحساب المدين
                     $tree4_customer = Tree4::find($request->dain); /// الحساب الدائن
-                    $total = $request->madin_name[1] ;
+                    $total = $bankSdg;
 
                     Restriction::create([
                         'tree4_id' => $tree4->id, // الحساب المدين
                         'tree4_code' => $tree4_customer->tree4_code, 
                         'madin' => $total,   
                         'dain' => 0, 
-                        'date' => today(),
+                        'date' => $date,
                         'node' => $note,
                         'constant_number' => $constant_number,
                         'revenue_id' => $revenue->id,
                         'type' => 8,
                         'user_id' => Auth::id(),
                         'branch_id' => session('branch_id'),
+                        'base_currency_id' => $baseCurrency?->id,
+                        'currency_id' => $currencyId,
+                        'exchange_rate' => $rate,
+                        'madin_original' => $bankOriginal,
+                        'dain_original' => 0,
                     ]); 
               
                     Restriction::create([
@@ -113,13 +169,18 @@ class RevenueController extends Controller
                         'tree4_code' => $tree4->tree4_code, 
                         'madin' => 0,
                         'dain' => $total, 
-                        'date' => today(),
+                        'date' => $date,
                         'node' => $note,
                         'constant_number' => $constant_number,
                         'revenue_id' => $revenue->id,
                         'type' => 8,
                         'user_id' => Auth::id(),
                         'branch_id' => session('branch_id'),
+                        'base_currency_id' => $baseCurrency?->id,
+                        'currency_id' => $currencyId,
+                        'exchange_rate' => $rate,
+                        'madin_original' => 0,
+                        'dain_original' => $bankOriginal,
                     ]); 
                 }
             }
@@ -167,6 +228,29 @@ class RevenueController extends Controller
 
     public function update(UpdateRevenueRequest $request, Revenue $revenue): RedirectResponse|View
     {
+        $baseCurrency = Currency::base();
+        $oldCurrencyId = $revenue->currency_id;
+        $oldRate = $revenue->exchange_rate;
+        $currencyId = (int) $request->input('currency_id');
+        $date = $request->input('date') ?: today()->toDateString();
+
+        if ((int) $oldCurrencyId === $currencyId && $oldRate !== null) {
+            $rate = (float) $oldRate;
+        } else {
+            $rate = ExchangeRate::rateFor($currencyId, $date);
+
+            if ($rate === null) {
+                return back()->withErrors(['currency_id' => 'لا يوجد سعر صرف لهذه العملة في هذا التاريخ'])->withInput();
+            }
+
+            $rate = (float) $rate;
+        }
+
+        $cashOriginal = (float) str_replace(',', '', (string) ($request->madin_name[0] ?? 0));
+        $bankOriginal = (float) str_replace(',', '', (string) ($request->madin_name[1] ?? 0));
+        $cashSdg = round($cashOriginal * $rate, 2);
+        $bankSdg = round($bankOriginal * $rate, 2);
+
         try {
             DB::beginTransaction();
             $old_revenue_id = $revenue->id;
@@ -179,15 +263,19 @@ class RevenueController extends Controller
                 $note = $request->note;
             }    
                         
-            $sum = 0;
             $revenue = Revenue::create([
                 'dain_id' => $request->dain,
                 'bank_id' => $request->madin_id[1] ?? null,
                 'cach_id' => $request->madin_id[0] ?? null,
-                'cach_name' => $request->madin_name[0] ?? null,
-                'bank_name' => $request->madin_name[1] ?? null,
+                'cach_name' => $cashSdg,
+                'bank_name' => $bankSdg,
                 'branch_id' => session('branch_id'),
                 'note' => $note,
+                'base_currency_id' => $baseCurrency?->id,
+                'currency_id' => $currencyId,
+                'exchange_rate' => $rate,
+                'cash_original' => $cashOriginal,
+                'bank_original' => $bankOriginal,
             ]);
 
             Restriction::where('revenue_id',$old_revenue_id)->delete();
@@ -202,20 +290,25 @@ class RevenueController extends Controller
                 if ($request->madin_name[0] != null) {
                     $tree4 = Tree4::find($request->madin_id[0]); // الحساب المدين
                     $tree4_customer = Tree4::find($request->dain); /// الحساب الدائن
-                    $total = $request->madin_name[0] ;
+                    $total = $cashSdg;
 
                     Restriction::create([
                         'tree4_id' => $tree4->id,
                         'tree4_code' => $tree4_customer->tree4_code, 
                         'madin' => $total,   // الحساب المدين
                         'dain' => 0, 
-                        'date' => today(),
+                        'date' => $date,
                         'node' => $note,
                         'constant_number' => $constant_number,
                         'revenue_id' => $revenue->id,
                         'type' => 8,
                         'user_id' => Auth::id(),
                         'branch_id' => session('branch_id'),
+                        'base_currency_id' => $baseCurrency?->id,
+                        'currency_id' => $currencyId,
+                        'exchange_rate' => $rate,
+                        'madin_original' => $cashOriginal,
+                        'dain_original' => 0,
                     ]); 
               
                     Restriction::create([
@@ -223,13 +316,18 @@ class RevenueController extends Controller
                         'tree4_code' => $tree4->tree4_code, 
                         'madin' => 0,
                         'dain' => $total,  /// الحساب الدائن
-                        'date' => today(),
+                        'date' => $date,
                         'node' => $note,
                         'constant_number' => $constant_number,
                         'revenue_id' => $revenue->id,
                         'type' => 8,
                         'user_id' => Auth::id(),
                         'branch_id' => session('branch_id'),
+                        'base_currency_id' => $baseCurrency?->id,
+                        'currency_id' => $currencyId,
+                        'exchange_rate' => $rate,
+                        'madin_original' => 0,
+                        'dain_original' => $cashOriginal,
                     ]);                     
                 }
 
@@ -237,20 +335,25 @@ class RevenueController extends Controller
                 if ($request->madin_name[1] != null) {
                     $tree4 = Tree4::find($request->madin_id[1]); // الحساب المدين
                     $tree4_customer = Tree4::find($request->dain); /// الحساب الدائن
-                    $total = $request->madin_name[1] ;
+                    $total = $bankSdg;
 
                     Restriction::create([
                         'tree4_id' => $tree4->id, // الحساب المدين
                         'tree4_code' => $tree4_customer->tree4_code, 
                         'madin' => $total,   
                         'dain' => 0, 
-                        'date' => today(),
+                        'date' => $date,
                         'node' => $note,
                         'constant_number' => $constant_number,
                         'revenue_id' => $revenue->id,
                         'type' => 8,
                         'user_id' => Auth::id(),
                         'branch_id' => session('branch_id'),
+                        'base_currency_id' => $baseCurrency?->id,
+                        'currency_id' => $currencyId,
+                        'exchange_rate' => $rate,
+                        'madin_original' => $bankOriginal,
+                        'dain_original' => 0,
                     ]); 
               
                     Restriction::create([
@@ -258,13 +361,18 @@ class RevenueController extends Controller
                         'tree4_code' => $tree4->tree4_code, 
                         'madin' => 0,
                         'dain' => $total, 
-                        'date' => today(),
+                        'date' => $date,
                         'node' => $note,
                         'constant_number' => $constant_number,
                         'revenue_id' => $revenue->id,
                         'type' => 8,
                         'user_id' => Auth::id(),
                         'branch_id' => session('branch_id'),
+                        'base_currency_id' => $baseCurrency?->id,
+                        'currency_id' => $currencyId,
+                        'exchange_rate' => $rate,
+                        'madin_original' => 0,
+                        'dain_original' => $bankOriginal,
                     ]); 
                 }
             }            

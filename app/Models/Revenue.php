@@ -4,10 +4,27 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Revenue extends Model
 {
-    protected $fillable = ['dain_id', 'cach_id', 'bank_id', 'cach_name', 'bank_name', 'note','branch_id'];
+    protected $fillable = ['dain_id', 'cach_id', 'bank_id', 'cach_name', 'bank_name', 'note','branch_id', 'base_currency_id', 'currency_id', 'exchange_rate', 'cash_original', 'bank_original'];
+
+    protected $casts = [
+        'exchange_rate' => 'decimal:8',
+        'cash_original' => 'decimal:2',
+        'bank_original' => 'decimal:2',
+    ];
+
+    public function currency(): BelongsTo
+    {
+        return $this->belongsTo(Currency::class, 'currency_id');
+    }
+
+    public function baseCurrency(): BelongsTo
+    {
+        return $this->belongsTo(Currency::class, 'base_currency_id');
+    }
 
     public function cach(): BelongsTo
     {
@@ -22,5 +39,10 @@ class Revenue extends Model
     public function dain()
     {
         return $this->belongsTo(Tree4::class,'dain_id');
+    }
+
+    public function restrictions(): HasMany
+    {
+        return $this->hasMany(Restriction::class, 'revenue_id');
     }
 }

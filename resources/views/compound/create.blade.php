@@ -93,13 +93,34 @@
                                         <span class="tx-danger">*</span><label for="date" class="control-label"> تاريخ
                                             القيد</label>
                                         <input type="date" id="date" name="date" value="<?php echo date('Y-m-d'); ?>"
-                                            class="form-control" placeholder="يرجى ادخال التاريخ">
+                                            class="form-control entry-date" placeholder="يرجى ادخال التاريخ">
                                     </div>
                                     <div class="col-xl-4">
                                         <label for="note" class="control-label"> بيان
                                             القيد</label>
                                         <input type="text" id="note" name="note" class="form-control"
                                             placeholder="يرجى ادخال بيان القيد">
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-xl-6">
+                                        <div class="form-group">
+                                            <label>العملة</label>
+                                            <select name="currency_id" class="form-control currency-select" required>
+                                                @foreach ($currencies as $currency)
+                                                    <option value="{{ $currency->id }}"
+                                                        {{ (string) old('currency_id', $baseCurrency?->id) === (string) $currency->id ? 'selected' : '' }}>
+                                                        {{ $currency->name_ar }} ({{ $currency->code }})
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-xl-6">
+                                        <div class="form-group">
+                                            <label>سعر الصرف</label>
+                                            <input type="text" class="form-control rate-input" readonly>
+                                        </div>
                                     </div>
                                 </div>
                                 <br>
@@ -503,5 +524,9 @@
                 }
             });
         }
+    </script>
+    <script src="{{ URL::asset('js/currency-rate.js') }}"></script>
+    <script>
+        initCurrencyRate('#compoundForm', '{{ route('exchange-rate.lookup') }}');
     </script>
 @endsection

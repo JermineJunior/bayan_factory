@@ -33,6 +33,7 @@ class StoreCompoundRequest extends FormRequest
             'price_dain.*' => 'required|numeric',
             'price_madin' => 'array',
             'price_madin.*' => 'required|numeric',
+            'currency_id' => 'required|exists:currencies,id',
         ];
     }
 }

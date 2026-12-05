@@ -61,7 +61,18 @@
 
                             <tr>
                                 <td><strong>المبلغ:</strong></td>
-                                <td>{{ number_format($revenue->cach_name + $revenue->bank_name, 2) }} جنيه</td>
+                                <td>
+                                    {{ number_format($revenue->cach_name + $revenue->bank_name, 2) }} جنيه
+                                    @if ((int) $revenue->currency_id !== (int) $revenue->base_currency_id)
+                                        <br>
+                                        <small>
+                                            {{ number_format(($revenue->cash_original ?? 0) + ($revenue->bank_original ?? 0), 2) }}
+                                            {{ $revenue->currency->code ?? '' }} ×
+                                            {{ number_format((float) $revenue->exchange_rate, 2) }} =
+                                            {{ number_format($revenue->cach_name + $revenue->bank_name, 2) }} SDG
+                                        </small>
+                                    @endif
+                                </td>
                             </tr>
                             <tr>
                                 <td><strong>البيان:</strong></td>

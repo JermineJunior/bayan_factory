@@ -67,9 +67,26 @@
                                 </tr>
                             @endforeach
 
+                            @php
+                                $totalSdg = $restrictions->sum('madin') ?: $restrictions->sum('dain');
+                                $totalOriginal = $restrictions->sum('madin_original') ?: $restrictions->sum('dain_original');
+                                $first = $restrictions->first();
+                                $isForeign = $first && (int) $first->currency_id !== (int) $first->base_currency_id;
+                            @endphp
                             <tr>
                                 <td><strong>المبلغ:</strong></td>
-                                <td>{{ number_format($restrictions->sum('madin') ?? $restrictions->sum('dain'), 2) }} جنيه</td>
+                                <td>
+                                    {{ number_format($totalSdg, 2) }} جنيه
+                                    @if ($isForeign)
+                                        <br>
+                                        <small>
+                                            {{ number_format($totalOriginal, 2) }}
+                                            {{ $first->currency->code ?? '' }} ×
+                                            {{ number_format((float) $first->exchange_rate, 2) }} =
+                                            {{ number_format($totalSdg, 2) }} SDG
+                                        </small>
+                                    @endif
+                                </td>
                             </tr>
 
                             <tr>

@@ -100,7 +100,17 @@
                                         @endif
                                         <td>{{ $operation->tree4->tree4_name }}</td>
                                         <td>{{ $operation->user->name }}</td>
-                                        <td>{{ number_format($operation->dain == 0 ? $operation->madin : $operation->dain, 2) }}
+                                        <td>
+                                            {{ number_format($operation->dain == 0 ? $operation->madin : $operation->dain, 2) }}
+                                            @if ((int) $operation->currency_id !== (int) $operation->base_currency_id)
+                                                <br>
+                                                <small class="text-muted">
+                                                    {{ number_format($operation->dain == 0 ? $operation->madin_original : $operation->dain_original, 2) }}
+                                                    {{ $operation->currency->code ?? '' }} ×
+                                                    {{ number_format((float) $operation->exchange_rate, 2) }} =
+                                                    {{ number_format($operation->dain == 0 ? $operation->madin : $operation->dain, 2) }} SDG
+                                                </small>
+                                            @endif
                                         </td>
                                         <td>{{ $operation->node }}</td>
                                         <td>{{ $operation->constant_number }}</td>

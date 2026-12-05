@@ -5,10 +5,27 @@ namespace App\Models;
 use App\Models\PurchaseInvoice;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Expense extends Model
 {
-    protected $fillable = ['madin_id','entag_ERF_id', 'cach_id', 'bank_id', 'cach_name', 'bank_name', 'note','branch_id'];
+    protected $fillable = ['madin_id','entag_ERF_id', 'cach_id', 'bank_id', 'cach_name', 'bank_name', 'note','branch_id', 'base_currency_id', 'currency_id', 'exchange_rate', 'cash_original', 'bank_original'];
+
+    protected $casts = [
+        'exchange_rate' => 'decimal:8',
+        'cash_original' => 'decimal:2',
+        'bank_original' => 'decimal:2',
+    ];
+
+    public function currency(): BelongsTo
+    {
+        return $this->belongsTo(Currency::class, 'currency_id');
+    }
+
+    public function baseCurrency(): BelongsTo
+    {
+        return $this->belongsTo(Currency::class, 'base_currency_id');
+    }
 
     public function cach(): BelongsTo
     {
@@ -28,5 +45,10 @@ class Expense extends Model
     public function madin()
     {
         return $this->belongsTo(Tree4::class,'madin_id');
+    }
+
+    public function restrictions(): HasMany
+    {
+        return $this->hasMany(Restriction::class, 'expense_id');
     }
 }

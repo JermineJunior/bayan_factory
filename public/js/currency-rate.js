@@ -1,8 +1,9 @@
 (function ($) {
     'use strict';
 
-    function initCurrencyRate(container, lookupUrl) {
+    function initCurrencyRate(container, lookupUrl, options) {
         var $container = $(container);
+        options = options || {};
 
         if (!$container.length) {
             return;
@@ -75,6 +76,18 @@
 
         $currency.on('change', lookup);
         $date.on('change', lookup);
+
+        var initialCurrencyId = options.initialCurrencyId;
+        var initialRate = options.initialRate;
+
+        if (initialCurrencyId !== undefined && initialCurrencyId !== null && initialCurrencyId !== '' &&
+            initialRate !== undefined && initialRate !== null && initialRate !== '' &&
+            String($currency.val()) === String(initialCurrencyId)) {
+            $rate.val(initialRate);
+            setMessage('');
+            $submit.prop('disabled', false);
+            return;
+        }
 
         lookup();
     }
