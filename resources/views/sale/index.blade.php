@@ -95,6 +95,7 @@
                                     <th class="wd-20p border-bottom-0"> تاريخ الفاتورة</th>
                                     <th class="wd-20p border-bottom-0"> اسم العميل</th>
                                     <th class="wd-20p border-bottom-0">صافي الفاتورة</th>
+                                    <th class="wd-10p border-bottom-0">العملة</th>
                                     <th class="wd-20p border-bottom-0">العمليات </th>
 
                                 </tr>
@@ -107,7 +108,16 @@
                                         <td>{{ $sale_invoice->invoice_number }}</td>
                                         <td>{{ $sale_invoice->invoice_date }}</td>
                                         <td>{{ $sale_invoice->customer->tree4_name ?? '-' }}</td>
-                                        <td>{{ number_format($sale_invoice->total_amount, 2) }}</td>
+                                        <td>
+                                            {{ number_format($sale_invoice->total_amount, 2) }}
+                                            @if ($sale_invoice->currency && !$sale_invoice->currency->is_base && $sale_invoice->total_original !== null)
+                                                <small class="text-muted d-block">
+                                                    {{ number_format((float) $sale_invoice->total_original, $sale_invoice->currency->decimals ?? 2) }}
+                                                    {{ $sale_invoice->currency->code }}
+                                                </small>
+                                            @endif
+                                        </td>
+                                        <td>{{ $sale_invoice->currency->code ?? 'SDG' }}</td>
                                         <td>
                                             {{-- @can('طباعة فاتورة مبيعات') --}}
                                             {{-- Print PDF --}}

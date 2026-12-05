@@ -107,7 +107,7 @@
                                                 <small class="text-muted">
                                                     {{ number_format($operation->dain == 0 ? $operation->madin_original : $operation->dain_original, 2) }}
                                                     {{ $operation->currency->code ?? '' }} ×
-                                                    {{ number_format((float) $operation->exchange_rate, 2) }} =
+                                                    {{ \App\Models\ExchangeRate::formatRate($operation->exchange_rate) }} =
                                                     {{ number_format($operation->dain == 0 ? $operation->madin : $operation->dain, 2) }} SDG
                                                 </small>
                                             @endif

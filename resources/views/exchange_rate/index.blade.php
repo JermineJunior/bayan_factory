@@ -63,7 +63,7 @@
                     <div class="d-flex justify-content-between gap-2 mg-t-20 flex-wrap">
                         <div class="d-flex gap-2 flex-wrap">
                             @can('اضافة سعر صرف')
-                                <a class="modal-effect btn btn-primary" data-effect="effect-super-scaled" data-toggle="modal"
+                                <a class="modal-effect btn btn-primary ml-2" data-effect="effect-super-scaled" data-toggle="modal"
                                     href="#addModal">
                                     <i class="fa fa-plus"></i>&nbsp;&nbsp;إضافة سعر صرف
                                 </a>
@@ -101,7 +101,7 @@
                                         </div>
                                         @if ($currency->latestExchangeRate)
                                             <h4 class="text-primary mt-3 mb-1">
-                                                {{ number_format((float) $currency->latestExchangeRate->rate, $currency->decimals) }}
+                                                {{ \App\Models\ExchangeRate::formatRate($currency->latestExchangeRate->rate) }}
                                             </h4>
                                             <span class="text-muted tx-12">
                                                 بتاريخ
@@ -180,7 +180,7 @@
                                         </td>
                                         <td>
                                             <span class="text-success font-weight-bold">
-                                                {{ number_format((float) $exchangeRate->rate, $exchangeRate->currency->decimals ?? 2) }}
+                                                {{ \App\Models\ExchangeRate::formatRate($exchangeRate->rate) }}
                                             </span>
                                         </td>
                                         <td>{{ $exchangeRate->effective_date->format('Y-m-d') }}</td>
@@ -190,7 +190,7 @@
                                                 <a class="modal-effect btn btn-outline-success btn-sm" data-effect="effect-super-scaled"
                                                     data-toggle="modal" href="#editModal" data-id="{{ $exchangeRate->id }}"
                                                     data-currency-id="{{ $exchangeRate->currency_id }}"
-                                                    data-rate="{{ $exchangeRate->rate }}"
+                                                    data-rate="{{ \App\Models\ExchangeRate::formatRate($exchangeRate->rate, false) }}"
                                                     data-effective-date="{{ $exchangeRate->effective_date->format('Y-m-d') }}"
                                                     title="تعديل">
                                                     <i class="fa fa-edit"></i>
@@ -247,7 +247,7 @@
                                 </div>
                                 <div class="form-group">
                                     <span class="tx-danger">*</span><label>السعر</label>
-                                    <input type="number" name="rate" class="form-control" step="0.00000001"
+                                    <input type="number" name="rate" class="form-control" step="any"
                                         min="0.00000001" required>
                                 </div>
                                 <div class="form-group">
@@ -292,7 +292,7 @@
                                 <div class="form-group">
                                     <span class="tx-danger">*</span><label>السعر</label>
                                     <input type="number" name="rate" id="edit_rate" class="form-control"
-                                        step="0.00000001" min="0.00000001" required>
+                                        step="any" min="0.00000001" required>
                                 </div>
                                 <div class="form-group">
                                     <span class="tx-danger">*</span><label>تاريخ السريان</label>

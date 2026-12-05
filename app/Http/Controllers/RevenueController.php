@@ -41,7 +41,7 @@ class RevenueController extends Controller
         $dains = Tree4::get();
         $currencies = Currency::active()->orderBy('code')->get();
         $baseCurrency = Currency::base();
-        $entryDate = optional($revenue?->restrictions->first())->date ?? today()->toDateString();
+        $entryDate = $revenue?->date?->toDateString() ?? optional($revenue?->restrictions->first())->date ?? today()->toDateString();
 
         return view('revenue.form', compact('revenue', 'dains', 'banks', 'safes', 'currencies', 'baseCurrency', 'entryDate'));
     }
@@ -80,6 +80,7 @@ class RevenueController extends Controller
                 'cach_name' => $cashSdg,
                 'bank_name' => $bankSdg,
                 'branch_id' => session('branch_id'),
+                'date' => $date,
                 'note' => $note,
                 'base_currency_id' => $baseCurrency?->id,
                 'currency_id' => $currencyId,
@@ -230,11 +231,12 @@ class RevenueController extends Controller
     {
         $baseCurrency = Currency::base();
         $oldCurrencyId = $revenue->currency_id;
+        $oldDate = $revenue->date?->toDateString();
         $oldRate = $revenue->exchange_rate;
         $currencyId = (int) $request->input('currency_id');
         $date = $request->input('date') ?: today()->toDateString();
 
-        if ((int) $oldCurrencyId === $currencyId && $oldRate !== null) {
+        if ((int) $oldCurrencyId === $currencyId && $oldDate === $date && $oldRate !== null) {
             $rate = (float) $oldRate;
         } else {
             $rate = ExchangeRate::rateFor($currencyId, $date);
@@ -270,6 +272,7 @@ class RevenueController extends Controller
                 'cach_name' => $cashSdg,
                 'bank_name' => $bankSdg,
                 'branch_id' => session('branch_id'),
+                'date' => $date,
                 'note' => $note,
                 'base_currency_id' => $baseCurrency?->id,
                 'currency_id' => $currencyId,
@@ -414,7 +417,7 @@ class RevenueController extends Controller
         }
     }
 
-    private function restriction($tree_id, $tree4_code, $madin, $dain, $constant_number, $revenue, $node): Restriction
+    private function restriction($tree_id, $tree4_code, $madin, $dain, $constant_number, $revenue, $node, $date = null): Restriction
     {
        
         return Restriction::create(
@@ -423,7 +426,7 @@ class RevenueController extends Controller
                 'tree4_code' => $tree4_code,
                 'madin' => $madin,
                 'dain' => $dain,
-                'date' => today(),
+                'date' => $date ?? $revenue->date?->toDateString() ?? today()->toDateString(),
                 'node' => $node,
                 'constant_number' => $constant_number,
                 'revenue_id' => $revenue->id,

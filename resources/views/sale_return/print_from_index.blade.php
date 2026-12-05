@@ -242,6 +242,11 @@
                                                     </tr>
                                                 </tfoot>
                                             </table>
+                                            @if ($sale_invoice->currency && !$sale_invoice->currency->is_base)
+                                                <p style="margin-top: 10px; font-weight: bold;">
+                                                    العملة: {{ $sale_invoice->currency->code }} | سعر الصرف: {{ \App\Models\ExchangeRate::formatRate($sale_invoice->exchange_rate) }} | الإجمالي: {{ number_format((float) $sale_invoice->total_original, $sale_invoice->currency->decimals ?? 2) }} {{ $sale_invoice->currency->code }}
+                                                </p>
+                                            @endif
                                             @if (GeneralSiteSettings('note'))
                                                 <div class="invoice-footer">
                                                     {!! nl2br(e(GeneralSiteSettings('note'))) !!}

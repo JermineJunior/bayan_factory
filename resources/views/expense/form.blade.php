@@ -48,10 +48,15 @@
                             @method('PUT')
                         @endif
 
-                        <input type="hidden" name="date" class="entry-date" value="{{ old('date', $entryDate) }}">
-
                         <div class="row">
-                            <div class="col-xl-6">
+                            <div class="col-xl-4">
+                                <div class="form-group">
+                                    <span class="tx-danger">*</span><label>التاريخ</label>
+                                    <input type="date" name="date" class="form-control entry-date"
+                                        value="{{ old('date', $entryDate) }}" required>
+                                </div>
+                            </div>
+                            <div class="col-xl-4">
                                 <div class="form-group">
                                     <label>العملة</label>
                                     <select name="currency_id" class="form-control currency-select" required>
@@ -64,11 +69,11 @@
                                     </select>
                                 </div>
                             </div>
-                            <div class="col-xl-6">
+                            <div class="col-xl-4">
                                 <div class="form-group">
                                     <label>سعر الصرف</label>
                                     <input type="text" class="form-control rate-input"
-                                        value="{{ old('exchange_rate', $expense->exchange_rate ?? '') }}" readonly>
+                                        value="{{ old('exchange_rate', \App\Models\ExchangeRate::formatRate($expense?->exchange_rate, false)) }}" readonly>
                                 </div>
                             </div>
                         </div>
@@ -271,7 +276,7 @@
 
             initCurrencyRate('#expenseForm', '{{ route('exchange-rate.lookup') }}', {
                 initialCurrencyId: @json($expense?->currency_id),
-                initialRate: @json($expense?->exchange_rate)
+                initialRate: @json(\App\Models\ExchangeRate::formatRate($expense?->exchange_rate, false))
             });
         });
     </script>

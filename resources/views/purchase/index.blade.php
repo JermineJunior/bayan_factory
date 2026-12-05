@@ -95,6 +95,7 @@
                                     <th class="wd-15p border-bottom-0">تاريخ الفاتورة</th>
                                     <th>اسم المورد</th>
                                     <th class="wd-15p border-bottom-0"> صافي المبلغ</th>
+                                    <th class="wd-10p border-bottom-0">العملة</th>
                                     <th class="wd-15p border-bottom-0">العمليات </th>
 
                                 </tr>
@@ -107,7 +108,16 @@
                                         <td>{{ $purchase_invoice->invoice_number }}</td>
                                         <td>{{ $purchase_invoice->invoice_date }}</td>
                                         <td>{{ $purchase_invoice->supplier->tree4_name ?? '-' }}</td>
-                                        <td>{{ number_format($purchase_invoice->total_amount, 2) }}</td>
+                                        <td>
+                                            {{ number_format($purchase_invoice->total_amount, 2) }}
+                                            @if ($purchase_invoice->currency && !$purchase_invoice->currency->is_base && $purchase_invoice->total_original !== null)
+                                                <small class="text-muted d-block">
+                                                    {{ number_format((float) $purchase_invoice->total_original, $purchase_invoice->currency->decimals ?? 2) }}
+                                                    {{ $purchase_invoice->currency->code }}
+                                                </small>
+                                            @endif
+                                        </td>
+                                        <td>{{ $purchase_invoice->currency->code ?? 'SDG' }}</td>
                                         <td>
                                             @can('تعديل فاتورة مشتريات')
                                                 <a class="btn btn-outline-success btn-sm"

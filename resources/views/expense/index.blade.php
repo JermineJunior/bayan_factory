@@ -84,6 +84,7 @@
                             <thead>
                                 <tr>
                                     <th class="wd-5p border-bottom-0">#</th>
+                                    <th class="wd-10p border-bottom-0">التاريخ</th>
                                     <th class="wd-15p border-bottom-0">الحساب</th>
                                     <th class="wd-15p border-bottom-0">البنك</th>
                                     <th class="wd-15p border-bottom-0">الخزنة</th>
@@ -96,6 +97,7 @@
                                 @foreach ($expenses as $expense)
                                     <tr data-id="{{ $expense->id }}">
                                         <td>{{ $loop->iteration }}</td>
+                                        <td>{{ ($expense->date ?? $expense->created_at)?->format('Y-m-d') }}</td>
                                         <td>{{ $expense->madin ? $expense->madin->tree4_name : null }}</td>
                                         <td>{{ $expense->bankName ? $expense->bankName->tree4_name : null }}</td>
                                         <td>{{ $expense->cach ? $expense->cach->tree4_name : null }}</td>
@@ -106,7 +108,7 @@
                                                 <small class="text-muted">
                                                     {{ number_format(($expense->cash_original ?? 0) + ($expense->bank_original ?? 0), 2) }}
                                                     {{ $expense->currency->code ?? '' }} ×
-                                                    {{ number_format((float) $expense->exchange_rate, 2) }} =
+                                                    {{ \App\Models\ExchangeRate::formatRate($expense->exchange_rate) }} =
                                                     {{ number_format($expense->cach_name + $expense->bank_name, 2) }} SDG
                                                 </small>
                                             @endif

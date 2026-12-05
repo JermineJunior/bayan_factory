@@ -40,7 +40,7 @@
                             </tr>
                             <tr>
                                 <td><strong>التاريخ:</strong></td>
-                                <td>{{ $revenue->created_at->format('Y/m/d') }}</td>
+                                <td>{{ ($revenue->date ?? $revenue->created_at)->format('Y/m/d') }}</td>
                             </tr>
                             <tr>
                                 <td><strong>اسم الحساب:</strong></td>
@@ -68,7 +68,7 @@
                                         <small>
                                             {{ number_format(($revenue->cash_original ?? 0) + ($revenue->bank_original ?? 0), 2) }}
                                             {{ $revenue->currency->code ?? '' }} ×
-                                            {{ number_format((float) $revenue->exchange_rate, 2) }} =
+                                            {{ \App\Models\ExchangeRate::formatRate($revenue->exchange_rate) }} =
                                             {{ number_format($revenue->cach_name + $revenue->bank_name, 2) }} SDG
                                         </small>
                                     @endif

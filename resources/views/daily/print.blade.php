@@ -82,7 +82,7 @@
                                         <small>
                                             {{ number_format($totalOriginal, 2) }}
                                             {{ $first->currency->code ?? '' }} ×
-                                            {{ number_format((float) $first->exchange_rate, 2) }} =
+                                            {{ \App\Models\ExchangeRate::formatRate($first->exchange_rate) }} =
                                             {{ number_format($totalSdg, 2) }} SDG
                                         </small>
                                     @endif

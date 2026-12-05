@@ -48,7 +48,7 @@ class ExpenseForEntagController extends Controller
         $madins = Tree4::get();
         $currencies = Currency::active()->orderBy('code')->get();
         $baseCurrency = Currency::base();
-        $entryDate = optional($expense?->restrictions->first())->date ?? today()->toDateString();
+        $entryDate = $expense?->date?->toDateString() ?? optional($expense?->restrictions->first())->date ?? today()->toDateString();
 
         return view('expense_for_entag.form', compact('expense', 'purchase_invoices', 'madins', 'banks', 'safes', 'currencies', 'baseCurrency', 'entryDate'));
     }
@@ -82,6 +82,7 @@ class ExpenseForEntagController extends Controller
                 'cach_name' => $cashSdg,
                 'bank_name' => $bankSdg,
                 'branch_id' => session('branch_id'),
+                'date' => $date,
                 'note' => $request->note,
                 'base_currency_id' => $baseCurrency?->id,
                 'currency_id' => $currencyId,
@@ -127,11 +128,12 @@ class ExpenseForEntagController extends Controller
     {
         $baseCurrency = Currency::base();
         $oldCurrencyId = $expense->currency_id;
+        $oldDate = $expense->date?->toDateString();
         $oldRate = $expense->exchange_rate;
         $currencyId = (int) $request->input('currency_id');
         $date = $request->input('date') ?: today()->toDateString();
 
-        if ((int) $oldCurrencyId === $currencyId && $oldRate !== null) {
+        if ((int) $oldCurrencyId === $currencyId && $oldDate === $date && $oldRate !== null) {
             $rate = (float) $oldRate;
         } else {
             $rate = ExchangeRate::rateFor($currencyId, $date);
@@ -164,6 +166,7 @@ class ExpenseForEntagController extends Controller
                 'cach_name' => $cashSdg,
                 'bank_name' => $bankSdg,
                 'branch_id' => session('branch_id'),
+                'date' => $date,
                 'note' => $request->note,
                 'base_currency_id' => $baseCurrency?->id,
                 'currency_id' => $currencyId,
@@ -220,7 +223,7 @@ class ExpenseForEntagController extends Controller
                 'tree4_code' => $tree4_code,
                 'madin' => $madin,
                 'dain' => $dain,
-                'date' => $date ?: today(),
+                'date' => $date ?? $expense->date?->toDateString() ?? today()->toDateString(),
                 'node' => $node,
                 'constant_number' => $constant_number,
                 'expense_id' => $expense->id,

@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Bank;
+use App\Models\Currency;
+use App\Models\ExchangeRate;
 use App\Models\Stock;
 use App\Models\Tree4;
+use Carbon\Carbon;
 use App\Models\Product;
 use Illuminate\View\View;
 use App\Models\ProductCard;
@@ -26,7 +29,7 @@ class SaleInvoiceReturnController extends Controller
 {
     public function index()
     {
-        $sale_invoice_returns = SaleInvoiceReturn::with('saleInvoice')
+        $sale_invoice_returns = SaleInvoiceReturn::with(['saleInvoice', 'customer', 'currency'])
         ->where('branch_id', session('branch_id'))
         ->orderByDesc('id')->get();
         return view('sale_return.index', compact('sale_invoice_returns'));
@@ -120,11 +123,27 @@ class SaleInvoiceReturnController extends Controller
             $bank_no = Bank::where('name', $bank->tree4_name)->first();
             $bank->no_bank = $bank_no->no_bank;
         }
-        return view('sale_return.create', compact('customers', 'representatives', 'invoice_number', 'stocks', 'safes', 'banks', 'products', 'sale_invoice', 'returnable_details', 'prefilled_product_ids'));
+        $currencies = Currency::active()->orderBy('code')->get();
+        $baseCurrency = Currency::base();
+
+        return view('sale_return.create', compact('customers', 'representatives', 'invoice_number', 'stocks', 'safes', 'banks', 'products', 'sale_invoice', 'returnable_details', 'prefilled_product_ids', 'currencies', 'baseCurrency'));
     }
 
     public function store(StoreSaleInvoiceReturnRequest $request): RedirectResponse
     {
+        $baseCurrency = Currency::base();
+        $currencyId = (int) ($request->input('currency_id') ?: $baseCurrency?->id);
+        $invoiceDate = $request->input('invoice_date') ?: today()->toDateString();
+        $rate = ExchangeRate::rateFor($currencyId, $invoiceDate);
+
+        if ($rate === null) {
+            return back()->withErrors(['currency_id' => 'لا يوجد سعر صرف لهذه العملة في هذا التاريخ'])->withInput();
+        }
+
+        $rateFloat = (float) $rate;
+        $totalAmount = (float) str_replace(',', '', (string) $request->get('total'));
+        $totalOriginal = $rateFloat > 0 ? round($totalAmount / $rateFloat, 2) : $totalAmount;
+
         try {
             DB::beginTransaction();
 
@@ -186,6 +205,10 @@ class SaleInvoiceReturnController extends Controller
                     'invoice_status' => $invoice_status,
                     'branch_id' => session('branch_id'),
                     'user_id' => Auth::id(),
+                    'base_currency_id' => $baseCurrency?->id,
+                    'currency_id' => $currencyId,
+                    'exchange_rate' => $rate,
+                    'total_original' => $totalOriginal,
                 ],
             );
 
@@ -445,6 +468,8 @@ class SaleInvoiceReturnController extends Controller
             //     $this->restriction(3, 420100001, 0, $request->total, $constant_number, $sale_invoice_return, 'فاتورة مبيعات عن طريق الاجل ');
             // }
 
+            Restriction::stampCurrency('sale_invoice_return_id', $sale_invoice_return->id, $currencyId, (string) $rate);
+
             DB::commit();
 
             if ($request->invoice_save_type == null) {
@@ -503,11 +528,37 @@ class SaleInvoiceReturnController extends Controller
             $bank_no = Bank::where('name', $bank->tree4_name)->first();
             $bank->no_bank = $bank_no->no_bank;
         }
-        return view('sale_return.edit', compact('sale_invoice_return', 'customers', 'stocks', 'representatives', 'safes', 'banks', 'products'));
+        $currencies = Currency::active()->orderBy('code')->get();
+        $baseCurrency = Currency::base();
+
+        return view('sale_return.edit', compact('sale_invoice_return', 'customers', 'stocks', 'representatives', 'safes', 'banks', 'products', 'currencies', 'baseCurrency'));
     }
 
     public function update(UpdateSaleInvoiceRequest $request, SaleInvoiceReturn $sale_invoice_return): RedirectResponse
     {
+        $baseCurrency = Currency::base();
+        $oldCurrencyId = $sale_invoice_return->currency_id;
+        $oldInvoiceDate = $sale_invoice_return->invoice_date ? Carbon::parse($sale_invoice_return->invoice_date)->toDateString() : null;
+        $oldRate = $sale_invoice_return->exchange_rate;
+
+        $currencyId = (int) ($request->input('currency_id') ?: $baseCurrency?->id);
+        $invoiceDate = $request->input('invoice_date') ?: today()->toDateString();
+        $normalizedInvoiceDate = Carbon::parse($invoiceDate)->toDateString();
+
+        if ((int) $oldCurrencyId === $currencyId && $oldInvoiceDate === $normalizedInvoiceDate && $oldRate !== null) {
+            $rate = (string) $oldRate;
+        } else {
+            $rate = ExchangeRate::rateFor($currencyId, $invoiceDate);
+
+            if ($rate === null) {
+                return back()->withErrors(['currency_id' => 'لا يوجد سعر صرف لهذه العملة في هذا التاريخ'])->withInput();
+            }
+        }
+
+        $rateFloat = (float) $rate;
+        $totalAmount = (float) str_replace(',', '', (string) $request->get('total'));
+        $totalOriginal = $rateFloat > 0 ? round($totalAmount / $rateFloat, 2) : $totalAmount;
+
         // try {
             DB::beginTransaction();
             $invoice_status = $request->deferend_amount != '' ? 0 : 1;
@@ -538,6 +589,10 @@ class SaleInvoiceReturnController extends Controller
                     'invoice_status' => $invoice_status,
                     'user_id' => Auth::id(),
                     'branch_id' => session('branch_id'),
+                    'base_currency_id' => $baseCurrency?->id,
+                    'currency_id' => $currencyId,
+                    'exchange_rate' => $rate,
+                    'total_original' => $totalOriginal,
                 ],
             );
 
@@ -809,6 +864,8 @@ class SaleInvoiceReturnController extends Controller
             //     $this->restriction(3, 420100001, 0, $request->total, $constant_number, $sale_invoice_return, 'فاتورة مبيعات عن طريق الاجل ');
             // }
 
+            Restriction::stampCurrency('sale_invoice_return_id', $sale_invoice_return->id, $currencyId, (string) $rate);
+
             DB::commit();
 
             if ($request->invoice_save_type == null) {
@@ -911,6 +968,7 @@ class SaleInvoiceReturnController extends Controller
 
     public function print(SaleInvoiceReturn $sale_invoice_return)
     {
+        $sale_invoice_return->load('currency');
         // $branch = Branch::find(session('branch_id'));
         // dd($sale_invoice);
         return view('sale_return/print', compact('sale_invoice_return'));
@@ -918,6 +976,7 @@ class SaleInvoiceReturnController extends Controller
 
     public function viewPrint(SaleInvoiceReturn $sale_invoice)
     {
+        $sale_invoice->load('currency');
 
         // $branch = Branch::find(session('branch_id'));
         return view('sale_return/print_from_index', compact('sale_invoice'));

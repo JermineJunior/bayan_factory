@@ -153,8 +153,31 @@
                                 <div class="col-md-2">
                                     <div class="form-group">
                                         <label for="invoice_date">تاريخ الفاتورة</label>
-                                        <input type="date" name="invoice_date" id="invoice_date" class="form-control"
+                                        <input type="date" name="invoice_date" id="invoice_date" class="form-control entry-date"
                                             value="{{ old('invoice_date', $sale_invoice->invoice_date) }}" readonly>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="form-group">
+                                        <label for="currency_id">العملة</label>
+                                        <select name="currency_id" id="currency_id" class="form-control currency-select" required>
+                                            @foreach ($currencies as $currency)
+                                                <option value="{{ $currency->id }}"
+                                                    data-is-base="{{ $currency->is_base ? 1 : 0 }}"
+                                                    data-decimals="{{ $currency->decimals }}"
+                                                    data-symbol="{{ $currency->symbol ?: $currency->code }}"
+                                                    {{ (string) old('currency_id', $sale_invoice->currency_id ?? $baseCurrency?->id) === (string) $currency->id ? 'selected' : '' }}>
+                                                    {{ $currency->name_ar }} ({{ $currency->code }})
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="form-group">
+                                        <label>سعر الصرف</label>
+                                        <input type="text" class="form-control rate-input"
+                                            value="{{ old('exchange_rate', \App\Models\ExchangeRate::formatRate($sale_invoice->exchange_rate, false)) }}" readonly>
                                     </div>
                                 </div>
                                 <div class="col-md-2">
@@ -416,6 +439,14 @@
                                                     value="{{ number_format($sale_invoice->total_amount, 2) }}" readonly>
                                             </td>
                                         </tr>
+                                        <tr id="total-original-row" style="display: none;">
+                                            <td></td>
+                                            <th colspan="2">الإجمالي بالعملة المختارة</th>
+                                            <td colspan="4">
+                                                <input type="text" class="form-control text-left"
+                                                    id="total_original_display" readonly>
+                                            </td>
+                                        </tr>
                                         <tr>
                                             <td></td>
                                             <th colspan="2">المدفوع كاش</th>
@@ -597,6 +628,7 @@
     <script src="{{ URL::asset('assets/plugins/form_validation/jquery.validate.min.js') }}"></script>
     <script src="{{ URL::asset('assets/plugins/form_validation/additional-methods.min.js') }}"></script>
     <script src="{{ URL::asset('assets/plugins/form_validation/messages_ar.js') }}"></script>
+    <script src="{{ URL::asset('js/currency-rate.js') }}"></script>
 
     <script src="{{ URL::asset('assets/plugins/datatable/js/jquery.dataTables.min.js') }}"></script>
     <script src="{{ URL::asset('assets/plugins/datatable/js/dataTables.dataTables.min.js') }}"></script>
@@ -1147,6 +1179,9 @@
                     $(element).closest('.form-group').removeClass('has-error');
                 },
                 submitHandler: function(form) {
+                    if ($('#save-invoice').prop('disabled')) {
+                        return false;
+                    }
                     cleanNumbersBeforeSubmit();
                     updateProductQty(deletedProducts);
                     form.submit();
@@ -1754,6 +1789,11 @@
             attachCommaFormatter('.qty');
             attachCommaFormatter('.price');
 
+            initInvoiceTotalCurrency('#invoiceForm');
+            initCurrencyRate('#invoiceForm', '{{ route('exchange-rate.lookup') }}', {
+                initialCurrencyId: @json($sale_invoice->currency_id),
+                initialRate: @json($sale_invoice->exchange_rate)
+            });
 
         });
 
@@ -1884,6 +1924,7 @@
                 document.getElementById('total').value = '';
                 document.getElementById('deferend_amount').value = '0.00';
             }
+            $('#total').trigger('change');
         }
 
         function totalDeferend() {

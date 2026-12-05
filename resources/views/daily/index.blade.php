@@ -217,7 +217,7 @@
                                                 data-price="{{ number_format($operation->price,2) }}"
                                                 data-price-original="{{ number_format($operation->price_original, 2) }}"
                                                 data-currency-code="{{ $operation->currency_code }}"
-                                                data-exchange-rate="{{ number_format($operation->exchange_rate, 2) }}" title="عرض التفاصيل"> <i
+                                                data-exchange-rate="{{ \App\Models\ExchangeRate::formatRate($operation->exchange_rate) }}" title="عرض التفاصيل"> <i
                                                     class="fa fa-eye"></i>&nbsp;&nbsp;عرض التفاصيل</a>
                                         </td>
                                     </tr>

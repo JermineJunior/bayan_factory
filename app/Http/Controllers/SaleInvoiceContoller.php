@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use Mpdf\Mpdf;
 use App\Models\Bank;
+use App\Models\Currency;
+use App\Models\ExchangeRate;
 use App\Models\Stock;
 use App\Models\Tree4;
 use App\Models\Branch;
+use Carbon\Carbon;
 use App\Models\Product;
 use Illuminate\View\View;
 use App\Models\ProductCard;
@@ -29,7 +32,7 @@ class SaleInvoiceContoller extends Controller
 {
     public function index(): View
     {
-        $sale_invoices = SaleInvoice::withCount('returns')
+        $sale_invoices = SaleInvoice::with(['customer', 'currency'])->withCount('returns')
         ->where('branch_id', session('branch_id'))
         ->where('entag_ERF_id','=',null)
         ->orderBy('id', 'DESC')->get();
@@ -89,12 +92,27 @@ class SaleInvoiceContoller extends Controller
             $bank->no_bank = $bank_no->no_bank;
         }
 
+        $currencies = Currency::active()->orderBy('code')->get();
+        $baseCurrency = Currency::base();
+
         return view('sale.create', compact('customers', 'representatives', 'invoice_number', 
-        'stocks', 'safes', 'banks', 'products'));
+        'stocks', 'safes', 'banks', 'products', 'currencies', 'baseCurrency'));
     }
 
     public function store(StoreSaleInvoiceRequest $request): View|RedirectResponse
     {
+        $baseCurrency = Currency::base();
+        $currencyId = (int) ($request->input('currency_id') ?: $baseCurrency?->id);
+        $invoiceDate = $request->input('invoice_date') ?: today()->toDateString();
+        $rate = ExchangeRate::rateFor($currencyId, $invoiceDate);
+
+        if ($rate === null) {
+            return back()->withErrors(['currency_id' => 'لا يوجد سعر صرف لهذه العملة في هذا التاريخ'])->withInput();
+        }
+
+        $rateFloat = (float) $rate;
+        $totalAmount = (float) str_replace(',', '', (string) $request->get('total'));
+        $totalOriginal = $rateFloat > 0 ? round($totalAmount / $rateFloat, 2) : $totalAmount;
 
         //////////////////   get product has quantity   ////////////////////////
         $product_stocks = ProductStock::get();
@@ -138,6 +156,10 @@ class SaleInvoiceContoller extends Controller
                     'invoice_status' => $invoice_status,
                     'branch_id' => session('branch_id') ?? '',
                     'user_id' => Auth::id(),
+                    'base_currency_id' => $baseCurrency?->id,
+                    'currency_id' => $currencyId,
+                    'exchange_rate' => $rate,
+                    'total_original' => $totalOriginal,
                 ],
             );
 
@@ -360,7 +382,9 @@ class SaleInvoiceContoller extends Controller
                 // يوجد عميل 
                 return back()->with('error', ' يوجد اجل العميل مطلوب!');
             }
-          
+
+            Restriction::stampCurrency('sale_invoice_id', $sale_invoice->id, $currencyId, (string) $rate);
+
             DB::commit();
 
             if ($request->invoice_save_type == null) {
@@ -414,11 +438,37 @@ class SaleInvoiceContoller extends Controller
             $bank->no_bank = $bank_no->no_bank;
         }
 
-        return view('sale.edit', compact('sale_invoice', 'customers', 'representatives', 'stocks', 'safes', 'banks', 'products'));
+        $currencies = Currency::active()->orderBy('code')->get();
+        $baseCurrency = Currency::base();
+
+        return view('sale.edit', compact('sale_invoice', 'customers', 'representatives', 'stocks', 'safes', 'banks', 'products', 'currencies', 'baseCurrency'));
     }
 
     public function update(UpdateSaleInvoiceRequest $request, SaleInvoice $sale_invoice): RedirectResponse
     {
+        $baseCurrency = Currency::base();
+        $oldCurrencyId = $sale_invoice->currency_id;
+        $oldInvoiceDate = $sale_invoice->invoice_date ? Carbon::parse($sale_invoice->invoice_date)->toDateString() : null;
+        $oldRate = $sale_invoice->exchange_rate;
+
+        $currencyId = (int) ($request->input('currency_id') ?: $baseCurrency?->id);
+        $invoiceDate = $request->input('invoice_date') ?: today()->toDateString();
+        $normalizedInvoiceDate = Carbon::parse($invoiceDate)->toDateString();
+
+        if ((int) $oldCurrencyId === $currencyId && $oldInvoiceDate === $normalizedInvoiceDate && $oldRate !== null) {
+            $rate = (string) $oldRate;
+        } else {
+            $rate = ExchangeRate::rateFor($currencyId, $invoiceDate);
+
+            if ($rate === null) {
+                return back()->withErrors(['currency_id' => 'لا يوجد سعر صرف لهذه العملة في هذا التاريخ'])->withInput();
+            }
+        }
+
+        $rateFloat = (float) $rate;
+        $totalAmount = (float) str_replace(',', '', (string) $request->get('total'));
+        $totalOriginal = $rateFloat > 0 ? round($totalAmount / $rateFloat, 2) : $totalAmount;
+
         try {
             DB::beginTransaction();
             $invoice_status = $request->deferend_amount != '0.00' ? 0 : 1;
@@ -479,6 +529,10 @@ class SaleInvoiceContoller extends Controller
                     'invoice_status' => $invoice_status,
                     'branch_id' => session('branch_id'),
                     'user_id' => Auth::id(),
+                    'base_currency_id' => $baseCurrency?->id,
+                    'currency_id' => $currencyId,
+                    'exchange_rate' => $rate,
+                    'total_original' => $totalOriginal,
                 ],
             );
 
@@ -712,6 +766,8 @@ class SaleInvoiceContoller extends Controller
                 // يوجد عميل 
                 return back()->with('error', ' يوجد اجل العميل مطلوب!');
             }
+
+            Restriction::stampCurrency('sale_invoice_id', $sale_invoice->id, $currencyId, (string) $rate);
 
             DB::commit();
 
@@ -950,12 +1006,14 @@ class SaleInvoiceContoller extends Controller
 
     public function print(SaleInvoice $sale_invoice)
     {
+        $sale_invoice->load('currency');
         $branch = Branch::find(session('branch_id'));
         return view('sale.print', compact('sale_invoice','branch'));
     }
 
     public function viewPrint(SaleInvoice $sale_invoice)
     {
+        $sale_invoice->load('currency');
         $branch = Branch::find(session('branch_id'));
         return view('sale/print_from_index', compact('sale_invoice','branch'));
     }        

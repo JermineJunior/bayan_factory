@@ -25,6 +25,17 @@
             $rate.after($message);
         }
 
+        function formatRate(value) {
+            if (value === null || value === undefined || value === '') {
+                return '';
+            }
+            var str = String(value);
+            if (str.indexOf('.') !== -1) {
+                str = str.replace(/0+$/, '').replace(/\.$/, '');
+            }
+            return str;
+        }
+
         function setMessage(message) {
             $message.text(message || '');
         }
@@ -34,7 +45,7 @@
             var date = $date.val();
 
             if (!currencyId || !date) {
-                $rate.val('');
+                $rate.val('').trigger('change');
                 setMessage('');
                 $submit.prop('disabled', false);
                 return;
@@ -56,13 +67,13 @@
 
             request.done(function (response) {
                 if (response.rate === null || response.rate === undefined || response.rate === '') {
-                    $rate.val('');
+                    $rate.val('').trigger('change');
                     setMessage('لا يوجد سعر صرف لهذه العملة في هذا التاريخ');
                     $submit.prop('disabled', true);
                     return;
                 }
 
-                $rate.val(response.rate);
+                $rate.val(formatRate(response.rate)).trigger('change');
                 setMessage('');
                 $submit.prop('disabled', false);
             });
@@ -75,7 +86,7 @@
         }
 
         $currency.on('change', lookup);
-        $date.on('change', lookup);
+        $date.on('change input', lookup);
 
         var initialCurrencyId = options.initialCurrencyId;
         var initialRate = options.initialRate;
@@ -83,7 +94,7 @@
         if (initialCurrencyId !== undefined && initialCurrencyId !== null && initialCurrencyId !== '' &&
             initialRate !== undefined && initialRate !== null && initialRate !== '' &&
             String($currency.val()) === String(initialCurrencyId)) {
-            $rate.val(initialRate);
+            $rate.val(formatRate(initialRate)).trigger('change');
             setMessage('');
             $submit.prop('disabled', false);
             return;
@@ -92,6 +103,61 @@
         lookup();
     }
 
+    function initInvoiceTotalCurrency(container) {
+        var $container = $(container);
+
+        if (!$container.length) {
+            return;
+        }
+
+        var $currency = $container.find('.currency-select');
+        var $rate = $container.find('.rate-input');
+        var $total = $container.find('#total');
+        var $row = $container.find('#total-original-row');
+        var $display = $container.find('#total_original_display');
+
+        function recalculate() {
+            var $option = $currency.find('option:selected');
+            var isBase = String($option.data('is-base')) === '1';
+
+            if (!$option.length || isBase) {
+                $row.hide();
+                $display.val('');
+                return;
+            }
+
+            $row.show();
+
+            var totalVal = parseFloat(String($total.val() || '').replace(/,/g, '')) || 0;
+            var rateVal = parseFloat(String($rate.val() || '').replace(/,/g, '')) || 0;
+            var decimals = parseInt($option.data('decimals'), 10);
+            if (isNaN(decimals)) {
+                decimals = 2;
+            }
+            var symbol = $option.data('symbol') || '';
+
+            if (rateVal <= 0) {
+                $display.val('');
+                return;
+            }
+
+            var converted = totalVal / rateVal;
+            var formatted = converted.toLocaleString('en-US', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+
+            $display.val(symbol ? (formatted + ' ' + symbol) : formatted);
+        }
+
+        $currency.on('change', recalculate);
+        $rate.on('input change', recalculate);
+        $total.on('input change', recalculate);
+
+        recalculate();
+    }
+
     window.initCurrencyRate = initCurrencyRate;
+    window.initInvoiceTotalCurrency = initInvoiceTotalCurrency;
     window.CurrencyRate = { init: initCurrencyRate };
 })(jQuery);

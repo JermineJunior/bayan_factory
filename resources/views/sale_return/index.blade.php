@@ -95,6 +95,7 @@
                                     <th class="wd-15p border-bottom-0">تاريخ الفاتورة</th>
                                     <th>اسم العميل</th>
                                     <th class="wd-15p border-bottom-0"> صافي المبلغ</th>
+                                    <th class="wd-10p border-bottom-0">العملة</th>
                                     <th class="wd-15p border-bottom-0">فاتورة المبيعات الأصلية</th>
                                     <th class="wd-15p border-bottom-0">العمليات </th>
 
@@ -108,7 +109,16 @@
                                         <td>{{ $sale_invoice_return->invoice_number }}</td>
                                         <td>{{ $sale_invoice_return->invoice_date }}</td>
                                         <td>{{ $sale_invoice_return->customer->tree4_name ?? '-' }}</td>
-                                        <td>{{ number_format($sale_invoice_return->total_amount, 2) }}</td>
+                                        <td>
+                                            {{ number_format($sale_invoice_return->total_amount, 2) }}
+                                            @if ($sale_invoice_return->currency && !$sale_invoice_return->currency->is_base && $sale_invoice_return->total_original !== null)
+                                                <small class="text-muted d-block">
+                                                    {{ number_format((float) $sale_invoice_return->total_original, $sale_invoice_return->currency->decimals ?? 2) }}
+                                                    {{ $sale_invoice_return->currency->code }}
+                                                </small>
+                                            @endif
+                                        </td>
+                                        <td>{{ $sale_invoice_return->currency->code ?? 'SDG' }}</td>
                                         <td>{{ $sale_invoice_return->saleInvoice->invoice_number ?? '-' }}</td>
                                         <td>
                                             @can('تعديل فاتورة مبيعات')

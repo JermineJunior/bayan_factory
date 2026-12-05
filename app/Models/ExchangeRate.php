@@ -30,6 +30,21 @@ class ExchangeRate extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public static function formatRate(mixed $rate, bool $thousands = true): string
+    {
+        if ($rate === null || $rate === '') {
+            return '';
+        }
+
+        $formatted = number_format((float) $rate, 8, '.', $thousands ? ',' : '');
+
+        if (str_contains($formatted, '.')) {
+            $formatted = rtrim(rtrim($formatted, '0'), '.');
+        }
+
+        return $formatted;
+    }
+
     public static function rateFor(int $currencyId, $date): ?string
     {
         $currency = Currency::find($currencyId);
@@ -49,6 +64,6 @@ class ExchangeRate extends Model
             ->orderByDesc('id')
             ->value('rate');
 
-        return $rate !== null ? (string) $rate : null;
+        return $rate !== null ? static::formatRate($rate, false) : null;
     }
 }

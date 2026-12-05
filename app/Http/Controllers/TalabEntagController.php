@@ -568,9 +568,8 @@ class TalabEntagController extends Controller
         }else if($request->report_type == 3){
             //  المصروفات الماليه للانتاج حسب الفترة
             $expenses = Expense::with('purchaseInvoice')->where('entag_ERF_id','!=',null)
-            ->whereBetween('created_at', [
-                Carbon::parse($start)->startOfDay(),
-                Carbon::parse($end)->endOfDay()])
+            ->whereDate('date', '>=', $start)
+            ->whereDate('date', '<=', $end)
             ->where('branch_id', session('branch_id'))->get();
 
             return view('talab_entag/entag_report/expens_entag_report',compact('expenses','start','end'));

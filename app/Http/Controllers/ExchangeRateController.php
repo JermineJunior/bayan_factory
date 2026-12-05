@@ -62,6 +62,7 @@ class ExchangeRateController extends Controller
                 ),
             ],
         ], [
+            'rate.decimal' => 'السعر يجب ألا يزيد عن 8 أرقام عشرية.',
             'effective_date.unique' => 'يوجد سعر صرف لهذه العملة في هذا التاريخ.',
         ]);
 
@@ -96,6 +97,7 @@ class ExchangeRateController extends Controller
                     ->ignore($exchangeRate->id),
             ],
         ], [
+            'rate.decimal' => 'السعر يجب ألا يزيد عن 8 أرقام عشرية.',
             'effective_date.unique' => 'يوجد سعر صرف لهذه العملة في هذا التاريخ.',
         ]);
 

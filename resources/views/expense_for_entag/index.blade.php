@@ -107,7 +107,7 @@
                                                 <small class="text-muted">
                                                     {{ number_format(($expense->cash_original ?? 0) + ($expense->bank_original ?? 0), 2) }}
                                                     {{ $expense->currency->code ?? '' }} ×
-                                                    {{ number_format((float) $expense->exchange_rate, 2) }} =
+                                                    {{ \App\Models\ExchangeRate::formatRate($expense->exchange_rate) }} =
                                                     {{ number_format($expense->cach_name + $expense->bank_name, 2) }} SDG
                                                 </small>
                                             @endif

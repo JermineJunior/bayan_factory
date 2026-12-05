@@ -24,7 +24,7 @@ class StoreExpenseRequest extends FormRequest
         return [
             'madin' =>'required|exists:tree4s,id',
             'currency_id' => 'required|exists:currencies,id',
-            'date' => 'nullable|date',
+            'date' => 'required|date',
         ];
     }
 }

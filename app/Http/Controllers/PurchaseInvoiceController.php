@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Bank;
+use App\Models\Currency;
+use App\Models\ExchangeRate;
 use App\Models\Stock;
 use App\Models\Tree4;
+use Carbon\Carbon;
 use App\Models\Product;
 use Illuminate\View\View;
 use App\Models\ProductCard;
@@ -24,7 +27,7 @@ class PurchaseInvoiceController extends Controller
 {
     public function index(): View
     {
-        $purchase_invoices = PurchaseInvoice::
+        $purchase_invoices = PurchaseInvoice::with(['supplier', 'currency'])->
         where('supplier_id','!=',null)
         ->where('branch_id', session('branch_id'))->orderByDesc('id')->get();
         return view('purchase.index', compact('purchase_invoices'));
@@ -57,7 +60,10 @@ class PurchaseInvoiceController extends Controller
             $bank_no = Bank::where('name', $bank->tree4_name)->first();
             $bank->no_bank = $bank_no->no_bank;
         }
-        return view('purchase.create', compact('suppliers', 'representatives', 'invoice_number', 'stocks', 'safes', 'banks', 'products'));
+        $currencies = Currency::active()->orderBy('code')->get();
+        $baseCurrency = Currency::base();
+
+        return view('purchase.create', compact('suppliers', 'representatives', 'invoice_number', 'stocks', 'safes', 'banks', 'products', 'currencies', 'baseCurrency'));
     }
 
     public function store(StorePurchaseRequest $request): RedirectResponse
@@ -65,6 +71,19 @@ class PurchaseInvoiceController extends Controller
         if ($request->supplier_id == null) {
             return back()->withErrors(['error' => 'المورد مطلوب']);
         }
+
+        $baseCurrency = Currency::base();
+        $currencyId = (int) ($request->input('currency_id') ?: $baseCurrency?->id);
+        $invoiceDate = $request->input('invoice_date') ?: today()->toDateString();
+        $rate = ExchangeRate::rateFor($currencyId, $invoiceDate);
+
+        if ($rate === null) {
+            return back()->withErrors(['currency_id' => 'لا يوجد سعر صرف لهذه العملة في هذا التاريخ'])->withInput();
+        }
+
+        $rateFloat = (float) $rate;
+        $totalAmount = (float) str_replace(',', '', (string) $request->get('total'));
+        $totalOriginal = $rateFloat > 0 ? round($totalAmount / $rateFloat, 2) : $totalAmount;
         
         // try {
             DB::beginTransaction();
@@ -91,6 +110,10 @@ class PurchaseInvoiceController extends Controller
                     'invoice_status' => $invoice_status,
                     'branch_id' => session('branch_id'),
                     'user_id' => Auth::id(),
+                    'base_currency_id' => $baseCurrency?->id,
+                    'currency_id' => $currencyId,
+                    'exchange_rate' => $rate,
+                    'total_original' => $totalOriginal,
                 ],
             );
 
@@ -514,6 +537,8 @@ class PurchaseInvoiceController extends Controller
             //     $this->restriction(4, 520100001, $request->total, 0, $constant_number, $purchase_invoice, 'فاتورة مشتريات عن طريق الاجل ');
             // }
 
+            Restriction::stampCurrency('purchase_invoice_id', $purchase_invoice->id, $currencyId, (string) $rate);
+
             DB::commit();
 
             if ($request->invoice_save_type == null) {
@@ -546,11 +571,37 @@ class PurchaseInvoiceController extends Controller
             $bank_no = Bank::where('name', $bank->tree4_name)->first();
             $bank->no_bank = $bank_no->no_bank;
         }
-        return view('purchase.edit', compact('purchase_invoice', 'suppliers', 'representatives', 'stocks', 'safes', 'banks', 'products'));
+        $currencies = Currency::active()->orderBy('code')->get();
+        $baseCurrency = Currency::base();
+
+        return view('purchase.edit', compact('purchase_invoice', 'suppliers', 'representatives', 'stocks', 'safes', 'banks', 'products', 'currencies', 'baseCurrency'));
     }
 
     public function update(UpdatePurchaseRequest $request, PurchaseInvoice $purchase_invoice): RedirectResponse
     {
+        $baseCurrency = Currency::base();
+        $oldCurrencyId = $purchase_invoice->currency_id;
+        $oldInvoiceDate = $purchase_invoice->invoice_date ? Carbon::parse($purchase_invoice->invoice_date)->toDateString() : null;
+        $oldRate = $purchase_invoice->exchange_rate;
+
+        $currencyId = (int) ($request->input('currency_id') ?: $baseCurrency?->id);
+        $invoiceDate = $request->input('invoice_date') ?: today()->toDateString();
+        $normalizedInvoiceDate = Carbon::parse($invoiceDate)->toDateString();
+
+        if ((int) $oldCurrencyId === $currencyId && $oldInvoiceDate === $normalizedInvoiceDate && $oldRate !== null) {
+            $rate = (string) $oldRate;
+        } else {
+            $rate = ExchangeRate::rateFor($currencyId, $invoiceDate);
+
+            if ($rate === null) {
+                return back()->withErrors(['currency_id' => 'لا يوجد سعر صرف لهذه العملة في هذا التاريخ'])->withInput();
+            }
+        }
+
+        $rateFloat = (float) $rate;
+        $totalAmount = (float) str_replace(',', '', (string) $request->get('total'));
+        $totalOriginal = $rateFloat > 0 ? round($totalAmount / $rateFloat, 2) : $totalAmount;
+
         try {
             DB::beginTransaction();
             $invoice_status = $request->deferend_amount != '' ? 0 : 1;
@@ -581,6 +632,10 @@ class PurchaseInvoiceController extends Controller
                     'invoice_status' => $invoice_status,
                     'branch_id' => session('branch_id'),
                     'user_id' => Auth::id(),
+                    'base_currency_id' => $baseCurrency?->id,
+                    'currency_id' => $currencyId,
+                    'exchange_rate' => $rate,
+                    'total_original' => $totalOriginal,
                 ],
             );
 
@@ -840,6 +895,8 @@ class PurchaseInvoiceController extends Controller
             //     $this->restriction(4, 520100001, $request->total, 0, $constant_number, $purchase_invoice, 'فاتورة مشتريات عن طريق الاجل ');
             // }
             
+            Restriction::stampCurrency('purchase_invoice_id', $purchase_invoice->id, $currencyId, (string) $rate);
+
             DB::commit();
 
             if ($request->invoice_save_type == null) {
@@ -991,14 +1048,14 @@ class PurchaseInvoiceController extends Controller
 
     public function print( $id)
     {
-        $purchase_invoice=PurchaseInvoice::with('supplier','stock')->find($id);
+        $purchase_invoice=PurchaseInvoice::with('supplier','stock','currency')->find($id);
         // $branch = Branch::find(session('branch_id'));
         return view('purchase.print', compact('purchase_invoice'));
     }
 
     public function viewPrint( $id)
     {
-         $purchase_invoice=PurchaseInvoice::with('supplier','stock')->find($id);
+         $purchase_invoice=PurchaseInvoice::with('supplier','stock','currency')->find($id);
         
         // $branch = Branch::find(session('branch_id'));
         return view('purchase.print_from_index', compact('purchase_invoice'));
