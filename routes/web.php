@@ -275,6 +275,7 @@ Route::put('sarf-kham-update/{id}', [SarfKhamEntagController::class, 'update'])
         // Purchase Invoice Route
         Route::resource(name: 'purchase_invoice', controller: PurchaseInvoiceController::class)->except(methods: ['show']);
         Route::post('purchase-invoice-search', action: [PurchaseInvoiceController::class, 'search'])->name(name: 'purchase-invoice-search');
+        Route::get('purchase-recipe-lines', [PurchaseInvoiceController::class, 'recipeLines'])->name('purchase.recipe.lines');
 
        
        

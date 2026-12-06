@@ -15,6 +15,8 @@ use App\Models\Restriction;
 use App\Models\StockDetail;
 use Illuminate\Http\Request;
 use App\Models\Representative;
+use App\Models\ProductUnits;
+use App\Models\ProductRecipe;
 use App\Models\PurchaseInvoice;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -56,6 +58,25 @@ class PurchaseInvoiceController extends Controller
         $banks = Tree4::where('tree3_code', '1203')->get();
         // category_id 1 => خام
         $products = Product::where('category_id',1)->with('stocks', 'units')->orderByDesc('id')->get();
+        $recipeProducts = Product::where('category_id', 2)
+            ->where('status', 1)
+            ->whereHas('recipe')
+            ->with('units')
+            ->orderBy('name')
+            ->get();
+        $recipeProductsData = $recipeProducts->map(function ($product) {
+            return [
+                'id' => $product->id,
+                'name' => $product->name,
+                'units' => $product->units->map(function ($unit) {
+                    return [
+                        'id' => $unit->id,
+                        'name' => $unit->name,
+                        'conversion_factor' => (float) $unit->pivot->conversion_factor,
+                    ];
+                })->values()->all(),
+            ];
+        })->values()->all();
         foreach ($banks as $bank) {
             $bank_no = Bank::where('name', $bank->tree4_name)->first();
             $bank->no_bank = $bank_no->no_bank;
@@ -63,7 +84,7 @@ class PurchaseInvoiceController extends Controller
         $currencies = Currency::active()->orderBy('code')->get();
         $baseCurrency = Currency::base();
 
-        return view('purchase.create', compact('suppliers', 'representatives', 'invoice_number', 'stocks', 'safes', 'banks', 'products', 'currencies', 'baseCurrency'));
+        return view('purchase.create', compact('suppliers', 'representatives', 'invoice_number', 'stocks', 'safes', 'banks', 'products', 'recipeProducts', 'recipeProductsData', 'currencies', 'baseCurrency'));
     }
 
     public function store(StorePurchaseRequest $request): RedirectResponse
@@ -983,6 +1004,106 @@ class PurchaseInvoiceController extends Controller
         }
 
         return response()->json(['success' => true, 'message' => 'تم تحديث الكمية بنجاح']);
+    }
+
+    public function recipeLines(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'product_id' => 'required|exists:products,id',
+            'qty' => 'required|numeric|gt:0',
+            'unit_id' => 'required|exists:units,id',
+            'stock_id' => 'nullable|exists:stocks,id',
+            'deduct_stock' => 'nullable',
+        ]);
+
+        $deductStock = $request->boolean('deduct_stock');
+        $productId = (int) $validated['product_id'];
+        $stockId = $validated['stock_id'] ?? null;
+
+        $recipe = ProductRecipe::with(['items.rawProduct', 'items.unit'])
+            ->where('product_id', $productId)
+            ->first();
+
+        if (!$recipe) {
+            return response()->json(['message' => 'لا توجد وصفة لهذا المنتج'], 422);
+        }
+
+        if ($recipe->items->isEmpty()) {
+            return response()->json(['message' => 'لا توجد مكونات في وصفة هذا المنتج'], 422);
+        }
+
+        $finalUnit = ProductUnits::where('product_id', $productId)
+            ->where('unit_id', $validated['unit_id'])
+            ->first();
+
+        $finalFactor = (float) ($finalUnit->conversion_factor ?? 1);
+        if ($finalFactor <= 0) {
+            $finalFactor = 1;
+        }
+
+        $baseQty = (float) $validated['qty'] * $finalFactor;
+        $rawProductIds = $recipe->items->pluck('raw_product_id')->unique()->values();
+        $rawUnits = ProductUnits::whereIn('product_id', $rawProductIds)
+            ->get()
+            ->keyBy(fn ($row) => $row->product_id . '_' . $row->unit_id);
+
+        $lines = [];
+        $fullyInStock = [];
+        $noPrice = [];
+
+        foreach ($recipe->items as $item) {
+            $rawProductId = (int) $item->raw_product_id;
+            $unitId = (int) $item->unit_id;
+            $rawUnit = $rawUnits->get($rawProductId . '_' . $unitId);
+            $conversionFactor = (float) ($rawUnit->conversion_factor ?? 1);
+            if ($conversionFactor <= 0) {
+                $conversionFactor = 1;
+            }
+
+            $name = $item->rawProduct->name ?? (string) $rawProductId;
+            $lineQty = (float) $item->qty * $baseQty;
+
+            if ($deductStock && $stockId) {
+                $wared = (float) StockDetail::where('product_id', $rawProductId)
+                    ->where('stock_id', $stockId)
+                    ->sum('wared');
+                $sader = (float) StockDetail::where('product_id', $rawProductId)
+                    ->where('stock_id', $stockId)
+                    ->sum('sader');
+                $available = ($wared - $sader) / $conversionFactor;
+                $lineQty -= $available;
+
+                if ($lineQty <= 0) {
+                    $fullyInStock[] = $name;
+                    continue;
+                }
+            }
+
+            $wasPositive = $lineQty > 0;
+            $lineQty = round($lineQty, 2);
+            if ($wasPositive && $lineQty == 0.0) {
+                $lineQty = 0.01;
+            }
+
+            $price = (float) ($rawUnit->price_purchase ?? 0);
+            if ($price == 0.0) {
+                $noPrice[] = $name;
+            }
+
+            $lines[] = [
+                'product_id' => $rawProductId,
+                'name' => $name,
+                'unit_id' => $unitId,
+                'qty' => $lineQty,
+                'price' => $price,
+            ];
+        }
+
+        return response()->json([
+            'lines' => $lines,
+            'fully_in_stock' => array_values(array_unique($fullyInStock)),
+            'no_price' => array_values(array_unique($noPrice)),
+        ]);
     }
 
     private function restriction($tree_id, $tree4_code, $madin, $dain, $constant_number, $purchase_invoice, $node): Restriction

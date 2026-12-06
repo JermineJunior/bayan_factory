@@ -291,6 +291,53 @@
             <div class="col-12 col-xl-8">
                 <div class="card">
                     <div class="card-body">
+                        <div class="border rounded p-3 mb-3">
+                            <div class="row align-items-end">
+                                <div class="col-md-4">
+                                    <div class="form-group mb-2">
+                                        <label for="recipe_product_id">المنتج (حسب الوصفة)</label>
+                                        <select id="recipe_product_id" class="form-control">
+                                            <option value="">-- اختر المنتج --</option>
+                                            @foreach ($recipeProducts as $recipeProduct)
+                                                <option value="{{ $recipeProduct->id }}">{{ $recipeProduct->name }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="form-group mb-2">
+                                        <label for="recipe_qty">الكمية</label>
+                                        <input type="number" id="recipe_qty" class="form-control" min="0.01" step="0.01" value="1">
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="form-group mb-2">
+                                        <label for="recipe_unit_id">الوحدة</label>
+                                        <select id="recipe_unit_id" class="form-control"></select>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="form-group mb-2">
+                                        <div class="form-check mt-4">
+                                            <input type="checkbox" id="deduct_stock" class="form-check-input">
+                                            <label class="form-check-label mr-3" for="deduct_stock">خصم المتوفر في المخزن</label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="form-group mb-2">
+                                        <button type="button" id="btn-fill-recipe" class="btn btn-primary btn-block">
+                                            تعبئة حسب الوصفة
+                                        </button>
+                                        <button type="button" id="btn-clear-items" class="btn btn-secondary btn-block mt-1">
+                                            مسح الأصناف
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="recipe-alert"></div>
+                        </div>
+
                         <input type="text" id="add-product" class="form-control"
                         style="display: none"
                             placeholder="قم بالبحث عن طريق الباركود أو اسم المنتج">
@@ -518,6 +565,158 @@
             $('#bank_id').select2();
             let addedProducts = [];
             let newArray=[];
+
+            const recipeProducts = @json($recipeProductsData);
+
+            const formatNumber = value => Number(value || 0).toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+            const unformatNumber = value => parseFloat(String(value).replace(/,/g, '')) || 0;
+
+            function escapeHtml(value) {
+                return String(value)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+
+            function showRecipeAlert(message, type = 'warning') {
+                $('#recipe-alert').html(`<div class="alert alert-${type} mb-0">${message}</div>`);
+            }
+
+            function populateRecipeUnits() {
+                const productId = $('#recipe_product_id').val();
+                const product = recipeProducts.find(item => String(item.id) === String(productId));
+                const $unit = $('#recipe_unit_id');
+
+                $unit.empty();
+
+                if (!product) {
+                    $unit.trigger('change.select2');
+                    return;
+                }
+
+                product.units.forEach(unit => {
+                    $unit.append(new Option(unit.name, unit.id, false, false));
+                });
+
+                const defaultUnit = product.units.find(unit => Number(unit.conversion_factor) === 1) || product.units[0];
+                if (defaultUnit) {
+                    $unit.val(String(defaultUnit.id));
+                }
+
+                $unit.trigger('change.select2');
+            }
+
+            function addPurchaseRow(data, overrides = {}) {
+                const tbody = $('#product-rows');
+                const rowCount = tbody.find('tr').length + 1;
+                const unitIndex = rowCount;
+                const units = data.units || [];
+                let selectedUnitId = overrides.unit_id !== undefined
+                    ? String(overrides.unit_id)
+                    : (units.length ? String(units[0].id) : '');
+                if (!units.some(unit => String(unit.id) === selectedUnitId)) {
+                    selectedUnitId = units.length ? String(units[0].id) : '';
+                }
+                const selectedUnit = units.find(unit => String(unit.id) === selectedUnitId) || units[0];
+                const defaultPrice = selectedUnit ? Number(selectedUnit.pivot.price_purchase) : 0;
+                const price = overrides.price !== undefined ? Number(overrides.price) : defaultPrice;
+                const qtyValue = overrides.qty !== undefined ? formatNumber(overrides.qty) : '1';
+                const qtyForTotal = overrides.qty !== undefined ? Number(overrides.qty) : 1;
+                const subTotal = price * qtyForTotal;
+                const unitOptions = units.map(unit => `
+                    <option value="${unit.id}" ${String(unit.id) === selectedUnitId ? 'selected' : ''}>${unit.name}</option>
+                `).join('');
+
+                const row = `
+                    <tr>
+                        <td>${rowCount}</td>
+                        <td>
+                            <input type="text" id="product_name_${unitIndex}" style="width:130px" name="product_name[${unitIndex}]" class="form-control product_name" value="${data.product.name}" readonly>
+                            <input type="hidden" id="product_id_${unitIndex}" name="product_id[${unitIndex}]" class="product_id" value="${data.product.id}">
+                        </td>
+                        <td>
+                            <select id="unit_id_${unitIndex}" class="form-control unit_id" style="width:120px" name="unit_id[${unitIndex}]" data-product-id="${data.product.id}">
+                                ${unitOptions}
+                            </select>
+                        </td>
+                        <td>
+                            <input type="text" id="qty_${unitIndex}" class="form-control qty" style="width:90px" name="qty[${unitIndex}]" value="${qtyValue}">
+                        </td>
+                        <td>
+                            <input type="text" id="bounce_${unitIndex}" class="form-control bounce" style="width:90px" name="bounce[${unitIndex}]" value="0">
+                        </td>
+                        <td>
+                            <input type="text" id="price_${unitIndex}" class="form-control price" style="width:120px" name="price[${unitIndex}]" value="${formatNumber(price)}">
+                        </td>
+                        <td>
+                            <input type="text" id="row_sub_total_${unitIndex}" class="form-control row_sub_total" style="width:130px" name="row_sub_total[${unitIndex}]" value="${formatNumber(subTotal)}" readonly>
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-danger remove-product"><i class="fa fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+
+                tbody.append(row);
+                attachCommaFormatter(`#price_${unitIndex}`);
+                attachCommaFormatter(`#qty_${unitIndex}`);
+                attachCommaFormatter(`#bounce_${unitIndex}`);
+                $(`#unit_id_${unitIndex}`).select2();
+
+                if (!addedProducts.includes(data.product.id)) {
+                    addedProducts.push(data.product.id);
+                }
+
+                $('.btn-add-invoice').each(function() {
+                    const $btn = $(this);
+                    if ($btn.data('id') == data.product.id) {
+                        $btn.addClass('btn-white disabled').removeClass('btn-primary');
+                    }
+                });
+
+                $(`#product_name_${unitIndex}`).rules('add', {
+                    required: true,
+                    messages: {
+                        required: "يرجى إدخال اسم المنتج"
+                    }
+                });
+
+                $(`#unit_id_${unitIndex}`).rules('add', {
+                    required: true,
+                    messages: {
+                        required: "يرجى اختيار الوحدة"
+                    }
+                });
+
+                $(`#qty_${unitIndex}`).rules('add', {
+                    required: true,
+                    messages: {
+                        required: "يرجى إدخال الكمية",
+                    }
+                });
+
+                $(`#price_${unitIndex}`).rules('add', {
+                    required: true,
+                    messages: {
+                        required: "يرجى إدخال السعر",
+                    }
+                });
+
+                $(`#row_sub_total_${unitIndex}`).rules('add', {
+                    required: true,
+                    messages: {
+                        required: "يرجى إدخال المجموع الفرعي",
+                    }
+                });
+
+                totalPrice();
+                return unitIndex;
+            }
 
             let debounceTimer;
             $('#add-product').on('input', function() {
@@ -1055,7 +1254,6 @@
                 const button = $(this);
                 const productId = button.data('id');
 
-                // ✅ تحقق من القائمة المؤقتة بدل الـ DOM
                 if (addedProducts.includes(productId)) {
                     notif({
                         msg: '⚠️ هذا المنتج موجود بالفعل في الفاتورة',
@@ -1078,96 +1276,9 @@
                     }),
                     success(data) {
                         if (data.success) {
-                            const tbody = $('#product-rows');
-                            const rowCount = tbody.find('tr').length + 1;
-                            const unitIndex = rowCount;
-                            
-
-                            const row = `
-                                <tr>
-                                    <td>${rowCount}</td>
-                                    <td>
-                                        <input type="text" id="product_name_${unitIndex}" style="width:130px" name="product_name[${unitIndex}]" class="form-control product_name" value="${data.product.name}" readonly>
-                                        <input type="hidden" id="product_id_${unitIndex}" name="product_id[${unitIndex}]" class="product_id" value="${data.product.id}">
-                                    </td>
-                                    <td>
-                                        <select id="unit_id_${unitIndex}" class="form-control unit_id" style="width:120px" name="unit_id[${unitIndex}]" data-product-id="${data.product.id}">
-                                            ${data.units.map(unit => `<option value="${unit.id}">${unit.name}</option>`).join('')}
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <input type="text" id="qty_${unitIndex}" class="form-control qty" style="width:90px" name="qty[${unitIndex}]" value="1">
-                                    </td>
-
-                                    <td>
-                                        <input type="text" id="bounce_${unitIndex}" class="form-control bounce" style="width:90px" name="bounce[${unitIndex}]" value="0">
-                                    </td>
-                                    {{-- <td>
-                                        <input type="date" name="expire_date[${unitIndex}]" id="expire_date${unitIndex}" class="form-control" value="${data.product.expire_date}">
-                                    </td> --}}
-                                    <td>
-                                        <input type="text" id="price_${unitIndex}" class="form-control price" style="width:120px" name="price[${unitIndex}]" value="${Number(data.units[0].pivot.price_purchase).toLocaleString('en-US', {minimumFractionDigits: 2,maximumFractionDigits: 2})}">
-                                    </td>
-                                    <td>
-                                        <input type="text" id="row_sub_total_${unitIndex}" class="form-control row_sub_total" style="width:130px" name="row_sub_total[${unitIndex}]" value="${Number(data.units[0].pivot.price_purchase).toLocaleString('en-US', {minimumFractionDigits: 2,maximumFractionDigits: 2})}" readonly>
-                                    </td>
-                                    <td>
-                                        <button type="button" class="btn btn-danger remove-product"><i class="fa fa-trash"></i></button>
-                                    </td>
-                                </tr>
-                            `;
-                            tbody.append(row);
-                            attachCommaFormatter(`#price_${unitIndex}`);
-                            attachCommaFormatter(`#qty_${unitIndex}`);
-                            attachCommaFormatter(`#bounce_${unitIndex}`);
-                            $('.unit_id').select2();
-                            button.addClass('btn-white disabled').removeClass(
-                                'btn-primary');
-
-                            $(`#product_name_${unitIndex}`).rules('add', {
-                                required: true,
-                                messages: {
-                                    required: "يرجى إدخال اسم المنتج"
-                                }
-                            });
-
-                            $(`#unit_id_${unitIndex}`).rules('add', {
-                                required: true,
-                                messages: {
-                                    required: "يرجى اختيار الوحدة"
-                                }
-                            });
-
-                            $(`#qty_${unitIndex}`).rules('add', {
-                                required: true,
-                                messages: {
-                                    required: "يرجى إدخال الكمية",
-                                }
-                            });
-
-                            // $(`#bounce_${unitIndex}`).rules('add', {
-                            //     required: true,
-                            //     messages: {
-                            //         required: "يجب ان يكون البونص على الاقل يساوي الصفر كاقل قيمة ممكنة",
-                            //     }
-                            // });
-
-                            $(`#price_${unitIndex}`).rules('add', {
-                                required: true,
-                                messages: {
-                                    required: "يرجى إدخال السعر",
-                                }
-                            });
-
-                            $(`#row_sub_total_${unitIndex}`).rules('add', {
-                                required: true,
-                                messages: {
-                                    required: "يرجى إدخال المجموع الفرعي",
-                                }
-                            });
-
-                            totalPrice();
+                            addPurchaseRow(data);
                         } else {
+                            addedProducts = addedProducts.filter(id => id !== productId);
                             notif({
                                 msg: data.message,
                                 type: 'error'
@@ -1175,12 +1286,193 @@
                         }
                     },
                     error() {
+                        addedProducts = addedProducts.filter(id => id !== productId);
                         notif({
                             msg: 'حدث خطأ ما، يرجى المحاولة لاحقًا',
                             type: 'error'
                         });
                     }
                 });
+            });
+
+            $('#recipe_product_id').on('change', populateRecipeUnits);
+            populateRecipeUnits();
+
+            $('#btn-fill-recipe').on('click', function() {
+                const productId = $('#recipe_product_id').val();
+                const qty = unformatNumber($('#recipe_qty').val());
+                const unitId = $('#recipe_unit_id').val();
+
+                if (!productId) {
+                    showRecipeAlert('يرجى اختيار المنتج', 'warning');
+                    return;
+                }
+                if (!qty || qty <= 0) {
+                    showRecipeAlert('يرجى إدخال كمية صحيحة', 'warning');
+                    return;
+                }
+                if (!unitId) {
+                    showRecipeAlert('يرجى اختيار الوحدة', 'warning');
+                    return;
+                }
+
+                const $button = $(this);
+                $button.prop('disabled', true);
+                $('#recipe-alert').empty();
+                $('#product-rows tr').removeClass('table-danger');
+                $('#product-rows .price').removeClass('border border-danger');
+
+                $.ajax({
+                    url: '{{ route('purchase.recipe.lines') }}',
+                    method: 'GET',
+                    dataType: 'json',
+                    data: {
+                        product_id: productId,
+                        qty: qty,
+                        unit_id: unitId,
+                        stock_id: $('#stock_id').val(),
+                        deduct_stock: $('#deduct_stock').is(':checked') ? 1 : 0
+                    },
+                    success(response) {
+                        const lines = response.lines || [];
+                        const fullyInStock = response.fully_in_stock || [];
+                        const noPrice = response.no_price || [];
+                        const mismatchNames = [];
+                        const failedNames = [];
+                        const noPriceProductIds = [];
+                        let index = 0;
+
+                        const finish = () => {
+                            totalPrice();
+                            $('#product-rows tr').each(function() {
+                                const $row = $(this);
+                                if (noPriceProductIds.includes(String($row.find('.product_id').val()))) {
+                                    $row.addClass('table-danger');
+                                    $row.find('.price').addClass('border border-danger');
+                                }
+                            });
+
+                            const alerts = [];
+                            if (noPrice.length) {
+                                alerts.push(`<div class="alert alert-warning mb-1">لا يوجد سعر شراء للمنتجات: ${noPrice.map(escapeHtml).join('، ')}</div>`);
+                            }
+                            if (fullyInStock.length) {
+                                alerts.push(`<div class="alert alert-info mb-1">المواد الموجودة بالكامل في المخزن: ${fullyInStock.map(escapeHtml).join('، ')}</div>`);
+                            }
+                            if (mismatchNames.length) {
+                                alerts.push(`<div class="alert alert-warning mb-1">لم يتم تعديل المنتجات لأنها موجودة بوحدة مختلفة: ${mismatchNames.map(escapeHtml).join('، ')}</div>`);
+                            }
+                            if (failedNames.length) {
+                                alerts.push(`<div class="alert alert-danger mb-1">تعذر إضافة: ${failedNames.map(escapeHtml).join('، ')}</div>`);
+                            }
+                            if (!alerts.length) {
+                                alerts.push('<div class="alert alert-success mb-1">تم تعبئة الأصناف حسب الوصفة.</div>');
+                            }
+
+                            $('#recipe-alert').html(alerts.join(''));
+                            $button.prop('disabled', false);
+                        };
+
+                        const fillNext = () => {
+                            if (index >= lines.length) {
+                                finish();
+                                return;
+                            }
+
+                            const line = lines[index++];
+                            const lineProductId = String(line.product_id);
+                            const lineUnitId = String(line.unit_id);
+                            let sameUnitRow = null;
+                            let differentUnitRow = null;
+
+                            $('#product-rows tr').each(function() {
+                                const $row = $(this);
+                                if (String($row.find('.product_id').val()) === lineProductId) {
+                                    if (String($row.find('.unit_id').val()) === lineUnitId) {
+                                        sameUnitRow = $row;
+                                    } else {
+                                        differentUnitRow = $row;
+                                    }
+                                }
+                            });
+
+                            if (sameUnitRow) {
+                                const oldQty = unformatNumber(sameUnitRow.find('.qty').val());
+                                const newQty = oldQty + Number(line.qty);
+                                const price = unformatNumber(sameUnitRow.find('.price').val());
+                                sameUnitRow.find('.qty').val(formatNumber(newQty));
+                                sameUnitRow.find('.row_sub_total').val(formatNumber(price * newQty));
+
+                                if (Number(line.price) === 0 && !noPriceProductIds.includes(lineProductId)) {
+                                    noPriceProductIds.push(lineProductId);
+                                }
+
+                                fillNext();
+                                return;
+                            }
+
+                            if (differentUnitRow) {
+                                if (!mismatchNames.includes(line.name)) {
+                                    mismatchNames.push(line.name);
+                                }
+                                fillNext();
+                                return;
+                            }
+
+                            $.ajax({
+                                url: '{{ route('invoice.getProduct') }}',
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                                },
+                                data: JSON.stringify({
+                                    product_id: line.product_id,
+                                    stock_id: $('#stock_id').val()
+                                }),
+                                success(data) {
+                                    if (data.success) {
+                                        addPurchaseRow(data, {
+                                            unit_id: line.unit_id,
+                                            qty: line.qty,
+                                            price: line.price
+                                        });
+
+                                        if (Number(line.price) === 0 && !noPriceProductIds.includes(lineProductId)) {
+                                            noPriceProductIds.push(lineProductId);
+                                        }
+                                    } else {
+                                        failedNames.push(line.name);
+                                    }
+                                    fillNext();
+                                },
+                                error() {
+                                    failedNames.push(line.name);
+                                    fillNext();
+                                }
+                            });
+                        };
+
+                        fillNext();
+                    },
+                    error(xhr) {
+                        const message = xhr.responseJSON && xhr.responseJSON.message
+                            ? escapeHtml(xhr.responseJSON.message)
+                            : 'حدث خطأ ما، يرجى المحاولة لاحقًا';
+                        showRecipeAlert(message, 'danger');
+                        $button.prop('disabled', false);
+                    }
+                });
+            });
+
+            $('#btn-clear-items').on('click', function() {
+                $('#product-rows').empty();
+                addedProducts = [];
+                $('.btn-add-invoice').each(function() {
+                    $(this).addClass('btn-primary').removeClass('btn-white disabled');
+                });
+                $('#recipe-alert').empty();
+                totalPrice();
             });
 
             $('#search').on('keyup', function() {
