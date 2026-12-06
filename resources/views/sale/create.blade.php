@@ -170,7 +170,7 @@
                                 <div class="form-group">
                                     <label for="invoice_date">تاريخ الفاتورة</label>
                                     <input type="date" name="invoice_date" id="invoice_date" class="form-control entry-date"
-                                        value="{{ old('invoice_date', \Carbon\Carbon::now()->toDateString()) }}" readonly>
+                                        value="{{ old('invoice_date', \Carbon\Carbon::now()->toDateString()) }}">
                                 </div>
                             </div>
                             <div class="col-md-2">

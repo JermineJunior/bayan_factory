@@ -141,7 +141,7 @@
                                 <div class="form-group">
                                     <label for="invoice_date">تاريخ الفاتورة</label>
                                     <input type="date" name="invoice_date" id="invoice_date" class="form-control entry-date"
-                                        value="{{ old('invoice_date', $sale_invoice_return->invoice_date) }}" readonly>
+                                        value="{{ old('invoice_date', $sale_invoice_return->invoice_date) }}">
                                 </div>
                             </div>
                             <div class="col-md-2">

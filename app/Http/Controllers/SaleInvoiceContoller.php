@@ -244,7 +244,7 @@ class SaleInvoiceContoller extends Controller
                         'tree4_code' => $tree4_customer->tree4_code, 
                         'madin' => $request->deferend_amount,
                         'dain' => 0,
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $note,
                         'constant_number' => $constant_number,
                         'type' => 1,
@@ -265,7 +265,7 @@ class SaleInvoiceContoller extends Controller
                         'tree4_code' => $tree4_customer->tree4_code, 
                         'madin' => $total,  // الحساب المدين
                         'dain' => 0, 
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 1,
@@ -283,7 +283,7 @@ class SaleInvoiceContoller extends Controller
                         'tree4_code' => $tree4_customer->tree4_code, 
                         'madin' => $total,  // الحساب المدين
                         'dain' => 0, 
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 1,
@@ -303,7 +303,7 @@ class SaleInvoiceContoller extends Controller
                         'tree4_code' => $tree4_customer->tree4_code, 
                         'madin' => $total,  // الحساب المدين
                         'dain' => 0, 
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 1,
@@ -324,7 +324,7 @@ class SaleInvoiceContoller extends Controller
                         'tree4_code' => $tree4_customer->tree4_code, 
                         'madin' => $total,  // الحساب المدين
                         'dain' => 0, 
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 1,
@@ -347,7 +347,7 @@ class SaleInvoiceContoller extends Controller
                         // 'tree4_code' => $tree4_customer->tree4_code, 
                         'madin' => $total,  // الحساب المدين
                         'dain' => 0, 
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 1,
@@ -368,7 +368,7 @@ class SaleInvoiceContoller extends Controller
                         // 'tree4_code' => $tree4_customer->tree4_code, 
                         'madin' => $total,  // الحساب المدين
                         'dain' => 0, 
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 1,
@@ -628,7 +628,7 @@ class SaleInvoiceContoller extends Controller
                         'tree4_code' => $tree4_customer->tree4_code, 
                         'madin' => $request->deferend_amount,
                         'dain' => 0,
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $note,
                         'constant_number' => $constant_number,
                         'type' => 1,
@@ -649,7 +649,7 @@ class SaleInvoiceContoller extends Controller
                         'tree4_code' => $tree4_customer->tree4_code, 
                         'madin' => $total,  // الحساب المدين
                         'dain' => 0, 
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 1,
@@ -667,7 +667,7 @@ class SaleInvoiceContoller extends Controller
                         'tree4_code' => $tree4_customer->tree4_code, 
                         'madin' => $total,  // الحساب المدين
                         'dain' => 0, 
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 1,
@@ -687,7 +687,7 @@ class SaleInvoiceContoller extends Controller
                         'tree4_code' => $tree4_customer->tree4_code, 
                         'madin' => $total,  // الحساب المدين
                         'dain' => 0, 
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 1,
@@ -708,7 +708,7 @@ class SaleInvoiceContoller extends Controller
                         'tree4_code' => $tree4_customer->tree4_code, 
                         'madin' => $total,  // الحساب المدين
                         'dain' => 0, 
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 1,
@@ -731,7 +731,7 @@ class SaleInvoiceContoller extends Controller
                         // 'tree4_code' => $tree4_customer->tree4_code, 
                         'madin' => $total,  // الحساب المدين
                         'dain' => 0, 
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 1,
@@ -752,7 +752,7 @@ class SaleInvoiceContoller extends Controller
                         // 'tree4_code' => $tree4_customer->tree4_code, 
                         'madin' => $total,  // الحساب المدين
                         'dain' => 0, 
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 1,
@@ -904,7 +904,7 @@ class SaleInvoiceContoller extends Controller
                 'tree4_code' => $tree4_code,
                 'madin' => $madin,
                 'dain' => $dain,
-                'date' => today(),
+                'date' => $sale_invoice->invoice_date ?? today(),
                 'node' => $node,
                 'constant_number' => $constant_number,
                 'type' => 1,
@@ -925,7 +925,7 @@ class SaleInvoiceContoller extends Controller
                 'tree4_code' => $tree4_code,
                 'madin' => $madin,
                 'dain' => $dain,
-                'date' => today(),
+                'date' => $sale_invoice->invoice_date ?? today(),
                 'node' => $node,
                 'constant_number' => $constant_number,
                 'type' => 1,

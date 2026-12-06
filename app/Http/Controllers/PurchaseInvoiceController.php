@@ -186,7 +186,7 @@ class PurchaseInvoiceController extends Controller
                         'tree4_code' => $tree4_supplier->tree4_code, 
                         'madin' => 0,
                         'dain' => $request->deferend_amount,  //الحساب الدائن
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $note,
                         'constant_number' => $constant_number,
                         'type' => 2,
@@ -206,7 +206,7 @@ class PurchaseInvoiceController extends Controller
                         'tree4_code' => $tree4_supplier->tree4_code, 
                         'madin' => 0,  
                         'dain' => $total,  // الحساب  الدائن
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 2,
@@ -224,7 +224,7 @@ class PurchaseInvoiceController extends Controller
                         'tree4_code' => $tree4_supplier->tree4_code, 
                         'madin' => 0,  
                         'dain' => $total, // الحساب الدائن
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 2,
@@ -244,7 +244,7 @@ class PurchaseInvoiceController extends Controller
                         'tree4_code' => $tree4_supplier->tree4_code, 
                         'madin' => 0,  
                         'dain' => $total,  // الحساب الدائن
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 2,
@@ -264,7 +264,7 @@ class PurchaseInvoiceController extends Controller
                         'tree4_code' => $tree4_supplier->tree4_code, 
                         'madin' => 0,  
                         'dain' => $total, // الحساب الدائن
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 2,
@@ -286,7 +286,7 @@ class PurchaseInvoiceController extends Controller
                         // 'tree4_code' => $tree4_supplier->tree4_code, 
                         'madin' => 0,
                         'dain' => $total,  // الحساب الدائن
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 2,
@@ -306,7 +306,7 @@ class PurchaseInvoiceController extends Controller
                         // 'tree4_code' => $tree4_supplier->tree4_code, 
                         'madin' => 0,  
                         'dain' => $total, // الحساب الدائن
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 2,
@@ -720,7 +720,7 @@ class PurchaseInvoiceController extends Controller
                         'tree4_code' => $tree4_supplier->tree4_code, 
                         'madin' => 0,
                         'dain' => $request->deferend_amount,  //الحساب الدائن
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $note,
                         'constant_number' => $constant_number,
                         'type' => 2,
@@ -740,7 +740,7 @@ class PurchaseInvoiceController extends Controller
                         'tree4_code' => $tree4_supplier->tree4_code, 
                         'madin' => 0,  
                         'dain' => $total,  // الحساب  الدائن
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 2,
@@ -758,7 +758,7 @@ class PurchaseInvoiceController extends Controller
                         'tree4_code' => $tree4_supplier->tree4_code, 
                         'madin' => 0,  
                         'dain' => $total, // الحساب الدائن
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 2,
@@ -778,7 +778,7 @@ class PurchaseInvoiceController extends Controller
                         'tree4_code' => $tree4_supplier->tree4_code, 
                         'madin' => 0,  
                         'dain' => $total,  // الحساب الدائن
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 2,
@@ -798,7 +798,7 @@ class PurchaseInvoiceController extends Controller
                         'tree4_code' => $tree4_supplier->tree4_code, 
                         'madin' => 0,  
                         'dain' => $total, // الحساب الدائن
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 2,
@@ -820,7 +820,7 @@ class PurchaseInvoiceController extends Controller
                         // 'tree4_code' => $tree4_supplier->tree4_code, 
                         'madin' => 0,
                         'dain' => $total,  // الحساب الدائن
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 2,
@@ -840,7 +840,7 @@ class PurchaseInvoiceController extends Controller
                         // 'tree4_code' => $tree4_supplier->tree4_code, 
                         'madin' => 0,  
                         'dain' => $total, // الحساب الدائن
-                        'date' => today(),
+                        'date' => $invoiceDate,
                         'node' => $bayan,
                         'constant_number' => $constant_number,
                         'type' => 2,
@@ -994,7 +994,7 @@ class PurchaseInvoiceController extends Controller
                 'tree4_code' => $tree4_code,
                 'madin' => $madin,
                 'dain' => $dain,
-                'date' => today(),
+                'date' => $purchase_invoice->invoice_date ?? today(),
                 'node' => $node,
                 'constant_number' => $constant_number,
                 'type' => 2,

@@ -47,7 +47,7 @@ class ExchangeRate extends Model
 
     public static function forDate(int $currencyId, $date): ?self
     {
-        $targetDate = Carbon::parse($date)->toDateString();
+        $targetDate = Carbon::parse($date)->toDateString();2
 
         $beforeOrOn = static::query()
             ->where('currency_id', $currencyId)
