@@ -75,10 +75,22 @@ class StockController extends Controller
         return back()->with('success_created', 'تمت اضافة البيانات بنجاح');
     }
 
-    public function show($id)
+    public function show($id): View
     {
-        $stock = Stock::with('products.stocks')->findOrFail($id);
-        return view('stock.show', compact('stock'));
+        $stock = Stock::with([
+            'products' => fn($query) => $query->with(['units', 'category'])->orderBy('name'),
+        ])->findOrFail($id);
+
+        $totalProducts = $stock->products->count();
+        $availableProducts = $stock->products->filter(fn($product) => $product->pivot->quantity > 0)->count();
+        $unavailableProducts = $totalProducts - $availableProducts;
+
+        return view('stock.show', compact(
+            'stock',
+            'totalProducts',
+            'availableProducts',
+            'unavailableProducts'
+        ));
     }
 
     public function update(UpdateStockRequest $request, Stock $stock): RedirectResponse

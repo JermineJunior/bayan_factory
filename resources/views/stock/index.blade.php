@@ -111,6 +111,10 @@
                                             </button>
                                         </td>
                                         <td>
+                                            <a href="{{ route('stock.show', $stock->id) }}"
+                                                class="btn btn-outline-primary btn-sm" title="عرض">
+                                                <i class="fa fa-eye"></i>
+                                            </a>
                                             @can('تعديل المخازن')
                                                 <a class="modal-effect btn btn-outline-success btn-sm"
                                                     data-effect="effect-super-scaled" data-toggle="modal" href="#editModal"
