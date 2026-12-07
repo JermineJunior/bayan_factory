@@ -18,6 +18,7 @@ use App\Models\SaleInvoice;
 use App\Models\SaleReturnDetail;
 use Illuminate\Http\Request;
 use App\Models\SaleInvoiceReturn;
+use App\Models\Customer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -82,6 +83,9 @@ class SaleInvoiceReturnController extends Controller
 
         $customers = Tree4::whereTree3_code(1205)->whereStatus(1)->get();
         $representatives = Tree4::where('tree3_code', '1206')->get();
+        $customerRepresentativeMap = Customer::whereNotNull('tree4_id')
+            ->whereNotNull('representative_id')
+            ->pluck('representative_id', 'tree4_id');
         $stocks = Stock::statusActive()->get();
         $safes = Tree4::where('tree3_code', '1202')->get();
         $banks = Tree4::where('tree3_code', '1203')->get();
@@ -126,7 +130,7 @@ class SaleInvoiceReturnController extends Controller
         $currencies = Currency::active()->orderBy('code')->get();
         $baseCurrency = Currency::base();
 
-        return view('sale_return.create', compact('customers', 'representatives', 'invoice_number', 'stocks', 'safes', 'banks', 'products', 'sale_invoice', 'returnable_details', 'prefilled_product_ids', 'currencies', 'baseCurrency'));
+        return view('sale_return.create', compact('customers', 'representatives', 'invoice_number', 'stocks', 'safes', 'banks', 'products', 'sale_invoice', 'returnable_details', 'prefilled_product_ids', 'currencies', 'baseCurrency', 'customerRepresentativeMap'));
     }
 
     public function store(StoreSaleInvoiceReturnRequest $request): RedirectResponse

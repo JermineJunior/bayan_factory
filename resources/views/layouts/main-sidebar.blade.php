@@ -250,7 +250,7 @@
                         </ul>
                     </li>
                 @endcanany
-                @canany(['قائمة الموردين', 'قائمة العملاء', 'قائمة المناديب'])
+                @canany(['قائمة الموردين', 'قائمة العملاء', 'قائمة المناديب', 'قائمة المناطق', 'قائمة انواع العملاء'])
                     <li class="slide">
                         <a class="side-menu__item" data-toggle="slide" href="{{ url('/' . ($page = '#')) }}"><svg
                                 xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 24 24">
@@ -266,6 +266,14 @@
                             @endcan
                             @can('قائمة العملاء')
                                 <li><a class="slide-item" href="{{ route('customer.index') }}">قائمة العملاء </a>
+                                </li>
+                            @endcan
+                            @can('قائمة المناطق')
+                                <li><a class="slide-item" href="{{ route('area.index') }}">المناطق </a>
+                                </li>
+                            @endcan
+                            @can('قائمة انواع العملاء')
+                                <li><a class="slide-item" href="{{ route('customer-type.index') }}">انواع العملاء </a>
                                 </li>
                             @endcan
                             @can('قائمة المناديب')

@@ -20,6 +20,7 @@ use App\Models\ProductStock;
 use Illuminate\Http\Request;
 use App\Models\ProductStocks;
 use App\Models\SaleInvoiceDetail;
+use App\Models\Customer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
@@ -52,6 +53,9 @@ class SaleInvoiceContoller extends Controller
 
         $customers = Tree4::whereTree3_code(1205)->whereStatus(1)->get();
         $representatives = Tree4::where('tree3_code', '1206')->get();
+        $customerRepresentativeMap = Customer::whereNotNull('tree4_id')
+            ->whereNotNull('representative_id')
+            ->pluck('representative_id', 'tree4_id');
         $stocks = Stock::statusActive()->get();
         $safes = Tree4::where('tree3_code', '1202')->get();
         $banks = Tree4::where('tree3_code', '1203')->get();
@@ -95,8 +99,8 @@ class SaleInvoiceContoller extends Controller
         $currencies = Currency::active()->orderBy('code')->get();
         $baseCurrency = Currency::base();
 
-        return view('sale.create', compact('customers', 'representatives', 'invoice_number', 
-        'stocks', 'safes', 'banks', 'products', 'currencies', 'baseCurrency'));
+        return view('sale.create', compact('customers', 'representatives', 'invoice_number',
+        'stocks', 'safes', 'banks', 'products', 'currencies', 'baseCurrency', 'customerRepresentativeMap'));
     }
 
     public function store(StoreSaleInvoiceRequest $request): View|RedirectResponse

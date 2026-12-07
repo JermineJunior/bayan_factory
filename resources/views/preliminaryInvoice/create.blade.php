@@ -1576,4 +1576,25 @@
             totalPrice();
         }
     </script>
+
+    <script>
+        (function() {
+            var customerRepresentativeMap = @json($customerRepresentativeMap ?? []);
+            function applyRepresentativePrefill() {
+                var customerId = $('#customer_id').val();
+                var repId = customerRepresentativeMap[customerId];
+                if (repId) {
+                    $('#representative_id').val(String(repId)).trigger('change');
+                }
+            }
+            $(document).ready(function() {
+                $('#customer_id').on('change', function() {
+                    applyRepresentativePrefill();
+                });
+                if ($('#customer_id').val()) {
+                    applyRepresentativePrefill();
+                }
+            });
+        })();
+    </script>
 @endsection

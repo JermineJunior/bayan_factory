@@ -11,6 +11,7 @@ use App\Models\Restriction;
 use App\Models\SaleInvoice;
 use App\Models\StockDetail;
 use App\Models\PreliminaryInvoice;
+use App\Models\Customer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\RedirectResponse;
@@ -38,12 +39,15 @@ class PreliminaryInvoiceController extends Controller
     
         $customers = Tree4::whereTree3_code(1205)->whereStatus(1)->get();
         $representatives = Tree4::whereTree3_code(1206)->whereStatus(1)->get();
+        $customerRepresentativeMap = Customer::whereNotNull('tree4_id')
+            ->whereNotNull('representative_id')
+            ->pluck('representative_id', 'tree4_id');
         // category_id = 2  منتج نهائى
         $products = Product::where('category_id',2)
         ->with('stocks', 'units')->orderBy('id','desc')
         ->where('status', 1)->get();
         $stocks = Stock::statusActive()->get();
-        return view('preliminaryInvoice.create', compact('customers', 'stocks', 'invoice_number', 'representatives', 'products'));
+        return view('preliminaryInvoice.create', compact('customers', 'stocks', 'invoice_number', 'representatives', 'products', 'customerRepresentativeMap'));
     }
 
     public function store(StorePreliminaryInvoiceRequest $request): RedirectResponse

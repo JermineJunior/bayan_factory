@@ -31,6 +31,8 @@ use App\Http\Controllers\SettingController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CurrencyController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\AreaController;
+use App\Http\Controllers\CustomerTypeController;
 use App\Http\Controllers\ExchangeRateController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\EatmadTalabControler;
@@ -248,12 +250,24 @@ Route::put('sarf-kham-update/{id}', [SarfKhamEntagController::class, 'update'])
             ->parameters(['product-type' => 'productType']);
         Route::post(uri: 'product-type/toggleStatus/{productType}', action: [ProductTypeController::class, 'toggleStatus'])->name(name: 'product-type.toggleStatus');
         // Customer Route
-        Route::resource(name: 'customer', controller: CustomerController::class)->except(methods: ['show', 'edit', 'create']);
+        Route::resource(name: 'customer', controller: CustomerController::class)->except(methods: ['show', 'edit']);
         Route::post(uri: 'customer/toggleStatus/{customer}', action: [CustomerController::class, 'toggleStatus'])->name(name: 'customer.toggleStatus');
         Route::post(uri: 'addCustomer', action: [CustomerController::class, 'addCustomer'])->name(name: 'add.customer');
         Route::get(uri: '/check-name-customer', action: [CustomerController::class, 'checkName'])->name(name: 'customer.checkName');
         Route::get(uri: '/check-email-customer', action: [CustomerController::class, 'checkEmail'])->name(name: 'customer.checkEmail');
         Route::get(uri: '/check-phone-customer', action: [CustomerController::class, 'checkPhone'])->name(name: 'customer.checkPhone');
+
+        // Area Route
+        Route::resource(name: 'area', controller: AreaController::class)->except(methods: ['show', 'edit', 'create']);
+        Route::post(uri: 'area/toggleStatus/{area}', action: [AreaController::class, 'toggleStatus'])->name(name: 'area.toggleStatus');
+        Route::post(uri: 'area/quick-store', action: [AreaController::class, 'quickStore'])->name(name: 'area.quick.store');
+
+        // Customer Type Route
+        Route::resource(name: 'customer-type', controller: CustomerTypeController::class)
+            ->except(methods: ['show', 'edit', 'create'])
+            ->parameters(['customer-type' => 'customerType']);
+        Route::post(uri: 'customer-type/toggleStatus/{customerType}', action: [CustomerTypeController::class, 'toggleStatus'])->name(name: 'customer-type.toggleStatus');
+        Route::post(uri: 'customer-type/quick-store', action: [CustomerTypeController::class, 'quickStore'])->name(name: 'customer-type.quick.store');
         // Bank Route
         Route::resource(name: 'bank', controller: BankContoller::class)->except(methods: ['show', 'edit', 'create']);
         Route::post(uri: 'bank/toggleStatus/{bank}', action: [BankContoller::class, 'toggleStatus'])->name(name: 'bank.toggleStatus');
