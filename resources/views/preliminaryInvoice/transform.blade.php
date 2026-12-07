@@ -69,12 +69,18 @@
         display: inline-table;
         }        
     </style>
+    @include('invoices.partials.styles')
 @endsection
 
 @section('content')
-    <form id="invoiceForm" action="{{ route('preliminaryInvoice.transform.store', $preliminaryInvoice->id) }}" method="POST">
+    <form id="invoiceForm" class="invoice-page-shell" action="{{ route('preliminaryInvoice.transform.store', $preliminaryInvoice->id) }}" method="POST">
         @csrf
         @method('POST')
+        @include('invoices.partials.hero', [
+            'eyebrow' => 'الفواتير المبدئية',
+            'title' => 'تحويل فاتورة مبدئية إلى مبيعات',
+            'subtitle' => 'راجع الأصناف والكميات ثم أكمل بيانات الدفع لتحويل الفاتورة.',
+        ])
         <div class="row">
             <div class="col-md-4">
                 <div class="col-md-12">

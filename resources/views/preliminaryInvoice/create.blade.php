@@ -82,11 +82,17 @@
         padding: 0 !important;
     }                    
     </style>
+    @include('invoices.partials.styles')
 @endsection
 
 @section('content')
-    <form id="invoiceForm" action="{{ route('preliminaryInvoice.store') }}" method="POST">
+    <form id="invoiceForm" class="invoice-page-shell" action="{{ route('preliminaryInvoice.store') }}" method="POST">
         @csrf
+        @include('invoices.partials.hero', [
+            'eyebrow' => 'الفواتير المبدئية',
+            'title' => 'فاتورة مبدئية جديدة',
+            'subtitle' => 'أدخل بيانات العميل والأصناف ثم راجع الإجماليات قبل الحفظ أو الطباعة.',
+        ])
         <div class="row">
             <div class="col-xl-12">
                 <div class="card">

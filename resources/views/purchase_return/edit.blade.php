@@ -81,6 +81,7 @@
         padding: 0 !important;
     }                
     </style>
+    @include('invoices.partials.styles')
 @endsection
 
 @section('page-header')
@@ -98,9 +99,14 @@
 
 @section('content')
 
-    <form id="invoiceForm" action="{{ route('purchase_invoice_return.update', $purchase_invoice_return->id) }}"
+    <form id="invoiceForm" class="invoice-page-shell" action="{{ route('purchase_invoice_return.update', $purchase_invoice_return->id) }}"
         method="POST">
         @csrf
+        @include('invoices.partials.hero', [
+            'eyebrow' => 'المرتجعات / مردودات المشتريات',
+            'title' => 'تعديل مردود مشتريات',
+            'subtitle' => 'حدّث بيانات المورد والأصناف المرتجعة ثم راجع الإجماليات قبل الحفظ.',
+        ])
         @method('PUT') 
         <div class="row">
             <div class="row">

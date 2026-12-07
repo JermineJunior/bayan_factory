@@ -84,11 +84,18 @@
         padding: 0 !important;
     }            
     </style>
+    @include('invoices.partials.styles')
 @endsection
 
 @section('content')
-    <form id="invoiceForm" action="{{ route('sale_invoice_return.store') }}" method="POST">
-        @csrf <div class="row row-sm">
+    <form id="invoiceForm" class="invoice-page-shell" action="{{ route('sale_invoice_return.store') }}" method="POST">
+        @csrf
+        @include('invoices.partials.hero', [
+            'eyebrow' => 'المرتجعات / مردودات المبيعات',
+            'title' => 'مردود مبيعات جديد',
+            'subtitle' => 'أدخل بيانات العميل والأصناف المرتجعة ثم راجع الإجماليات قبل الحفظ.',
+        ])
+        <div class="row row-sm">
             <div class="col-xl-12">
                 <div class="card">
                     <div class="card-header pb-0">

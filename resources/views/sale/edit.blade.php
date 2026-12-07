@@ -82,6 +82,7 @@
         padding: 0 !important;
     }                
     </style>
+    @include('invoices.partials.styles')
 @endsection
 
 @section('page-header')
@@ -99,8 +100,13 @@
 
 @section('content')
 
-    <form id="invoiceForm" action="{{ route('sale_invoice.update', $sale_invoice->id) }}" method="POST">
+    <form id="invoiceForm" class="invoice-page-shell" action="{{ route('sale_invoice.update', $sale_invoice->id) }}" method="POST">
         @csrf
+        @include('invoices.partials.hero', [
+            'eyebrow' => 'فواتير المبيعات',
+            'title' => 'تعديل فاتورة مبيعات',
+            'subtitle' => 'حدّث بيانات الفاتورة والأصناف ثم راجع الإجماليات قبل حفظ التعديلات.',
+        ])
         @method('PUT') <div class="row row-sm">
             <div class="row">
                 <div class="col-xl-12">

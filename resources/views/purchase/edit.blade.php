@@ -83,11 +83,17 @@
         padding: 0 !important;
     }          
     </style>
+    @include('invoices.partials.styles')
 @endsection
 
 @section('content')
-    <form id="invoiceForm" action="{{ route('purchase_invoice.update', $purchase_invoice->id) }}" method="POST">
+    <form id="invoiceForm" class="invoice-page-shell" action="{{ route('purchase_invoice.update', $purchase_invoice->id) }}" method="POST">
         @csrf
+        @include('invoices.partials.hero', [
+            'eyebrow' => 'المشتريات / فواتير الموردين',
+            'title' => 'تعديل فاتورة مشتريات',
+            'subtitle' => 'حدّث بيانات المورد والأصناف ثم راجع الإجماليات قبل حفظ التعديلات.',
+        ])
         @method('PUT')
         <div class="row">
             <div class="col-xl-12">

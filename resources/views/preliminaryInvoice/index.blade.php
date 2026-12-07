@@ -8,6 +8,7 @@
     <link href="{{ URL::asset('assets/plugins/datatable/css/responsive.dataTables.min.css') }}" rel="stylesheet">
     <!--Internal   Notify -->
     <link href="{{ URL::asset('assets/plugins/notify/css/notifIt.css') }}" rel="stylesheet" />
+    @include('invoices.partials.styles')
 @endsection
 
 @section('page-header')
@@ -24,8 +25,14 @@
     <!-- breadcrumb -->
 @endsection
 @section('content')
+    @include('invoices.partials.hero', [
+        'eyebrow' => 'الفواتير المبدئية',
+        'title' => 'فواتير مبدئية',
+        'subtitle' => 'تابع الفواتير المبدئية وحوّلها إلى مبيعات عند الجاهزية.',
+        'steps' => [],
+    ])
     <!-- row opened -->
-    <div class="row row-sm">
+    <div class="invoice-page-shell row row-sm">
         <div class="col-xl-12">
             <div class="card">
                 <div class="card-header pb-0">

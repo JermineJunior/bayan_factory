@@ -84,6 +84,7 @@
         padding: 0 !important;
     }            
     </style>
+    @include('invoices.partials.styles')
 @endsection
 
 {{-- @section('page-header')
@@ -100,8 +101,13 @@
 @endsection --}}
 
 @section('content')
-    <form id="invoiceForm" action="{{ route('purchase_invoice.store') }}" method="POST">
+    <form id="invoiceForm" class="invoice-page-shell" action="{{ route('purchase_invoice.store') }}" method="POST">
         @csrf
+        @include('invoices.partials.hero', [
+            'eyebrow' => 'المشتريات / فواتير الموردين',
+            'title' => 'فاتورة مشتريات جديدة',
+            'subtitle' => 'أدخل بيانات المورد والأصناف أو استخدم الاستلام بالوصفة، ثم راجع الإجماليات قبل الحفظ.',
+        ])
         <div class="row row-sm">
             <div class="col-xl-12">
                 <div class="card" style="margin-bottom: 0">

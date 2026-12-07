@@ -14,100 +14,602 @@
 
    
    <style>
-        .scrollable-card {
-            max-height: 400px;
-            /* أو أي ارتفاع يناسبك */
-            overflow-y: hidden;
-            /* نخفي الاسكرول افتراضيًا */
-            scrollbar-width: none;
-            /* لإخفاء الأسهم في فايرفوكس */
+        .sale-create-shell {
+            --sc-primary: #4f6bed;
+            --sc-primary-soft: #eef2ff;
+            --sc-ink: #1f2d3d;
+            --sc-muted: #7b8794;
+            --sc-border: #e6eaf2;
+            --sc-surface: #ffffff;
+            --sc-bg: #f6f8fc;
+            --sc-radius: 18px;
         }
 
-        /* إظهار الاسكرول عند الـ hover */
-        .scrollable-card:hover {
-            overflow-y: auto;
-            /* نعيده عند تمرير الماوس */
-            scrollbar-width: thin;
-            /* فايرفوكس */
-            scrollbar-color: #888 #f1f1f1;
-            /* ألوان الاسكرول */
+        .sale-create-shell .invoice-hero {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+            padding: 24px 26px;
+            margin-bottom: 18px;
+            color: #fff;
+            border-radius: var(--sc-radius);
+            background:
+                radial-gradient(circle at 10% 20%, rgba(255, 255, 255, .14), transparent 28%),
+                linear-gradient(135deg, #3f5bd9 0%, #5a73e8 55%, #7c8ff0 100%);
+            box-shadow: 0 16px 38px rgba(79, 107, 237, .24);
         }
 
-        /* تنسيق الاسكرول في كروم وباقي المتصفحات */
-        .scrollable-card::-webkit-scrollbar {
-            width: 8px;
-            display: none;
-            /* نخفيه افتراضيًا */
+        .sale-create-shell .hero-eyebrow {
+            display: inline-block;
+            margin-bottom: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .4px;
+            color: rgba(255, 255, 255, .78);
         }
 
-        .scrollable-card:hover::-webkit-scrollbar {
+        .sale-create-shell .invoice-hero h3 {
+            margin: 0 0 6px;
+            font-size: 24px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .sale-create-shell .invoice-hero p {
+            margin: 0;
+            max-width: 620px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, .78);
+        }
+
+        .sale-create-shell .hero-steps {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .sale-create-shell .hero-step {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 13px;
+            font-size: 12px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, .86);
+            border: 1px solid rgba(255, 255, 255, .2);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .1);
+            backdrop-filter: blur(4px);
+        }
+
+        .sale-create-shell .hero-step span {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            font-size: 11px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .2);
+        }
+
+        .sale-create-shell .section-card {
+            border: 0;
+            border-radius: var(--sc-radius);
+            background: var(--sc-surface);
+            box-shadow: 0 10px 30px rgba(31, 45, 61, .06);
+        }
+
+        .sale-create-shell .section-card > .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding: 18px 22px;
+            border-bottom: 1px solid var(--sc-border);
+            background: transparent;
+        }
+
+        .sale-create-shell .invoice-meta-card > .card-header {
             display: block;
-            /* نظهره عند hover */
         }
 
-        .scrollable-card::-webkit-scrollbar-track {
-            background: #f1f1f1;
+        .sale-create-shell .invoice-meta-card .section-heading {
+            margin-bottom: 12px;
         }
 
-        .scrollable-card::-webkit-scrollbar-thumb {
-            background: #888;
-            border-radius: 4px;
+        .sale-create-shell .section-heading {
+            display: flex;
+            align-items: center;
+            gap: 12px;
         }
 
-        .scrollable-card::-webkit-scrollbar-thumb:hover {
-            background: #555;
+        .sale-create-shell .section-heading h6 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--sc-ink);
         }
 
-        .content-info{
-        height: 30vh;
-        background: #ECF0FA63;
-        overflow: scroll;
+        .sale-create-shell .section-heading small {
+            display: block;
+            margin-top: 2px;
+            font-size: 11px;
+            color: var(--sc-muted);
         }
 
-        .content-total{
-        font-size: 16px;
-        padding: 6px 0;
-        display: grid;
+        .sale-create-shell .section-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            font-size: 16px;
+            color: var(--sc-primary);
+            border-radius: 13px;
+            background: var(--sc-primary-soft);
         }
 
-        .content-total input ,.content-info input{
-        /* height: 35px; */
+        .sale-create-shell .card-body {
+            padding: 20px 22px;
         }
 
-        .display-table{
-        display: inline-table;
+        .sale-create-shell .form-group {
+            margin-bottom: 16px;
         }
 
-    .dataTables_filter label{
-        margin: 0 !important;
-        padding: 0 !important;
-    }    
+        .sale-create-shell .form-group > label {
+            margin-bottom: 7px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #536174;
+        }
+
+        .sale-create-shell .required {
+            color: #e25555;
+        }
+
+        .sale-create-shell .form-control {
+            height: 44px;
+            border-color: var(--sc-border);
+            border-radius: 12px;
+            background: #fff;
+            color: var(--sc-ink);
+            font-size: 13px;
+            box-shadow: none;
+        }
+
+        .sale-create-shell textarea.form-control {
+            height: auto;
+        }
+
+        .sale-create-shell .form-control:focus {
+            border-color: #aab8f8;
+            box-shadow: 0 0 0 3px rgba(79, 107, 237, .1);
+        }
+
+        .sale-create-shell .form-control[readonly] {
+            background: #f8faff;
+        }
+
+        .sale-create-shell .select2-container--default .select2-selection--single {
+            height: 44px;
+            border-color: var(--sc-border);
+            border-radius: 12px;
+        }
+
+        .sale-create-shell .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 42px;
+            padding-right: 12px;
+            color: var(--sc-ink);
+            font-size: 13px;
+        }
+
+        .sale-create-shell .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 42px;
+        }
+
+        .sale-create-shell .entity-field {
+            display: flex;
+            align-items: stretch;
+            gap: 8px;
+        }
+
+        .sale-create-shell .entity-field .add-entity-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 44px;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            border-radius: 12px;
+        }
+
+        .sale-create-shell .products-card > .card-body,
+        .sale-create-shell .items-card > .card-body {
+            padding: 0;
+        }
+
+        .sale-create-shell .product-search-wrap {
+            padding: 16px 18px;
+            border-bottom: 1px solid var(--sc-border);
+            background: #fbfcff;
+        }
+
+        .sale-create-shell .search-box {
+            position: relative;
+        }
+
+        .sale-create-shell .search-box i {
+            position: absolute;
+            top: 50%;
+            right: 15px;
+            font-size: 14px;
+            color: #9aa5b5;
+            transform: translateY(-50%);
+            pointer-events: none;
+        }
+
+        .sale-create-shell .search-box .form-control {
+            padding-right: 42px;
+            background: #fff;
+        }
+
+        .sale-create-shell .product-list {
+            max-height: 610px;
+            overflow: auto;
+        }
+
+        .sale-create-shell .product-list table {
+            margin-bottom: 0;
+        }
+
+        .sale-create-shell .product-list thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            padding: 12px 14px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #667085;
+            border-top: 0;
+            border-bottom: 1px solid var(--sc-border);
+            background: #f8faff;
+            white-space: nowrap;
+        }
+
+        .sale-create-shell .product-list tbody td {
+            padding: 11px 14px;
+            font-size: 12px;
+            vertical-align: middle;
+            border-color: #f0f2f8;
+        }
+
+        .sale-create-shell .product-list tbody tr:hover {
+            background: #f8faff;
+        }
+
+        .sale-create-shell .btn-add-invoice {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            border-radius: 50%;
+            box-shadow: 0 6px 12px rgba(79, 107, 237, .2);
+        }
+
+        .sale-create-shell .btn-add-invoice.btn-white,
+        .sale-create-shell .btn-add-invoice.disabled {
+            box-shadow: none;
+            opacity: .55;
+        }
+
+        .sale-create-shell .items-toolbar {
+            padding: 16px 20px 0;
+        }
+
+        .sale-create-shell .error-message {
+            min-height: 0;
+        }
+
+        .sale-create-shell .content-info {
+            height: auto;
+            max-height: 47vh;
+            margin: 0 20px;
+            overflow: auto;
+            border: 1px solid #edf0f7;
+            border-radius: 14px;
+            background: #fff;
+        }
+
+        .sale-create-shell .items-table {
+            min-width: 760px;
+            margin-bottom: 0;
+        }
+
+        .sale-create-shell .items-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            padding: 11px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #667085;
+            border-top: 0;
+            border-bottom: 1px solid var(--sc-border);
+            background: #f8faff;
+            white-space: nowrap;
+        }
+
+        .sale-create-shell .items-table tbody td {
+            padding: 8px;
+            vertical-align: middle;
+            border-color: #f0f2f8;
+        }
+
+        .sale-create-shell .items-table .form-control {
+            height: 38px;
+            min-width: 75px;
+            border-radius: 10px;
+        }
+
+        .sale-create-shell .items-table .select2-container--default .select2-selection--single {
+            height: 38px;
+            border-radius: 10px;
+        }
+
+        .sale-create-shell .items-table .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 36px;
+        }
+
+        .sale-create-shell .items-table .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 36px;
+        }
+
+        .sale-create-shell .items-table .product_name {
+            min-width: 130px;
+            background: #f8faff;
+        }
+
+        .sale-create-shell .items-table .row_sub_total {
+            min-width: 105px;
+            background: #f8faff;
+            font-weight: 700;
+        }
+
+        .sale-create-shell .invoice-summary {
+            padding: 20px;
+            border-top: 1px solid var(--sc-border);
+            background: #fbfcff;
+        }
+
+        .sale-create-shell .summary-box {
+            height: 100%;
+            padding: 16px;
+            border: 1px solid var(--sc-border);
+            border-radius: 16px;
+            background: #fff;
+        }
+
+        .sale-create-shell .summary-title {
+            margin: 0 0 10px;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--sc-ink);
+        }
+
+        .sale-create-shell .summary-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 8px 0;
+            border-bottom: 1px dashed #e8ecf4;
+        }
+
+        .sale-create-shell .summary-row:last-child {
+            border-bottom: 0;
+        }
+
+        .sale-create-shell .summary-row > label {
+            margin: 0;
+            font-size: 12px;
+            font-weight: 600;
+            color: #5c6a7d;
+        }
+
+        .sale-create-shell .summary-row .form-control {
+            max-width: 180px;
+            height: 38px;
+            text-align: left;
+        }
+
+        .sale-create-shell .summary-row.total {
+            margin-top: 4px;
+            padding-top: 12px;
+        }
+
+        .sale-create-shell .summary-row.total > label {
+            color: var(--sc-ink);
+            font-weight: 700;
+        }
+
+        .sale-create-shell .summary-row.total .form-control {
+            color: #2638a6;
+            border-color: #c7d2fe;
+            background: #eef2ff;
+            font-weight: 700;
+        }
+
+        .sale-create-shell .tax-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-right: 8px;
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--sc-muted);
+        }
+
+        .sale-create-shell .tax-toggle input {
+            margin: 0;
+        }
+
+        .sale-create-shell .payment-fields {
+            display: grid;
+            grid-template-columns: minmax(115px, 1fr) minmax(105px, .9fr);
+            gap: 8px;
+            width: 100%;
+            max-width: 320px;
+        }
+
+        .sale-create-shell .payment-fields .form-control {
+            max-width: none;
+        }
+
+        .sale-create-shell .invoice-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 0 20px 20px;
+            background: #fbfcff;
+        }
+
+        .sale-create-shell .preview-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+            font-size: 12px;
+            font-weight: 600;
+            color: #5c6a7d;
+            cursor: pointer;
+        }
+
+        .sale-create-shell .preview-toggle input {
+            width: 17px;
+            height: 17px;
+            margin: 0;
+        }
+
+        .sale-create-shell .action-buttons {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sale-create-shell .action-buttons .btn {
+            padding: 10px 22px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .sale-create-shell .action-buttons .btn-primary {
+            box-shadow: 0 8px 18px rgba(79, 107, 237, .24);
+        }
+
+        .sale-create-shell .badge-soft {
+            padding: 7px 11px;
+            color: #4f5f72;
+            border-radius: 999px;
+            background: #f1f4fa;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        @media (max-width: 575.98px) {
+            .sale-create-shell .invoice-hero,
+            .sale-create-shell .section-card > .card-header,
+            .sale-create-shell .invoice-summary,
+            .sale-create-shell .invoice-actions {
+                padding-right: 16px;
+                padding-left: 16px;
+            }
+
+            .sale-create-shell .content-info {
+                margin-right: 12px;
+                margin-left: 12px;
+            }
+
+            .sale-create-shell .summary-row {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .sale-create-shell .summary-row .form-control,
+            .sale-create-shell .payment-fields {
+                max-width: none;
+                width: 100%;
+            }
+
+            .sale-create-shell .action-buttons {
+                width: 100%;
+            }
+
+            .sale-create-shell .action-buttons .btn {
+                flex: 1;
+            }
+        }
     </style>
+    @include('invoices.partials.styles')
 @endsection
 
-{{-- @section('page-header')
+@section('page-header')
     <!-- breadcrumb -->
     <div class="breadcrumb-header justify-content-between">
         <div class="my-auto">
-            <div class="d-flex">
+            <div class="d-flex align-items-center flex-wrap">
                 <h5 class="content-title mb-0 my-auto">إدارة فواتير المبيعات</h5>
                 <span class="text-muted mt-1 tx-13 mr-2 mb-0">/ فاتورة مبيعات جديدة</span>
             </div>
         </div>
+        <div class="my-auto">
+            <span class="badge badge-primary px-3 py-2" style="border-radius: 999px;">فاتورة جديدة</span>
+        </div>
     </div>
     <!-- breadcrumb -->
-@endsection --}}
+@endsection
 
 @section('content')
 
     <!-- row opened -->
 
-    <form id="invoiceForm" action="{{ route('sale_invoice.store') }}" method="POST">
-        @csrf
-        <div class="row">
+    <div class="invoice-page-shell sale-create-shell">
+        <form id="invoiceForm" action="{{ route('sale_invoice.store') }}" method="POST">
+            @csrf
+            <div class="invoice-hero">
+                <div>
+                    <span class="hero-eyebrow">نقطة بيع / مبيعات</span>
+                    <h3>فاتورة مبيعات جديدة</h3>
+                    <p>أدخل بيانات العميل، أضف الأصناف من القائمة، ثم راجع الإجماليات وبيانات الدفع قبل حفظ الفاتورة.</p>
+                </div>
+                <div class="hero-steps">
+                    <span class="hero-step"><span>1</span> بيانات الفاتورة</span>
+                    <span class="hero-step"><span>2</span> الأصناف</span>
+                    <span class="hero-step"><span>3</span> الدفع والحفظ</span>
+                </div>
+            </div>
+            <div class="row">
             <div class="col-12 col-xl-12">
-                <div class="card" style="margin-bottom: 0">
+                <div class="card section-card invoice-meta-card mb-3">
                     <div class="card-header">
+                        <div class="section-heading">
+                            <span class="section-icon"><i class="fa fa-file-text-o"></i></span>
+                            <div>
+                                <h6>بيانات الفاتورة</h6>
+                                <small>المعلومات الأساسية وبيانات العميل</small>
+                            </div>
+                        </div>
                         @if ($errors->any())
                             <div class="alert alert-outline-danger" role="alert">
                                 <button aria-label="Close" class="close" data-dismiss="alert" type="button">
@@ -124,11 +626,9 @@
                         @endif
 
                         @if (session()->has('error'))
-                            <script>
                             <div class="alert alert-danger">
                                 {{ session('error') }}
                             </div>
-                            </script>
                         @endif
 
                         @if (session()->has('success_created'))
@@ -166,16 +666,16 @@
                     </div>
                     <div class="card-body">
                         <div class="row">
-                            <div class="col-md-2">
+                            <div class="col-xl-3 col-md-6">
                                 <div class="form-group">
-                                    <label for="invoice_date">تاريخ الفاتورة</label>
+                                    <label for="invoice_date">تاريخ الفاتورة <span class="required">*</span></label>
                                     <input type="date" name="invoice_date" id="invoice_date" class="form-control entry-date"
                                         value="{{ old('invoice_date', \Carbon\Carbon::now()->toDateString()) }}">
                                 </div>
                             </div>
-                            <div class="col-md-2">
+                            <div class="col-xl-3 col-md-6">
                                 <div class="form-group">
-                                    <label for="currency_id">العملة</label>
+                                    <label for="currency_id">العملة <span class="required">*</span></label>
                                     <select name="currency_id" id="currency_id" class="form-control currency-select" required>
                                         @foreach ($currencies as $currency)
                                             <option value="{{ $currency->id }}"
@@ -189,23 +689,23 @@
                                     </select>
                                 </div>
                             </div>
-                            <div class="col-md-2">
+                            <div class="col-xl-3 col-md-6">
                                 <div class="form-group">
-                                    <label>سعر الصرف</label>
+                                    <label for="exchange_rate">سعر الصرف</label>
                                     <input type="text" class="form-control rate-input"
                                         value="{{ old('exchange_rate') }}" readonly>
                                 </div>
                             </div>
-                            <div class="col-md-2">
+                            <div class="col-xl-3 col-md-6">
                                 <div class="form-group">
                                     <label for="invoice_number">رقم الفاتورة</label>
                                     <input type="text" name="invoice_number" id="invoice_number" class="form-control"
                                         value="{{ $invoice_number }}" readonly>
                                 </div>
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-xl-3 col-md-6">
                                 <div class="form-group">
-                                    <label for="stock_id">المخزن</label>
+                                    <label for="stock_id">المخزن <span class="required">*</span></label>
                                     <select name="stock_id" id="stock_id" class="form-control">
                                         @foreach ($stocks as $stock)
                                             <option value="{{ $stock->id }}">{{ $stock->name }}</option>
@@ -213,18 +713,10 @@
                                     </select>
                                 </div>
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-xl-5 col-md-8">
                                 <div class="form-group">
-                                    <label for="customer_id">العميل</label>
-                                    <div class="d-flex align-items-start gap-1">
-                                        {{-- زر الإضافة --}}
-                                        <a class="modal-effect btn btn-outline-info" data-target="#customerModal"
-                                            data-toggle="modal" href="#customerModal" data-id=""
-                                            title="اضافة عميل جديد">
-                                            <i class="fa fa-plus"></i>
-                                        </a>
-
-                                        {{-- الحقل داخل div عشان يتحكم فيه بالعرض الكامل --}}
+                                    <label for="customer_id">العميل <span class="required">*</span></label>
+                                    <div class="entity-field">
                                         <div class="flex-grow-1">
                                             <select name="customer_id" id="customer_id" class="form-control select2">
                                                 <option value="">-- اختر اسم العميل --</option>
@@ -234,23 +726,22 @@
                                                 @endforeach
                                             </select>
 
-                                            {{-- خطأ التحقق تحت السلكت فقط --}}
                                             @error('customer_id')
                                                 <span class="text-danger small">{{ $message }}</span>
                                             @enderror
                                         </div>
+                                        <a class="modal-effect btn btn-outline-primary add-entity-btn" data-target="#customerModal"
+                                            data-toggle="modal" href="#customerModal" data-id=""
+                                            title="اضافة عميل جديد">
+                                            <i class="fa fa-plus"></i>
+                                        </a>
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-md-2">
+                            <div class="col-xl-2 col-md-6">
                                 <div class="form-group">
                                     <label for="representative_id">المندوب</label>
-                                    <div class="d-flex">
-                                        <a class="modal-effect btn btn-outline-info" data-target="#representativeModal"
-                                            data-toggle="modal" href="#representativeModal" data-id=""
-                                            title="اضافة مندوب جديد">
-                                            <i class="fa fa-plus">
-                                            </i></a>
+                                    <div class="entity-field">
                                         <select name="representative_id" id="representative_id" class="form-control">
                                             <option value="">-- اختر اسم المندوب -- </option>
                                             @foreach ($representatives as $representative)
@@ -258,34 +749,53 @@
                                                     {{ $representative->tree4_name }}</option>
                                             @endforeach
                                         </select>
+                                        <a class="modal-effect btn btn-outline-primary add-entity-btn" data-target="#representativeModal"
+                                            data-toggle="modal" href="#representativeModal" data-id=""
+                                            title="اضافة مندوب جديد">
+                                            <i class="fa fa-plus"></i>
+                                        </a>
                                     </div>
                                 </div>
                             </div>
-                             <div class="col-md-2">
+                            <div class="col-xl-2 col-md-6">
                                 <div class="form-group">
-                                    <label for="invoice_number">المستلم</label>
-                                    <input type="text" name="recipient_name" id="recipient_name" class="form-control"
-                                    >
-                                </div>                                
-                             </div>
-
+                                    <label for="recipient_name">المستلم</label>
+                                    <input type="text" name="recipient_name" id="recipient_name" class="form-control">
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div class="col-12 col-xl-4">
-                <div class="card">
-                    <div class="card-body scrollable-card">
-                        <input type="text" name="search" id="search" class="form-control search"
-                                placeholder="قم بالبحث هنا " style="display: none">
-                            <div class="table-responsive">
-                                <table class="table table-bordered table-hover" id="example1">
+            <div class="col-12 col-xl-4 mb-3 mb-xl-0">
+                <div class="card section-card products-card h-100">
+                    <div class="card-header">
+                        <div class="section-heading">
+                            <span class="section-icon"><i class="fa fa-cubes"></i></span>
+                            <div>
+                                <h6>البحث عن المنتجات</h6>
+                                <small>اختر صنفاً لإضافته إلى الفاتورة</small>
+                            </div>
+                        </div>
+                        <span class="badge-soft">{{ count($products) }} منتج</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="product-search-wrap">
+                            <div class="search-box">
+                                <i class="fa fa-search"></i>
+                                <input type="text" name="search" id="search" class="form-control search"
+                                    placeholder="ابحث باسم المنتج..." autocomplete="off">
+                            </div>
+                            <input type="text" id="add-product" class="form-control" style="display: none"
+                                placeholder="قم بالبحث عن طريق الباركود أو اسم المنتج">
+                        </div>
+                        <div class="table-responsive product-list">
+                            <table class="table table-hover" id="product-search-table">
                                 <thead>
                                     <tr>
                                         <th>#</th>
                                         <th>المنتج</th>
-                                        {{-- <th>المتوفر</th> --}}
                                         <th>المتوفر</th>
                                         <th></th>
                                     </tr>
@@ -293,16 +803,15 @@
                                 <tbody id="body_search">
                                     @foreach ($products as $product)
                                         <tr>
-                                            <th style="width: 7%;">{{ $loop->iteration }}</th>
-                                            <th>{{ $product->name }}</th>
-                                            {{-- <th>{{ $product->convertQuantity($product->stocks()->first()->pivot->quantity) }}
-                                            </th> --}}
-                                            <th>{{$product->available}}</th>
-                                            {{-- <th>{{ $product->convertQuantity($product->stocks->sum('pivot.quantity')) }} --}}
-                                            </th>
-                                            <th style="width: 10%; padding:4px"><a href="#" class="btn btn-primary btn-add-invoice "
-                                                    data-id="{{ $product->id }}"><i class="fa fa-plus"></i></a>
-                                            </th>
+                                            <td>{{ $loop->iteration }}</td>
+                                            <td>{{ $product->name }}</td>
+                                            <td>{{ $product->available }}</td>
+                                            <td class="text-center">
+                                                <a href="#" class="btn btn-primary btn-add-invoice"
+                                                    data-id="{{ $product->id }}" title="إضافة إلى الفاتورة">
+                                                    <i class="fa fa-plus"></i>
+                                                </a>
+                                            </td>
                                         </tr>
                                     @endforeach
                                 </tbody>
@@ -313,153 +822,142 @@
             </div>
 
             <div class="col-12 col-xl-8">
-                <div class="card">
+                <div class="card section-card items-card h-100">
+                    <div class="card-header">
+                        <div class="section-heading">
+                            <span class="section-icon"><i class="fa fa-shopping-cart"></i></span>
+                            <div>
+                                <h6>أصناف الفاتورة</h6>
+                                <small>راجع الكميات والأسعار وعدّلها قبل الحفظ</small>
+                            </div>
+                        </div>
+                        <span class="badge-soft">الأسعار قابلة للتعديل</span>
+                    </div>
                     <div class="card-body">
-                        <input type="text" id="add-product" class="form-control"
-                        style="display: none"
-                            placeholder="قم بالبحث عن طريق الباركود أو اسم المنتج">
-                        <div id="error-message" class="error-message"></div>
-                         <div class="col-md-12 content-info">
-                            <div class="table-responsive" style="padding-top: 5px;">
-                                <table class="table">
+                        <div class="items-toolbar">
+                            <div id="error-message" class="error-message"></div>
+                        </div>
+                        <div class="content-info">
+                            <div class="table-responsive">
+                                <table class="table items-table">
                                     <thead>
                                         <tr>
                                             <th>#</th>
                                             <th>الاسم</th>
                                             <th>الوحدة</th>
-                                            <th>الكمية</th> <!-- صغير -->
+                                            <th>الكمية</th>
                                             <th>البونص</th>
-                                            {{-- <th>تاريخ الصلاحية</th> --}}
-                                            <th>السعر</th> <!-- أكبر -->
-                                            <th>الإجمالي</th> <!-- أكبر -->
+                                            <th>السعر</th>
+                                            <th>الإجمالي</th>
                                             <th>حذف</th>
                                         </tr>
                                     </thead>
                                     <tbody id="product-rows"></tbody>
-                           
                                 </table>
-
                             </div>
                         </div>
-                        <div class="col-md-12" style="padding: 10px;">
-                            <table class="content-total" >
-                                <tbody class="display-table">
-                                   
-                                    <tr>
-                                        <td></td>
-                                        <th colspan="4">الاجمالي قبل الضريبة</th>
-                                        <td colspan="5"><input type="text" class="form-control sub_total text-left"
-                                                id="sub_total" name="sub_total"readonly>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                         <td></td>
-                                        <th colspan="5">
-                                            قيمة الضريبة (17%)
-                                            <label style="margin-right: 10px;">
-                                                <input type="checkbox" name="tax_status" 
-                                                id="apply_tax">
-                                                تطبيق الضريبة
+                        <div class="invoice-summary">
+                            <div class="row">
+                                <div class="col-xl-6 mb-3 mb-xl-0">
+                                    <div class="summary-box">
+                                        <h6 class="summary-title">ملخص الفاتورة</h6>
+                                        <div class="summary-row">
+                                            <label for="sub_total">الإجمالي قبل الضريبة</label>
+                                            <input type="text" class="form-control sub_total text-left"
+                                                id="sub_total" name="sub_total" readonly>
+                                        </div>
+                                        <div class="summary-row">
+                                            <label for="tax">
+                                                قيمة الضريبة (17%)
+                                                <span class="tax-toggle">
+                                                    <input type="checkbox" name="tax_status" id="apply_tax">
+                                                    تطبيق
+                                                </span>
                                             </label>
-                                        </th>
-                                        <td colspan="4">
                                             <input type="text" class="form-control tax input-sm text-left" id="tax" name="tax"
                                                 value="0.00" readonly>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td></td>
-                                        <th colspan="5">الخصم</th>
-                                        <td colspan="4"><input type="text" class="form-control discount text-left" 
+                                        </div>
+                                        <div class="summary-row">
+                                            <label for="discount">الخصم</label>
+                                            <input type="text" class="form-control discount text-left"
                                                 id="discount" name="discount" value="0.00">
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td></td>
-                                        <th colspan="5"> الاجمالي النهائي</th>
-                                        <td colspan="4"><input type="text" class="form-control total input-sm text-left"
-                                                id="total" name="total" readonly></td>
-                                    </tr>
-                                    <tr id="total-original-row" style="display: none;">
-                                        <td></td>
-                                        <th colspan="5">الإجمالي بالعملة المختارة</th>
-                                        <td colspan="4">
+                                        </div>
+                                        <div class="summary-row total">
+                                            <label for="total">الإجمالي النهائي</label>
+                                            <input type="text" class="form-control total input-sm text-left"
+                                                id="total" name="total" readonly>
+                                        </div>
+                                        <div class="summary-row" id="total-original-row" style="display: none;">
+                                            <label for="total_original_display">الإجمالي بالعملة المختارة</label>
                                             <input type="text" class="form-control input-sm text-left"
                                                 id="total_original_display" readonly>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td></td>
-                                        <th colspan="5">المدفوع كاش</th>
-                                        <td><select name="cash_name" id="cash_name" class="form-control input-sm"
-                                                style="width:100%">
-                                                @foreach ($safes as $safe)
-                                                    <option value="{{ $safe->id }}">{{ $safe->tree4_name }}
-                                                    </option>
-                                                @endforeach
-                                            </select></td>
-                                        <td colspan="4">
-                                            <input type="text" name="cash_amount_total" id="cash_amount_total"
-                                                class="form-control" placeholder="المبلغ نقداً">
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td></td>
-                                        <th colspan="5">المدفوع بالبنك</th>
-                                        <td><select name="bank_name" id="bank_name" class="form-control text-left"
-                                                style="width:100%">
-                                                @foreach ($banks as $bank)
-                                                    <option value="{{ $bank->id }}">{{ $bank->tree4_name }} -
-                                                        {{ $bank->no_bank }}
-                                                    </option>
-                                                @endforeach
-                                            </select>
-                                        </td>
-                                        <td colspan="4">
-                                            <input type="text" name="bank_amount_total" id="bank_amount_total"
-                                                class="form-control" placeholder="المبلغ بالبنك">
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td></td>
-                                        <th colspan="5">رقم العملية للاشعار</th>
-                                        <td colspan="4">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-xl-6">
+                                    <div class="summary-box payment-box">
+                                        <h6 class="summary-title">بيانات الدفع</h6>
+                                        <div class="summary-row">
+                                            <label for="cash_name">المدفوع كاش</label>
+                                            <div class="payment-fields">
+                                                <select name="cash_name" id="cash_name" class="form-control input-sm">
+                                                    @foreach ($safes as $safe)
+                                                        <option value="{{ $safe->id }}">{{ $safe->tree4_name }}
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                                <input type="text" name="cash_amount_total" id="cash_amount_total"
+                                                    class="form-control" placeholder="المبلغ نقداً">
+                                            </div>
+                                        </div>
+                                        <div class="summary-row">
+                                            <label for="bank_name">المدفوع بالبنك</label>
+                                            <div class="payment-fields">
+                                                <select name="bank_name" id="bank_name" class="form-control text-left">
+                                                    @foreach ($banks as $bank)
+                                                        <option value="{{ $bank->id }}">{{ $bank->tree4_name }} -
+                                                            {{ $bank->no_bank }}
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                                <input type="text" name="bank_amount_total" id="bank_amount_total"
+                                                    class="form-control" placeholder="المبلغ بالبنك">
+                                            </div>
+                                        </div>
+                                        <div class="summary-row">
+                                            <label for="process_no">رقم العملية للاشعار</label>
                                             <input type="number" name="process_no" id="process_no" class="form-control"
-                                                min="0" placeholder="رقم العملية للاشعار">
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td></td>
-                                        <th colspan="5"> الاجل</th>
-                                        <td colspan="4">
+                                                min="0" placeholder="رقم العملية">
+                                        </div>
+                                        <div class="summary-row total">
+                                            <label for="deferend_amount">الآجل</label>
                                             <input type="text" name="deferend_amount" id="deferend_amount"
-                                                class="form-control text-left" value="0.00" placeholder="المبلغ بالاجل" readonly>
-                                        </td>
-                                    </tr>
-
-                                </tbody>
-                            </table>
-
-                            <div class="col-12" style="text-align: end;padding-left:0">
-                                <span class="form-check-inline" 
-                                style="">  معاينه
-
-                                <input type="checkbox" class="form-check-input"
-                                 style="width:20px"
-                                    name="invoice_save_type">
-                                </span>                                
-                                <button type="submit" class="btn btn-primary" id="save-invoice">حفظ
-                                    الفاتورة</button>
-                                <a href="javascript:history.back()" class="btn btn-warning">
+                                                class="form-control text-left" value="0.00" placeholder="المبلغ بالآجل" readonly>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="invoice-actions">
+                            <label class="preview-toggle">
+                                <input type="checkbox" class="form-check-input" name="invoice_save_type">
+                                <span>معاينة قبل الحفظ</span>
+                            </label>
+                            <div class="action-buttons">
+                                <a href="javascript:history.back()" class="btn btn-outline-secondary">
                                     <i class="fa fa-arrow-right"></i>&nbsp;&nbsp;رجوع
                                 </a>
-                            </div>                            
+                                <button type="submit" class="btn btn-primary" id="save-invoice">
+                                    <i class="fa fa-save"></i>&nbsp;&nbsp;حفظ الفاتورة
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-    </form>
+        </form>
+    </div>
     </div>
     </div>
     </div>
@@ -1589,24 +2087,39 @@
                 });
             });
 
+            let searchTimer;
             $('#search').on('keyup', function() {
-                $.ajax({
-                    url: '{{ route('sale_invoice.search') }}',
-                    method: 'POST',
-                    headers: {
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    data: {
-                        search: $('#search').val(),
-                        stock_id: $('#stock_id').val(),
-                        type: 1,
-                    },
-                    success: function(result) {
-                        let tbody = $('#body_search');
-                        tbody.empty();
-                        tbody.append(result);
-                    }
-                })
+                clearTimeout(searchTimer);
+                const term = $(this).val().trim();
+                const tbody = $('#body_search');
+
+                if (!term) {
+                    return;
+                }
+
+                searchTimer = setTimeout(function() {
+                    $.ajax({
+                        url: '{{ route('sale_invoice.search') }}',
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        },
+                        data: {
+                            search: term,
+                            stock_id: $('#stock_id').val(),
+                            type: 1,
+                        },
+                        success: function(result) {
+                            if (typeof result === 'string') {
+                                tbody.html(result);
+                                return;
+                            }
+
+                            const message = $('<div>').text(result.message || 'لا توجد نتائج مطابقة').html();
+                            tbody.html(`<tr><td colspan="4" class="text-center text-muted py-4">${message}</td></tr>`);
+                        }
+                    });
+                }, 250);
             });
 
             $('#apply_tax').on('change', function() {

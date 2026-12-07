@@ -83,11 +83,17 @@
         padding: 0 !important;
     }                     
     </style>
+    @include('invoices.partials.styles')
 @endsection
 
 @section('content')
-    <form id="invoiceForm" action="{{ route('sale_invoice_return.update', $sale_invoice_return->id) }}" method="POST">
+    <form id="invoiceForm" class="invoice-page-shell" action="{{ route('sale_invoice_return.update', $sale_invoice_return->id) }}" method="POST">
         @csrf
+        @include('invoices.partials.hero', [
+            'eyebrow' => 'المرتجعات / مردودات المبيعات',
+            'title' => 'تعديل مردود مبيعات',
+            'subtitle' => 'حدّث بيانات العميل والأصناف المرتجعة ثم راجع الإجماليات قبل الحفظ.',
+        ])
         @method('PUT')
         <div class="row">
             <div class="col-xl-12">

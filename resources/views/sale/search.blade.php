@@ -1,13 +1,13 @@
 @foreach ($products as $product)
     <tr>
-        <th style="width: 7%;">{{ $loop->iteration }}</th>
-        <th>{{ $product->name }}</th>
-        {{-- <th>{{ $product->convertQuantity($product->stocks()->first()->pivot->quantity) }}
-        </th> --}}
-        {{-- <th>{{ $product->convertQuantity($product->stocks->sum('pivot.quantity')) }} --}}
-        </th>
-        <th style="width: 10%; padding:4px"><a href="#" class="btn btn-primary btn-add-invoice "
-                data-id="{{ $product->id }}"><i class="fa fa-plus"></i></a>
-        </th>
+        <td>{{ $loop->iteration }}</td>
+        <td>{{ $product->name }}</td>
+        <td>{{ $product->qty ?? $product->available }}</td>
+        <td class="text-center">
+            <a href="#" class="btn btn-primary btn-add-invoice" data-id="{{ $product->id }}"
+                title="إضافة إلى الفاتورة">
+                <i class="fa fa-plus"></i>
+            </a>
+        </td>
     </tr>
 @endforeach
