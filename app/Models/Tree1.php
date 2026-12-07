@@ -7,7 +7,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Tree1 extends Model
 {
-    protected $fillable = ['tree1_name', 'tree1_code'];
+    public $incrementing = false;
+
+    protected $keyType = 'int';
+
+    protected $fillable = ['id', 'tree1_name', 'tree1_code'];
 
     public function tree2(): HasMany
     {

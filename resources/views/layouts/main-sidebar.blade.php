@@ -412,18 +412,9 @@
                             <span class="side-menu__label">الدليل المحاسبي(فتح الحسابات)</span><i
                                 class="angle fe fe-chevron-down"></i></a>
                         <ul class="slide-menu">
-                            @can('المستوى الاول')
-                                <li><a class="slide-item" href="{{ route('tree1.index') }}">المستوى الاول </a></li>
-                            @endcan
-                            @can('المستوى الثاني')
-                                <li><a class="slide-item" href="{{ route('tree2.index') }}">المستوى الثاني </a></li>
-                            @endcan
-                            @can('المستوى الثالث')
-                                <li><a class="slide-item" href="{{ route('tree3.index') }}">المستوى الثالث </a></li>
-                            @endcan
-                            @can('المستوى الرابع')
-                                <li><a class="slide-item" href="{{ route('tree4.index') }}">المستوى الرابع </a></li>
-                            @endcan
+                            @canany(['المستوى الاول', 'المستوى الثاني', 'المستوى الثالث', 'المستوى الرابع'])
+                                <li><a class="slide-item" href="{{ route('chart.index') }}">دليل الحسابات </a></li>
+                            @endcanany
                             @can('ادارة الارصدة الافتتاحية')
                                 <li><a class="slide-item" href="{{ route('opening.index') }}"> إدارة الأرصدة
                                         الأفتتاحية

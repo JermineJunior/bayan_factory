@@ -11,10 +11,8 @@ use App\Http\Controllers\SafeController;
 use App\Http\Controllers\UnitController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\StockController;
-use App\Http\Controllers\Tree1Controller;
-use App\Http\Controllers\Tree2Controller;
-use App\Http\Controllers\Tree3Controller;
 use App\Http\Controllers\Tree4Controller;
+use App\Http\Controllers\ChartOfAccountsController;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\BurrenController;
 use App\Http\Controllers\OpeningContoller;
@@ -325,11 +323,26 @@ Route::put('sarf-kham-update/{id}', [SarfKhamEntagController::class, 'update'])
         Route::resource(name: 'sale_invoice_return', controller: SaleInvoiceReturnController::class)->except(methods: ['show']);
         Route::post(uri: 'sale_invoice/update_qty_product', action: [SaleInvoiceContoller::class, 'updateQtyProduct'])->name(name: 'sale_invoice.updateQty');
         Route::get('/sale_invoice/{id}/pdf', [SaleInvoiceContoller::class, 'generatePDF'])->name('sale_invoice.pdf');
-        // Tree Route For Account
-        Route::resource(name: 'tree1', controller: Tree1Controller::class)->only(methods: ['index', 'store', 'update']);
-        Route::resource(name: 'tree2', controller: Tree2Controller::class)->only(methods: ['index', 'store', 'update']);
-        Route::resource(name: 'tree3', controller: Tree3Controller::class)->only(methods: ['index', 'store', 'update']);
-        Route::resource(name: 'tree4', controller: Tree4Controller::class)->except(methods: ['create', 'edit', 'show']);
+        // Chart Of Accounts Routes
+        Route::get('chart', [ChartOfAccountsController::class, 'index'])->name('chart.index');
+        Route::get('chart/children', [ChartOfAccountsController::class, 'children'])->name('chart.children');
+        Route::get('chart/search', [ChartOfAccountsController::class, 'search'])->name('chart.search');
+        Route::post('chart', [ChartOfAccountsController::class, 'store'])->name('chart.store');
+        Route::put('chart/{level}/{id}', [ChartOfAccountsController::class, 'update'])
+            ->whereNumber('level')->whereNumber('id')->name('chart.update');
+        Route::delete('chart/{level}/{id}', [ChartOfAccountsController::class, 'destroy'])
+            ->whereNumber('level')->whereNumber('id')->name('chart.destroy');
+        Route::post('chart/tree4/{id}/toggle-status', [ChartOfAccountsController::class, 'toggleStatus'])
+            ->whereNumber('id')->name('chart.tree4.toggleStatus');
+
+        Route::get('tree1', \Illuminate\Routing\RedirectController::class)
+            ->defaults('destination', '/admin/chart')->defaults('status', 302);
+        Route::get('tree2', \Illuminate\Routing\RedirectController::class)
+            ->defaults('destination', '/admin/chart')->defaults('status', 302);
+        Route::get('tree3', \Illuminate\Routing\RedirectController::class)
+            ->defaults('destination', '/admin/chart')->defaults('status', 302);
+        Route::get('tree4', \Illuminate\Routing\RedirectController::class)
+            ->defaults('destination', '/admin/chart')->defaults('status', 302);
 
         Route::get('/tree4/filter', [Tree4Controller::class, 'filter'])->name('tree4.filter');
 

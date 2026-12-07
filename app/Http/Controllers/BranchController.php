@@ -184,13 +184,13 @@ class BranchController extends Controller
         } elseif ($user->can('الدفاتر المحاسبية')) {
             return redirect()->route('accountingBooks.index');
         } elseif ($user->can('المستوى الاول')) {
-            return redirect()->route('tree1.index');
+            return redirect()->route('chart.index');
         } elseif ($user->can('المستوى الثاني')) {
-            return redirect()->route('tree2.index');
+            return redirect()->route('chart.index');
         } elseif ($user->can('المستوى الثالث')) {
-            return redirect()->route('tree3.index');
+            return redirect()->route('chart.index');
         } elseif ($user->can('المستوى الرابع')) {
-            return redirect()->route('tree4.index');
+            return redirect()->route('chart.index');
         } elseif ($user->can('ادارة الارصدة الافتتاحية')) {
             return redirect()->route('opening.index');
         } elseif ($user->can('صلاحيات المستخدمين')) {
