@@ -84,4 +84,27 @@ class ExchangeRate extends Model
 
         return $match !== null ? static::formatRate($match->rate, false) : null;
     }
+
+    public static function usdRateFor($date): ?string
+    {
+        static $cache = [];
+
+        $reference = Currency::reference();
+
+        if (!$reference) {
+            return null;
+        }
+
+        $targetDate = Carbon::parse($date)->toDateString();
+        $cacheKey = $reference->id . '|' . $targetDate;
+
+        if (array_key_exists($cacheKey, $cache)) {
+            return $cache[$cacheKey];
+        }
+
+        $match = static::forDate($reference->id, $targetDate);
+        $cache[$cacheKey] = $match !== null ? static::formatRate($match->rate, false) : null;
+
+        return $cache[$cacheKey];
+    }
 }

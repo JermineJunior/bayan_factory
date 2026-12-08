@@ -10,10 +10,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SaleInvoice extends Model
 {
-    protected $fillable = ['customer_id','recipient_name','entage_status','sale_invoice_type', 'user_id', 'entag_ERF_id','representative_id', 'invoice_number', 'stock_id', 'invoice_date', 'sub_total_amount', 'discount_amount', 'tax_amount', 'tax_status', 'total_amount', 'process_no', 'status', 'deferend_amount', 'cash_name', 'bank_name', 'cash_amount_total', 'bank_amount_total', 'branch_id', 'invoice_status', 'base_currency_id', 'currency_id', 'exchange_rate', 'total_original'];
+    protected $fillable = ['customer_id','recipient_name','entage_status','sale_invoice_type', 'user_id', 'entag_ERF_id','representative_id', 'invoice_number', 'stock_id', 'invoice_date', 'sub_total_amount', 'discount_amount', 'tax_amount', 'tax_status', 'total_amount', 'process_no', 'status', 'deferend_amount', 'cash_name', 'bank_name', 'cash_amount_total', 'bank_amount_total', 'branch_id', 'invoice_status', 'base_currency_id', 'currency_id', 'exchange_rate', 'usd_rate', 'total_original'];
 
     protected $casts = [
         'exchange_rate' => 'decimal:8',
+        'usd_rate' => 'decimal:8',
         'total_original' => 'decimal:2',
     ];
 

@@ -8,11 +8,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Revenue extends Model
 {
-    protected $fillable = ['dain_id', 'cach_id', 'bank_id', 'cach_name', 'bank_name', 'note','branch_id', 'date', 'base_currency_id', 'currency_id', 'exchange_rate', 'cash_original', 'bank_original'];
+    protected $fillable = ['dain_id', 'cach_id', 'bank_id', 'cach_name', 'bank_name', 'note','branch_id', 'date', 'base_currency_id', 'currency_id', 'exchange_rate', 'usd_rate', 'cash_original', 'bank_original'];
 
     protected $casts = [
         'date' => 'date',
         'exchange_rate' => 'decimal:8',
+        'usd_rate' => 'decimal:8',
         'cash_original' => 'decimal:2',
         'bank_original' => 'decimal:2',
     ];

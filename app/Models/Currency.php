@@ -45,6 +45,22 @@ class Currency extends Model
         return $base;
     }
 
+    public static function reference(): ?self
+    {
+        static $reference = null;
+        static $resolved = false;
+
+        if (!$resolved) {
+            $reference = static::query()
+                ->where('code', 'USD')
+                ->where('is_active', true)
+                ->first();
+            $resolved = true;
+        }
+
+        return $reference;
+    }
+
     public function exchangeRates(): HasMany
     {
         return $this->hasMany(ExchangeRate::class);

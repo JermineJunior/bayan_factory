@@ -244,6 +244,11 @@
                                                     العملة: {{ $sale_invoice_return->currency->code }} | سعر الصرف: {{ \App\Models\ExchangeRate::formatRate($sale_invoice_return->exchange_rate) }} | الإجمالي: {{ number_format((float) $sale_invoice_return->total_original, $sale_invoice_return->currency->decimals ?? 2) }} {{ $sale_invoice_return->currency->code }}
                                                 </p>
                                             @endif
+                                            @if ($sale_invoice_return->usd_rate !== null && (int) $sale_invoice_return->currency_id !== (int) (\App\Models\Currency::reference()?->id))
+                                                <p class="text-muted" style="margin-top: 4px;">
+                                                    سعر الدولار بتاريخ العملية: {{ \App\Models\ExchangeRate::formatRate($sale_invoice_return->usd_rate) }}
+                                                </p>
+                                            @endif
                                             @if (GeneralSiteSettings('note'))
                                                 <div class="invoice-footer">
                                                     {!! nl2br(e(GeneralSiteSettings('note'))) !!}

@@ -71,6 +71,8 @@ class PurchaseInvoiceReturnController extends Controller
         }
 
         $rateFloat = (float) $rate;
+        $usdCurrencyId = Currency::reference()?->id;
+        $usdRate = ((int) $currencyId === (int) $usdCurrencyId) ? (string) $rate : ExchangeRate::usdRateFor($invoiceDate);
         $totalAmount = (float) str_replace(',', '', (string) $request->get('total'));
         $totalOriginal = $rateFloat > 0 ? round($totalAmount / $rateFloat, 2) : $totalAmount;
 
@@ -102,6 +104,7 @@ class PurchaseInvoiceReturnController extends Controller
                     'base_currency_id' => $baseCurrency?->id,
                     'currency_id' => $currencyId,
                     'exchange_rate' => $rate,
+                    'usd_rate' => $usdRate,
                     'total_original' => $totalOriginal,
                 ],
             );
@@ -313,7 +316,7 @@ class PurchaseInvoiceReturnController extends Controller
             //     $this->restriction(4, 520100001, $request->total, 0, $constant_number, $purchase_invoice_return, 'فاتورة مشتريات عن طريق الاجل ');
             // }
 
-            Restriction::stampCurrency('purchase_invoice_return_id', $purchase_invoice_return->id, $currencyId, (string) $rate);
+            Restriction::stampCurrency('purchase_invoice_return_id', $purchase_invoice_return->id, $currencyId, (string) $rate, $usdRate);
 
             DB::commit();
 
@@ -360,6 +363,7 @@ class PurchaseInvoiceReturnController extends Controller
         $oldCurrencyId = $purchase_invoice_return->currency_id;
         $oldInvoiceDate = $purchase_invoice_return->invoice_date ? Carbon::parse($purchase_invoice_return->invoice_date)->toDateString() : null;
         $oldRate = $purchase_invoice_return->exchange_rate;
+        $oldUsdRate = $purchase_invoice_return->usd_rate;
 
         $currencyId = (int) ($request->input('currency_id') ?: $baseCurrency?->id);
         $invoiceDate = $request->input('invoice_date') ?: today()->toDateString();
@@ -373,6 +377,13 @@ class PurchaseInvoiceReturnController extends Controller
             if ($rate === null) {
                 return back()->withErrors(['currency_id' => 'لا يوجد سعر صرف لهذه العملة في هذا التاريخ'])->withInput();
             }
+        }
+
+        $usdCurrencyId = Currency::reference()?->id;
+        if ($oldInvoiceDate === $normalizedInvoiceDate && $oldUsdRate !== null) {
+            $usdRate = (string) $oldUsdRate;
+        } else {
+            $usdRate = ((int) $currencyId === (int) $usdCurrencyId) ? (string) $rate : ExchangeRate::usdRateFor($invoiceDate);
         }
 
         $rateFloat = (float) $rate;
@@ -412,6 +423,7 @@ class PurchaseInvoiceReturnController extends Controller
                     'base_currency_id' => $baseCurrency?->id,
                     'currency_id' => $currencyId,
                     'exchange_rate' => $rate,
+                    'usd_rate' => $usdRate,
                     'total_original' => $totalOriginal,
                 ],
             );
@@ -673,7 +685,7 @@ class PurchaseInvoiceReturnController extends Controller
             //     $this->restriction(4, 520100001, $request->total, 0, $constant_number, $purchase_invoice_return, 'فاتورة مشتريات عن طريق الاجل ');
             // }
 
-            Restriction::stampCurrency('purchase_invoice_return_id', $purchase_invoice_return->id, $currencyId, (string) $rate);
+            Restriction::stampCurrency('purchase_invoice_return_id', $purchase_invoice_return->id, $currencyId, (string) $rate, $usdRate);
 
             DB::commit();
 

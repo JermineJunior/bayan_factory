@@ -58,6 +58,8 @@ class ExpenseController extends Controller
         }
 
         $rate = (float) $rate;
+        $usdCurrencyId = Currency::reference()?->id;
+        $usdRate = ((int) $currencyId === (int) $usdCurrencyId) ? (string) $rate : ExchangeRate::usdRateFor($date);
         $cashOriginal = (float) str_replace(',', '', (string) ($request->dain_name[0] ?? 0));
         $bankOriginal = (float) str_replace(',', '', (string) ($request->dain_name[1] ?? 0));
         $cashSdg = round($cashOriginal * $rate, 2);
@@ -85,6 +87,7 @@ class ExpenseController extends Controller
                 'base_currency_id' => $baseCurrency?->id,
                 'currency_id' => $currencyId,
                 'exchange_rate' => $rate,
+                'usd_rate' => $usdRate,
                 'cash_original' => $cashOriginal,
                 'bank_original' => $bankOriginal,
             ]);
@@ -114,6 +117,7 @@ class ExpenseController extends Controller
                         'base_currency_id' => $baseCurrency?->id,
                         'currency_id' => $currencyId,
                         'exchange_rate' => $rate,
+                        'usd_rate' => $usdRate,
                         'madin_original' => 0,
                         'dain_original' => $cashOriginal,
                     ]); 
@@ -134,6 +138,7 @@ class ExpenseController extends Controller
                         'base_currency_id' => $baseCurrency?->id,
                         'currency_id' => $currencyId,
                         'exchange_rate' => $rate,
+                        'usd_rate' => $usdRate,
                         'madin_original' => $cashOriginal,
                         'dain_original' => 0,
                     ]);                     
@@ -160,6 +165,7 @@ class ExpenseController extends Controller
                         'base_currency_id' => $baseCurrency?->id,
                         'currency_id' => $currencyId,
                         'exchange_rate' => $rate,
+                        'usd_rate' => $usdRate,
                         'madin_original' => 0,
                         'dain_original' => $bankOriginal,
                     ]); 
@@ -179,6 +185,7 @@ class ExpenseController extends Controller
                         'base_currency_id' => $baseCurrency?->id,
                         'currency_id' => $currencyId,
                         'exchange_rate' => $rate,
+                        'usd_rate' => $usdRate,
                         'madin_original' => $bankOriginal,
                         'dain_original' => 0,
                     ]); 
@@ -217,6 +224,7 @@ class ExpenseController extends Controller
         $oldCurrencyId = $expense->currency_id;
         $oldDate = $expense->date?->toDateString();
         $oldRate = $expense->exchange_rate;
+        $oldUsdRate = $expense->usd_rate;
         $currencyId = (int) $request->input('currency_id');
         $date = $request->input('date') ?: today()->toDateString();
 
@@ -230,6 +238,13 @@ class ExpenseController extends Controller
             }
 
             $rate = (float) $rate;
+        }
+
+        $usdCurrencyId = Currency::reference()?->id;
+        if ($oldDate === $date && $oldUsdRate !== null) {
+            $usdRate = (string) $oldUsdRate;
+        } else {
+            $usdRate = ((int) $currencyId === (int) $usdCurrencyId) ? (string) $rate : ExchangeRate::usdRateFor($date);
         }
 
         $cashOriginal = (float) str_replace(',', '', (string) ($request->dain_name[0] ?? 0));
@@ -262,6 +277,7 @@ class ExpenseController extends Controller
                 'base_currency_id' => $baseCurrency?->id,
                 'currency_id' => $currencyId,
                 'exchange_rate' => $rate,
+                'usd_rate' => $usdRate,
                 'cash_original' => $cashOriginal,
                 'bank_original' => $bankOriginal,
             ]);
@@ -293,6 +309,7 @@ class ExpenseController extends Controller
                         'base_currency_id' => $baseCurrency?->id,
                         'currency_id' => $currencyId,
                         'exchange_rate' => $rate,
+                        'usd_rate' => $usdRate,
                         'madin_original' => 0,
                         'dain_original' => $cashOriginal,
                     ]); 
@@ -313,6 +330,7 @@ class ExpenseController extends Controller
                         'base_currency_id' => $baseCurrency?->id,
                         'currency_id' => $currencyId,
                         'exchange_rate' => $rate,
+                        'usd_rate' => $usdRate,
                         'madin_original' => $cashOriginal,
                         'dain_original' => 0,
                     ]);                     
@@ -339,6 +357,7 @@ class ExpenseController extends Controller
                         'base_currency_id' => $baseCurrency?->id,
                         'currency_id' => $currencyId,
                         'exchange_rate' => $rate,
+                        'usd_rate' => $usdRate,
                         'madin_original' => 0,
                         'dain_original' => $bankOriginal,
                     ]); 
@@ -358,6 +377,7 @@ class ExpenseController extends Controller
                         'base_currency_id' => $baseCurrency?->id,
                         'currency_id' => $currencyId,
                         'exchange_rate' => $rate,
+                        'usd_rate' => $usdRate,
                         'madin_original' => $bankOriginal,
                         'dain_original' => 0,
                     ]); 

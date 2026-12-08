@@ -115,6 +115,8 @@ class SaleInvoiceContoller extends Controller
         }
 
         $rateFloat = (float) $rate;
+        $usdCurrencyId = Currency::reference()?->id;
+        $usdRate = ((int) $currencyId === (int) $usdCurrencyId) ? (string) $rate : ExchangeRate::usdRateFor($invoiceDate);
         $totalAmount = (float) str_replace(',', '', (string) $request->get('total'));
         $totalOriginal = $rateFloat > 0 ? round($totalAmount / $rateFloat, 2) : $totalAmount;
 
@@ -163,6 +165,7 @@ class SaleInvoiceContoller extends Controller
                     'base_currency_id' => $baseCurrency?->id,
                     'currency_id' => $currencyId,
                     'exchange_rate' => $rate,
+                    'usd_rate' => $usdRate,
                     'total_original' => $totalOriginal,
                 ],
             );
@@ -387,7 +390,7 @@ class SaleInvoiceContoller extends Controller
                 return back()->with('error', ' يوجد اجل العميل مطلوب!');
             }
 
-            Restriction::stampCurrency('sale_invoice_id', $sale_invoice->id, $currencyId, (string) $rate);
+            Restriction::stampCurrency('sale_invoice_id', $sale_invoice->id, $currencyId, (string) $rate, $usdRate);
 
             DB::commit();
 
@@ -454,6 +457,7 @@ class SaleInvoiceContoller extends Controller
         $oldCurrencyId = $sale_invoice->currency_id;
         $oldInvoiceDate = $sale_invoice->invoice_date ? Carbon::parse($sale_invoice->invoice_date)->toDateString() : null;
         $oldRate = $sale_invoice->exchange_rate;
+        $oldUsdRate = $sale_invoice->usd_rate;
 
         $currencyId = (int) ($request->input('currency_id') ?: $baseCurrency?->id);
         $invoiceDate = $request->input('invoice_date') ?: today()->toDateString();
@@ -467,6 +471,13 @@ class SaleInvoiceContoller extends Controller
             if ($rate === null) {
                 return back()->withErrors(['currency_id' => 'لا يوجد سعر صرف لهذه العملة في هذا التاريخ'])->withInput();
             }
+        }
+
+        $usdCurrencyId = Currency::reference()?->id;
+        if ($oldInvoiceDate === $normalizedInvoiceDate && $oldUsdRate !== null) {
+            $usdRate = (string) $oldUsdRate;
+        } else {
+            $usdRate = ((int) $currencyId === (int) $usdCurrencyId) ? (string) $rate : ExchangeRate::usdRateFor($invoiceDate);
         }
 
         $rateFloat = (float) $rate;
@@ -536,6 +547,7 @@ class SaleInvoiceContoller extends Controller
                     'base_currency_id' => $baseCurrency?->id,
                     'currency_id' => $currencyId,
                     'exchange_rate' => $rate,
+                    'usd_rate' => $usdRate,
                     'total_original' => $totalOriginal,
                 ],
             );
@@ -771,7 +783,7 @@ class SaleInvoiceContoller extends Controller
                 return back()->with('error', ' يوجد اجل العميل مطلوب!');
             }
 
-            Restriction::stampCurrency('sale_invoice_id', $sale_invoice->id, $currencyId, (string) $rate);
+            Restriction::stampCurrency('sale_invoice_id', $sale_invoice->id, $currencyId, (string) $rate, $usdRate);
 
             DB::commit();
 

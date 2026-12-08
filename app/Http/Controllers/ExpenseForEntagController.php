@@ -65,6 +65,8 @@ class ExpenseForEntagController extends Controller
         }
 
         $rate = (float) $rate;
+        $usdCurrencyId = Currency::reference()?->id;
+        $usdRate = ((int) $currencyId === (int) $usdCurrencyId) ? (string) $rate : ExchangeRate::usdRateFor($date);
         $cashOriginal = (float) str_replace(',', '', (string) ($request->dain_name[0] ?? 0));
         $bankOriginal = (float) str_replace(',', '', (string) ($request->dain_name[1] ?? 0));
         $cashSdg = round($cashOriginal * $rate, 2);
@@ -87,6 +89,7 @@ class ExpenseForEntagController extends Controller
                 'base_currency_id' => $baseCurrency?->id,
                 'currency_id' => $currencyId,
                 'exchange_rate' => $rate,
+                'usd_rate' => $usdRate,
                 'cash_original' => $cashOriginal,
                 'bank_original' => $bankOriginal,
             ]);
@@ -103,13 +106,13 @@ class ExpenseForEntagController extends Controller
                 $original = (float) str_replace(',', '', (string) $request->dain_name[$index]);
                 $amount = round($original * $rate, 2);
 
-                $this->restriction($dain->id, $dain->tree4_code, 0, $amount, $constant_number, $expense, $request->note, $baseCurrency?->id, $currencyId, $rate, $date, 0, $original);
+                $this->restriction($dain->id, $dain->tree4_code, 0, $amount, $constant_number, $expense, $request->note, $baseCurrency?->id, $currencyId, $rate, $usdRate, $date, 0, $original);
                 $sum += $amount;
                 $sumOriginal += $original;
             }
 
             $madin = Tree4::findOrFail($request->madin);
-            $this->restriction($madin->id, $madin->tree4_code, $sum, 0, $constant_number, $expense, $request->note, $baseCurrency?->id, $currencyId, $rate, $date, $sumOriginal, 0);
+            $this->restriction($madin->id, $madin->tree4_code, $sum, 0, $constant_number, $expense, $request->note, $baseCurrency?->id, $currencyId, $rate, $usdRate, $date, $sumOriginal, 0);
 
             DB::commit();
             return redirect()->route('expense.show', $expense->id);
@@ -130,6 +133,7 @@ class ExpenseForEntagController extends Controller
         $oldCurrencyId = $expense->currency_id;
         $oldDate = $expense->date?->toDateString();
         $oldRate = $expense->exchange_rate;
+        $oldUsdRate = $expense->usd_rate;
         $currencyId = (int) $request->input('currency_id');
         $date = $request->input('date') ?: today()->toDateString();
 
@@ -143,6 +147,13 @@ class ExpenseForEntagController extends Controller
             }
 
             $rate = (float) $rate;
+        }
+
+        $usdCurrencyId = Currency::reference()?->id;
+        if ($oldDate === $date && $oldUsdRate !== null) {
+            $usdRate = (string) $oldUsdRate;
+        } else {
+            $usdRate = ((int) $currencyId === (int) $usdCurrencyId) ? (string) $rate : ExchangeRate::usdRateFor($date);
         }
 
         $cashOriginal = (float) str_replace(',', '', (string) ($request->dain_name[0] ?? 0));
@@ -171,6 +182,7 @@ class ExpenseForEntagController extends Controller
                 'base_currency_id' => $baseCurrency?->id,
                 'currency_id' => $currencyId,
                 'exchange_rate' => $rate,
+                'usd_rate' => $usdRate,
                 'cash_original' => $cashOriginal,
                 'bank_original' => $bankOriginal,
             ]);
@@ -186,13 +198,13 @@ class ExpenseForEntagController extends Controller
                 $original = (float) str_replace(',', '', (string) $request->dain_name[$index]);
                 $amount = round($original * $rate, 2);
 
-                $this->restriction($dain->id, $dain->tree4_code, 0, $amount, $constant_number, $expense, $request->note, $baseCurrency?->id, $currencyId, $rate, $date, 0, $original);
+                $this->restriction($dain->id, $dain->tree4_code, 0, $amount, $constant_number, $expense, $request->note, $baseCurrency?->id, $currencyId, $rate, $usdRate, $date, 0, $original);
                 $sum += $amount;
                 $sumOriginal += $original;
             }
 
             $madin = Tree4::findOrFail($request->madin);
-            $this->restriction($madin->id, $madin->tree4_code, $sum, 0, $constant_number, $expense, $request->note, $baseCurrency?->id, $currencyId, $rate, $date, $sumOriginal, 0);
+            $this->restriction($madin->id, $madin->tree4_code, $sum, 0, $constant_number, $expense, $request->note, $baseCurrency?->id, $currencyId, $rate, $usdRate, $date, $sumOriginal, 0);
 
             DB::commit();
             return redirect()->route('expense.show', $expense->id);
@@ -215,7 +227,7 @@ class ExpenseForEntagController extends Controller
         }
     }
 
-    private function restriction($tree_id, $tree4_code, $madin, $dain, $constant_number, $expense, $node, $baseCurrencyId = null, $currencyId = null, $rate = 1, $date = null, $madinOriginal = 0, $dainOriginal = 0): Restriction
+    private function restriction($tree_id, $tree4_code, $madin, $dain, $constant_number, $expense, $node, $baseCurrencyId = null, $currencyId = null, $rate = 1, $usdRate = null, $date = null, $madinOriginal = 0, $dainOriginal = 0): Restriction
     {
         return Restriction::create(
             attributes: [
@@ -233,6 +245,7 @@ class ExpenseForEntagController extends Controller
                 'base_currency_id' => $baseCurrencyId,
                 'currency_id' => $currencyId,
                 'exchange_rate' => $rate,
+                'usd_rate' => $usdRate,
                 'madin_original' => $madinOriginal,
                 'dain_original' => $dainOriginal,
             ],

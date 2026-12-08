@@ -72,6 +72,12 @@
                                             {{ number_format($revenue->cach_name + $revenue->bank_name, 2) }} SDG
                                         </small>
                                     @endif
+                                    @if ($revenue->usd_rate !== null && (int) $revenue->currency_id !== (int) (\App\Models\Currency::reference()?->id))
+                                        <br>
+                                        <small class="text-muted">
+                                            سعر الدولار بتاريخ العملية: {{ \App\Models\ExchangeRate::formatRate($revenue->usd_rate) }}
+                                        </small>
+                                    @endif
                                 </td>
                             </tr>
                             <tr>

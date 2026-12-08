@@ -8,10 +8,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SaleInvoiceReturn extends Model
 {
-    protected $fillable = ['customer_id', 'sale_invoice_id', 'representative_id', 'user_id', 'invoice_date', 'stock_id', 'invoice_number', 'total_amount', 'sub_total_amount', 'tax_amount', 'tax_status', 'discount_amount', 'status', 'bank_name', 'cash_name', 'cash_amount_total', 'bank_amount_total', 'process_no', 'deferend_amount', 'branch_id', 'invoice_status', 'base_currency_id', 'currency_id', 'exchange_rate', 'total_original'];
+    protected $fillable = ['customer_id', 'sale_invoice_id', 'representative_id', 'user_id', 'invoice_date', 'stock_id', 'invoice_number', 'total_amount', 'sub_total_amount', 'tax_amount', 'tax_status', 'discount_amount', 'status', 'bank_name', 'cash_name', 'cash_amount_total', 'bank_amount_total', 'process_no', 'deferend_amount', 'branch_id', 'invoice_status', 'base_currency_id', 'currency_id', 'exchange_rate', 'usd_rate', 'total_original'];
 
     protected $casts = [
         'exchange_rate' => 'decimal:8',
+        'usd_rate' => 'decimal:8',
         'total_original' => 'decimal:2',
     ];
 

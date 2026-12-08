@@ -58,6 +58,8 @@ class RevenueController extends Controller
         }
 
         $rate = (float) $rate;
+        $usdCurrencyId = Currency::reference()?->id;
+        $usdRate = ((int) $currencyId === (int) $usdCurrencyId) ? (string) $rate : ExchangeRate::usdRateFor($date);
         $cashOriginal = (float) str_replace(',', '', (string) ($request->madin_name[0] ?? 0));
         $bankOriginal = (float) str_replace(',', '', (string) ($request->madin_name[1] ?? 0));
         $cashSdg = round($cashOriginal * $rate, 2);
@@ -85,6 +87,7 @@ class RevenueController extends Controller
                 'base_currency_id' => $baseCurrency?->id,
                 'currency_id' => $currencyId,
                 'exchange_rate' => $rate,
+                'usd_rate' => $usdRate,
                 'cash_original' => $cashOriginal,
                 'bank_original' => $bankOriginal,
             ]);
@@ -116,6 +119,7 @@ class RevenueController extends Controller
                         'base_currency_id' => $baseCurrency?->id,
                         'currency_id' => $currencyId,
                         'exchange_rate' => $rate,
+                        'usd_rate' => $usdRate,
                         'madin_original' => $cashOriginal,
                         'dain_original' => 0,
                     ]); 
@@ -135,6 +139,7 @@ class RevenueController extends Controller
                         'base_currency_id' => $baseCurrency?->id,
                         'currency_id' => $currencyId,
                         'exchange_rate' => $rate,
+                        'usd_rate' => $usdRate,
                         'madin_original' => 0,
                         'dain_original' => $cashOriginal,
                     ]);                     
@@ -161,6 +166,7 @@ class RevenueController extends Controller
                         'base_currency_id' => $baseCurrency?->id,
                         'currency_id' => $currencyId,
                         'exchange_rate' => $rate,
+                        'usd_rate' => $usdRate,
                         'madin_original' => $bankOriginal,
                         'dain_original' => 0,
                     ]); 
@@ -180,6 +186,7 @@ class RevenueController extends Controller
                         'base_currency_id' => $baseCurrency?->id,
                         'currency_id' => $currencyId,
                         'exchange_rate' => $rate,
+                        'usd_rate' => $usdRate,
                         'madin_original' => 0,
                         'dain_original' => $bankOriginal,
                     ]); 
@@ -233,6 +240,7 @@ class RevenueController extends Controller
         $oldCurrencyId = $revenue->currency_id;
         $oldDate = $revenue->date?->toDateString();
         $oldRate = $revenue->exchange_rate;
+        $oldUsdRate = $revenue->usd_rate;
         $currencyId = (int) $request->input('currency_id');
         $date = $request->input('date') ?: today()->toDateString();
 
@@ -246,6 +254,13 @@ class RevenueController extends Controller
             }
 
             $rate = (float) $rate;
+        }
+
+        $usdCurrencyId = Currency::reference()?->id;
+        if ($oldDate === $date && $oldUsdRate !== null) {
+            $usdRate = (string) $oldUsdRate;
+        } else {
+            $usdRate = ((int) $currencyId === (int) $usdCurrencyId) ? (string) $rate : ExchangeRate::usdRateFor($date);
         }
 
         $cashOriginal = (float) str_replace(',', '', (string) ($request->madin_name[0] ?? 0));
@@ -277,6 +292,7 @@ class RevenueController extends Controller
                 'base_currency_id' => $baseCurrency?->id,
                 'currency_id' => $currencyId,
                 'exchange_rate' => $rate,
+                'usd_rate' => $usdRate,
                 'cash_original' => $cashOriginal,
                 'bank_original' => $bankOriginal,
             ]);
@@ -310,6 +326,7 @@ class RevenueController extends Controller
                         'base_currency_id' => $baseCurrency?->id,
                         'currency_id' => $currencyId,
                         'exchange_rate' => $rate,
+                        'usd_rate' => $usdRate,
                         'madin_original' => $cashOriginal,
                         'dain_original' => 0,
                     ]); 
@@ -329,6 +346,7 @@ class RevenueController extends Controller
                         'base_currency_id' => $baseCurrency?->id,
                         'currency_id' => $currencyId,
                         'exchange_rate' => $rate,
+                        'usd_rate' => $usdRate,
                         'madin_original' => 0,
                         'dain_original' => $cashOriginal,
                     ]);                     
@@ -355,6 +373,7 @@ class RevenueController extends Controller
                         'base_currency_id' => $baseCurrency?->id,
                         'currency_id' => $currencyId,
                         'exchange_rate' => $rate,
+                        'usd_rate' => $usdRate,
                         'madin_original' => $bankOriginal,
                         'dain_original' => 0,
                     ]); 
@@ -374,6 +393,7 @@ class RevenueController extends Controller
                         'base_currency_id' => $baseCurrency?->id,
                         'currency_id' => $currencyId,
                         'exchange_rate' => $rate,
+                        'usd_rate' => $usdRate,
                         'madin_original' => 0,
                         'dain_original' => $bankOriginal,
                     ]); 
