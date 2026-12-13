@@ -13,4 +13,15 @@ class Tree4 extends Model
     {
         return $this->belongsTo(Tree3::class);
     }
+
+    public static function tree3IdForCode(int $code): int
+    {
+        $id = Tree3::query()->where('tree3_code', $code)->value('id');
+
+        if (!$id) {
+            throw new \RuntimeException('Tree3 account not found for code ' . $code);
+        }
+
+        return (int) $id;
+    }
 }

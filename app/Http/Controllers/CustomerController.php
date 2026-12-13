@@ -262,13 +262,12 @@ class CustomerController extends Controller
 
     private function createTree4Account(string $name): Tree4
     {
-        $tree4 = Tree4::whereTree3_code(1205)->orderBy('id', 'DESC')->first();
-        $tree4_code = $tree4 ? $tree4->tree4_code + 1 : '120500001';
+        $maxCode = (int) Tree4::where('tree3_code', 1205)->max('tree4_code');
 
         return Tree4::create([
             'tree4_name' => $name,
-            'tree4_code' => $tree4_code,
-            'tree3_id' => 12,
+            'tree4_code' => $maxCode ? $maxCode + 1 : 120500001,
+            'tree3_id' => Tree4::tree3IdForCode(1205),
             'tree3_code' => 1205,
             'user_id' => Auth::id(),
         ]);

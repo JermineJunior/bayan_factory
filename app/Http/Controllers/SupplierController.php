@@ -41,14 +41,13 @@ class SupplierController extends Controller
                 ],
             );
 
-            $tree4 = Tree4::whereTree3_code(2301)->orderBy('id', 'DESC')->first();
-            $tree4_code = $tree4 ? $tree4->tree4_code + 1 : '230100001';
+            $maxCode = (int) Tree4::where('tree3_code', 2301)->max('tree4_code');
 
             Tree4::create(
                 attributes: [
                     'tree4_name' => $request->name,
-                    'tree4_code' => $tree4_code,
-                    'tree3_id' => 11,
+                    'tree4_code' => $maxCode ? $maxCode + 1 : 230100001,
+                    'tree3_id' => Tree4::tree3IdForCode(2301),
                     'tree3_code' => 2301,
                     'user_id' => Auth::id(),
                 ],
@@ -142,13 +141,12 @@ class SupplierController extends Controller
                 'address' => $request->address,
             ]);
 
-            $tree4 = Tree4::whereTree3_code(2301)->orderBy('id', 'DESC')->first();
-            $tree4_code = $tree4 ? $tree4->tree4_code + 1 : '230100001';
+            $maxCode = (int) Tree4::where('tree3_code', 2301)->max('tree4_code');
 
             $supplier = Tree4::create([
                 'tree4_name' => $request->name,
-                'tree4_code' => $tree4_code,
-                'tree3_id' => 12,
+                'tree4_code' => $maxCode ? $maxCode + 1 : 230100001,
+                'tree3_id' => Tree4::tree3IdForCode(2301),
                 'tree3_code' => 2301,
                 'user_id' => Auth::id(),
             ]);

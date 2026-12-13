@@ -15,10 +15,10 @@ class SettingTableSeeder extends Seeder
     {
         Setting::create(attributes: [
             'id' => 1,
-            'name' => 'اميغو العالمية المحدودة',
-            'location' => 'النيل الابيض - مدينة الابيض',
+            'name' => 'شركة بيان',
+            'location' => 'الخرطوم',
             'logo' => 'bayan.jpg',
-            'phone' => implode(',',['0123113936','0123196595'])
+            'phone' => implode(',',['012999936','0923496595'])
         ]);
     }
 }

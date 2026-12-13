@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('tree1s', function (Blueprint $table) {
-            $table->unsignedBigInteger('id')->primary(); // Not AUTO_INCREMENT in the original schema
+            $table->id();
             $table->string('tree1_name')->unique();
             $table->integer('tree1_code')->unique();
             $table->timestamps();

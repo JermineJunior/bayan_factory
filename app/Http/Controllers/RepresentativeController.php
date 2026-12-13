@@ -41,14 +41,13 @@ class RepresentativeController extends Controller
                 ],
             );
 
-            $tree4 = Tree4::whereTree3_code(1206)->orderBy('id', 'DESC')->first();
-            $tree4_code = $tree4 ? $tree4->tree4_code + 1 : '120600001';
+            $maxCode = (int) Tree4::where('tree3_code', 1206)->max('tree4_code');
 
             Tree4::create(
                 attributes: [
                     'tree4_name' => $request->name,
-                    'tree4_code' => $tree4_code,
-                    'tree3_id' => 13,
+                    'tree4_code' => $maxCode ? $maxCode + 1 : 120600001,
+                    'tree3_id' => Tree4::tree3IdForCode(1206),
                     'tree3_code' => 1206,
                     'user_id' => Auth::id(),
                 ],
@@ -164,14 +163,13 @@ class RepresentativeController extends Controller
                 'address' => $request->address,
             ]);
 
-            $tree4 = Tree4::whereTree3_code(1206)->orderBy('id', 'DESC')->first();
-            $tree4_code = $tree4 ? $tree4->tree4_code + 1 : '120600001';
+            $maxCode = (int) Tree4::where('tree3_code', 1206)->max('tree4_code');
 
             $representative = Tree4::create(
                 attributes: [
                     'tree4_name' => $request->name,
-                    'tree4_code' => $tree4_code,
-                    'tree3_id' => 13,
+                    'tree4_code' => $maxCode ? $maxCode + 1 : 120600001,
+                    'tree3_id' => Tree4::tree3IdForCode(1206),
                     'tree3_code' => 1206,
                     'user_id' => Auth::id(),
                 ],

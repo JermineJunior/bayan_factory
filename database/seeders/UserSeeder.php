@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class UserSeeder extends Seeder
 {
@@ -16,19 +17,19 @@ class UserSeeder extends Seeder
             [
                 'id' => 1,
                 'name' => 'مهند عبد الوهاب',
-                'password' => '$2y$12$KM7iYsM/xjjFCXZgPYdryu45EbCUierFC2cJul4rySgOEs4WBpG/S',
+                'password' => Hash::make('123'),
                 'username' => 'bayan',
                 'status' => 1,
                 'deleted_at' => null,
-                'remember_token' => 'xSw5Jk4Zflx0r4I8U3nZfFPYGrSyo84MhiiAfHgjHGvwEX4TV1rfyJlAPwmA',
+                'remember_token' => null,
                 'created_at' => '2025-09-29 09:27:19',
                 'updated_at' => '2025-09-29 09:27:19',
                 'representative_id' => null,
             ],
             [
-                'id' => 9,
+                'id' => 2,
                 'name' => 'admin',
-                'password' => '$2y$12$36znAI35OwbhFTTMTjS5MecDakjKwdCNhodBhRovOfZY1FVgrKzb6',
+                'password' => Hash::make('29652'),
                 'username' => 'admin',
                 'status' => 1,
                 'deleted_at' => null,

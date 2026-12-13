@@ -40,14 +40,13 @@ class BankContoller extends Controller
                 ],
             );
 
-            $tree4 = Tree4::whereTree3_code(1203)->orderBy('id', 'DESC')->first();
-            $tree4_code = $tree4 ? $tree4->tree4_code + 1 : '120300001';
+            $maxCode = (int) Tree4::where('tree3_code', 1203)->max('tree4_code');
 
             Tree4::create(
                 attributes: [
                     'tree4_name' => $bank->name,
-                    'tree4_code' => $tree4_code,
-                    'tree3_id' => 3,
+                    'tree4_code' => $maxCode ? $maxCode + 1 : 120300001,
+                    'tree3_id' => Tree4::tree3IdForCode(1203),
                     'tree3_code' => 1203,
                     'user_id' => Auth::id(),
                 ],

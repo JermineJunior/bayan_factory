@@ -4,171 +4,6 @@
 
 @section('css')
     <link href="{{ URL::asset('assets/plugins/notify/css/notifIt.css') }}" rel="stylesheet" />
-    <style>
-        .chart-search-wrap {
-            position: relative;
-        }
-
-        .chart-search-results {
-            position: absolute;
-            z-index: 1050;
-            right: 0;
-            left: 0;
-            top: 100%;
-            display: none;
-            max-height: 320px;
-            overflow-y: auto;
-            background: #fff;
-            border: 1px solid #e1e5ef;
-            border-radius: .35rem;
-            box-shadow: 0 8px 24px rgba(31, 45, 61, .12);
-        }
-
-        .chart-search-item {
-            display: block;
-            width: 100%;
-            padding: .55rem .75rem;
-            text-align: right;
-            background: transparent;
-            border: 0;
-            border-bottom: 1px solid #f1f3f7;
-        }
-
-        .chart-search-item:last-child {
-            border-bottom: 0;
-        }
-
-        .chart-search-item:hover {
-            background: #f5f7fb;
-        }
-
-        .chart-search-code {
-            display: inline-block;
-            min-width: 90px;
-            font-weight: 700;
-            color: #4b5b7a;
-            direction: ltr;
-        }
-
-        .chart-search-name {
-            color: #2f3b52;
-        }
-
-        .chart-tree-table {
-            min-width: 560px;
-            margin-bottom: 0;
-        }
-
-        .chart-tree-table > tbody > tr > td {
-            vertical-align: middle;
-        }
-
-        .chart-node-inner {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: .35rem;
-        }
-
-        .chart-node-inner.level-2 {
-            padding-right: 1.5rem;
-        }
-
-        .chart-node-inner.level-3 {
-            padding-right: 3rem;
-        }
-
-        .chart-node-inner.level-4 {
-            padding-right: 4.5rem;
-        }
-
-        .chart-caret {
-            width: 1.25rem;
-            color: #667eea;
-            line-height: 1;
-        }
-
-        .chart-caret i {
-            transition: transform .15s ease;
-        }
-
-        .chart-expanded > td .chart-caret i {
-            transform: rotate(-90deg);
-        }
-
-        .chart-caret-spacer {
-            display: inline-block;
-            width: 1.25rem;
-        }
-
-        .chart-level-badge {
-            min-width: 1.5rem;
-            font-size: .72rem;
-        }
-
-        .chart-code {
-            min-width: 80px;
-            font-weight: 700;
-            color: #44506a;
-            direction: ltr;
-        }
-
-        .chart-name {
-            color: #2f3b52;
-        }
-
-        .chart-child-count {
-            font-size: .7rem;
-        }
-
-        .chart-actions {
-            white-space: nowrap;
-        }
-
-        .chart-actions .btn {
-            margin: 0 .1rem;
-        }
-
-        .chart-inactive > td:not(.chart-actions) {
-            opacity: .55;
-        }
-
-        .chart-highlight > td {
-            background-color: #fff3cd !important;
-            transition: background-color .3s ease;
-        }
-
-        .chart-children-slot > td {
-            background: #fbfcfe;
-        }
-
-        .chart-children .chart-tree-table {
-            margin-bottom: 0;
-        }
-
-        .chart-form-card .card-body {
-            min-height: 340px;
-        }
-
-        #chartFormEmpty {
-            min-height: 220px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-        }
-
-        .chart-note {
-            font-size: .72rem;
-        }
-
-        @media (min-width: 992px) {
-            .chart-form-card {
-                position: sticky;
-                top: 1rem;
-            }
-        }
-    </style>
 @endsection
 
 @section('page-header')
@@ -183,188 +18,735 @@
 @endsection
 
 @section('content')
-    <div class="row row-sm chart-page">
-        <div class="col-lg-8 mb-3">
-            <div class="card h-100">
-                <div class="card-header pb-0">
-                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
-                        <h5 class="content-title mb-0">دليل الحسابات</h5>
-                        <div class="d-flex flex-wrap gap-2">
-                            @can('اضافة نشاط')
-                                <button type="button" class="btn btn-primary btn-sm" id="chartAddRoot">
-                                    <i class="fa fa-plus"></i> إضافة حساب رئيسي
-                                </button>
-                            @endcan
-                            <button type="button" class="btn btn-outline-primary btn-sm" id="chartExpandAll">
-                                توسيع الكل
-                            </button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm" id="chartCollapseAll">
-                                طي الكل
-                            </button>
-                        </div>
+    <style>
+        :root {
+            --chart-primary: #0162e8;
+            --chart-primary-text: #ffffff;
+            --chart-bg: #ecf0fa;
+            --chart-card: #ffffff;
+            --chart-border: #deebfd;
+            --chart-muted: #667085;
+            --chart-selected-bg: var(--chart-primary);
+            --chart-selected-text: var(--chart-primary-text);
+            --chart-hover: #f8faff;
+        }
+
+        .chart-page {
+            background: var(--chart-bg);
+            border-radius: 5px;
+            padding: 1rem;
+        }
+
+        .chart-row {
+            align-items: stretch;
+        }
+
+        .chart-sidebar-col,
+        .chart-main-col {
+            display: flex;
+        }
+
+        .chart-sidebar-card,
+        .chart-main-card {
+            width: 100%;
+            margin-bottom: 0;
+            overflow: hidden;
+        }
+
+        .chart-main-card {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-sidebar-card {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            max-height: calc(100vh - 100px);
+        }
+
+        .chart-sidebar-card > .card-header,
+        .chart-main-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: .75rem;
+            height: 60px;
+            min-height: 60px;
+            padding: 0 1.25rem;
+            margin: 0;
+            background: var(--chart-card);
+            border-bottom: 1px solid var(--chart-border);
+        }
+
+        .chart-sidebar-card > .card-header h5,
+        .chart-main-header h4 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 700;
+            color: inherit;
+        }
+
+        .chart-sidebar-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+        }
+
+        .chart-sidebar-level1,
+        .chart-sidebar-level2 {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: .5rem;
+        }
+
+        .chart-sidebar-divider {
+            height: 1px;
+            margin: .15rem .75rem;
+            background: var(--chart-border);
+        }
+
+        .chart-sidebar-root {
+            position: relative;
+        }
+
+        .chart-sidebar-node {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            width: 100%;
+            height: 38px;
+            padding: 0 .6rem;
+            border: 0;
+            border-radius: 4px;
+            background: var(--chart-card);
+            color: inherit;
+            text-align: right;
+            line-height: 1.4;
+        }
+
+        .chart-sidebar-root-btn {
+            background: var(--chart-bg);
+            font-weight: 700;
+        }
+
+        .chart-sidebar-leaf {
+            font-weight: 500;
+        }
+
+        .chart-sidebar-node:hover {
+            background: var(--chart-hover);
+        }
+
+        .chart-sidebar-node.active,
+        .chart-sidebar-node.active:hover {
+            background: var(--chart-selected-bg);
+            color: var(--chart-selected-text);
+        }
+
+        .chart-sidebar-node.active .chart-sidebar-code,
+        .chart-sidebar-node.active .chart-sidebar-badge {
+            color: var(--chart-selected-text);
+            border-color: var(--chart-selected-text);
+        }
+
+        .chart-sidebar-code {
+            flex: 0 0 3.75rem;
+            direction: ltr;
+            font-size: .76rem;
+            font-weight: 700;
+            color: var(--chart-muted);
+        }
+
+        .chart-sidebar-name {
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .chart-sidebar-badge {
+            flex: 0 0 2.25rem;
+            padding: .05rem 0;
+            border: 1px solid var(--chart-border);
+            border-radius: 999px;
+            background: transparent;
+            color: var(--chart-muted);
+            font-size: .68rem;
+            font-weight: 700;
+            text-align: center;
+            transition: opacity .15s ease;
+        }
+
+        .chart-sidebar-root:hover .chart-sidebar-badge {
+            opacity: 0;
+        }
+
+        .chart-sidebar-actions {
+            position: absolute;
+            left: .5rem;
+            top: 50%;
+            display: flex;
+            align-items: center;
+            gap: .1rem;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(-50%);
+            transition: opacity .15s ease;
+        }
+
+        .chart-sidebar-root:hover .chart-sidebar-actions {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .chart-sidebar-edit,
+        .chart-sidebar-delete {
+            padding: .25rem .4rem;
+            border: 0;
+            border-radius: 4px;
+            background: transparent;
+            color: var(--chart-muted);
+        }
+
+        .chart-sidebar-edit:hover,
+        .chart-sidebar-delete:hover {
+            background: var(--chart-hover);
+            color: var(--chart-primary);
+        }
+
+        .chart-sidebar-add-root {
+            border-top: 1px solid var(--chart-border);
+            padding: .75rem;
+        }
+
+        .chart-main-header {
+            flex: 0 0 auto;
+        }
+
+        .chart-main-header > div {
+            min-width: 0;
+        }
+
+        .chart-main-header h4 {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .chart-breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: .25rem;
+            margin-bottom: .1rem;
+            overflow: hidden;
+            font-size: .72rem;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+
+        .chart-breadcrumb button {
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: var(--chart-muted);
+            font-size: .72rem;
+        }
+
+        .chart-breadcrumb button:hover {
+            color: var(--chart-primary);
+            text-decoration: underline;
+        }
+
+        .chart-breadcrumb .chart-breadcrumb-sep {
+            color: var(--chart-muted);
+        }
+
+        .chart-breadcrumb .chart-breadcrumb-current {
+            overflow: hidden;
+            color: inherit;
+            font-weight: 700;
+            text-overflow: ellipsis;
+        }
+
+        .chart-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: .75rem;
+            padding: .75rem 1.25rem;
+            background: var(--chart-card);
+            border-bottom: 1px solid var(--chart-border);
+        }
+
+        .chart-toolbar-search {
+            position: relative;
+            flex: 1 1 240px;
+            min-width: 200px;
+        }
+
+        .chart-toolbar-search i {
+            position: absolute;
+            right: .75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--chart-muted);
+        }
+
+        .chart-toolbar-search input {
+            padding-right: 2.1rem;
+            border-color: var(--chart-border);
+            background: var(--chart-card);
+        }
+
+        .chart-inactive-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: .4rem;
+            margin: 0;
+            font-size: .82rem;
+            color: var(--chart-muted);
+            white-space: nowrap;
+        }
+
+        .chart-toolbar-stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .9rem;
+            font-size: .8rem;
+            color: var(--chart-muted);
+            white-space: nowrap;
+        }
+
+        .chart-toolbar-stats strong {
+            color: inherit;
+        }
+
+        .chart-table {
+            width: 100%;
+            margin-bottom: 0;
+            table-layout: fixed;
+        }
+
+        .chart-table thead th,
+        .chart-table tbody td {
+            padding: 9px 1.25rem;
+            vertical-align: middle;
+            border-color: var(--chart-border);
+        }
+
+        .chart-table thead th {
+            background: var(--chart-hover);
+            color: var(--chart-muted);
+            border-top: 0;
+            border-bottom: 1px solid var(--chart-border);
+            font-size: .72rem;
+            font-weight: 700;
+            letter-spacing: .3px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .chart-table th:nth-child(1),
+        .chart-table td:nth-child(1) {
+            width: 7rem;
+            text-align: right;
+        }
+
+        .chart-table th:nth-child(2),
+        .chart-table td:nth-child(2) {
+            text-align: right;
+        }
+
+        .chart-table th:nth-child(3),
+        .chart-table td:nth-child(3) {
+            width: 8rem;
+            text-align: right;
+        }
+
+        .chart-table th:nth-child(4),
+        .chart-table td:nth-child(4) {
+            width: 11rem;
+            text-align: right;
+        }
+
+        .chart-table th:nth-child(5),
+        .chart-table td:nth-child(5) {
+            width: 9rem;
+            text-align: left;
+        }
+
+        .chart-table th:nth-child(6),
+        .chart-table td:nth-child(6) {
+            width: 8rem;
+            text-align: center;
+        }
+
+        .chart-contact-col {
+            color: var(--chart-muted);
+        }
+
+        .chart-row.chart-folder {
+            cursor: pointer;
+        }
+
+        .chart-row.chart-folder:hover {
+            background: var(--chart-hover);
+        }
+
+        .chart-row-inactive {
+            color: var(--chart-muted);
+        }
+
+        .chart-row-inactive .chart-row-name {
+            text-decoration: line-through;
+        }
+
+        .chart-code {
+            direction: ltr;
+            color: var(--chart-muted);
+            font-size: .8rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .chart-folder-icon {
+            color: var(--chart-primary);
+            margin-left: .4rem;
+        }
+
+        .chart-row-name {
+            font-weight: 600;
+        }
+
+        .chart-system-pill {
+            display: inline-block;
+            margin-right: .4rem;
+            padding: .05rem .4rem;
+            border: 1px solid var(--chart-border);
+            border-radius: 999px;
+            background: var(--chart-hover);
+            color: var(--chart-muted);
+            font-size: .66rem;
+            font-weight: 700;
+            vertical-align: middle;
+        }
+
+        .chart-child-badge {
+            display: inline-block;
+            margin-right: .4rem;
+            color: var(--chart-muted);
+            font-size: .7rem;
+        }
+
+        .chart-balance {
+            direction: ltr;
+            font-variant-numeric: tabular-nums;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .chart-actions {
+            white-space: nowrap;
+            text-align: center;
+        }
+
+        .chart-actions .btn {
+            padding: .2rem .45rem;
+            margin: 0 .1rem;
+        }
+
+        .chart-empty {
+            padding: 3rem 1rem;
+            text-align: center;
+            color: var(--chart-muted);
+        }
+
+        .chart-empty i {
+            display: block;
+            margin-bottom: .75rem;
+            font-size: 2.2rem;
+            color: var(--chart-muted);
+            opacity: .5;
+        }
+
+        .chart-load-more-wrap {
+            padding: 1rem;
+            text-align: center;
+            border-top: 1px solid var(--chart-border);
+            background: var(--chart-card);
+        }
+
+        .chart-form-note {
+            border-radius: .4rem;
+            font-size: .82rem;
+        }
+
+        @media (min-width: 992px) {
+            .chart-sidebar-card {
+                position: sticky;
+                top: 84px;
+            }
+        }
+
+        @media (max-width: 991.98px) {
+            .chart-page {
+                padding: .5rem;
+            }
+
+            .chart-sidebar-card {
+                position: static;
+                height: auto;
+                max-height: none;
+            }
+
+            .chart-sidebar-body {
+                overflow: visible;
+            }
+        }
+    </style>
+    <div class="chart-page">
+        <div class="row chart-row">
+            <aside class="col-lg-3 chart-sidebar-col mb-3 mb-lg-0">
+                <div class="card chart-sidebar-card">
+                    <div class="card-header">
+                        <h5 class="mb-0">دليل شجرة الحسابات</h5>
                     </div>
-                    <div class="chart-search-wrap mb-3">
-                        <input type="text" class="form-control" id="chartSearch"
-                            placeholder="ابحث بالاسم أو الكود..." autocomplete="off">
-                        <div class="chart-search-results" id="chartSearchResults"></div>
-                    </div>
-                </div>
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="table text-md-nowrap chart-tree-table">
-                            <thead>
-                                <tr>
-                                    <th class="border-bottom-0">الحساب</th>
-                                    <th class="border-bottom-0 text-center">العمليات</th>
-                                </tr>
-                            </thead>
-                            <tbody id="chartTreeBody">
-                                @foreach ($nodes as $node)
-                                    @include('chart.partials.row', ['node' => $node])
+                    <div id="chartSidebarBody" class="chart-sidebar-body">
+                        <div class="d-lg-none p-3 border-bottom">
+                            <label for="chartMobileSelect" class="mb-1 text-muted tx-12">اختر الحساب</label>
+                            <select id="chartMobileSelect" class="form-control">
+                                @foreach ($sidebar as $root)
+                                    <option value="1:{{ $root['id'] }}">{{ $root['code'] }} — {{ $root['name'] }}
+                                    </option>
                                 @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-lg-4 mb-3">
-            <div class="card chart-form-card">
-                <div class="card-header pb-0">
-                    <h5 class="content-title mb-0">بيانات الحساب</h5>
-                </div>
-                <div class="card-body">
-                    <div id="chartFormEmpty" class="text-muted">
-                        اختر عقدة من الشجرة
-                    </div>
-
-                    <form id="chartForm" class="d-none" autocomplete="off">
-                        @csrf
-                        <input type="hidden" id="chartLevel" name="level">
-                        <input type="hidden" id="chartNodeId" name="node_id">
-                        <input type="hidden" id="chartParentId" name="parent_id">
-
-                        <div class="mb-3">
-                            <h5 class="mb-1" id="chartFormMode"></h5>
-                            <div class="text-muted tx-13" id="chartFormLevel"></div>
+                                @foreach ($level2 as $child)
+                                    <option value="2:{{ $child['id'] }}">&nbsp;&nbsp;{{ $child['code'] }} —
+                                        {{ $child['name'] }}</option>
+                                @endforeach
+                            </select>
                         </div>
 
-                        <div class="form-group">
-                            <label for="chartCode">الكود</label>
-                            <input type="text" class="form-control" id="chartCode" readonly>
-                        </div>
+                        <div class="d-none d-lg-block">
+                            <div class="chart-sidebar-level1">
+                                @foreach ($sidebar as $root)
+                                    <div class="chart-sidebar-root">
+                                        <button type="button" class="chart-sidebar-node chart-sidebar-root-btn"
+                                            data-level="1" data-id="{{ $root['id'] }}" data-code="{{ $root['code'] }}"
+                                            data-name="{{ $root['name'] }}">
+                                            <span class="chart-sidebar-code">{{ $root['code'] }}</span>
+                                            <span class="chart-sidebar-name">{{ $root['name'] }}</span>
+                                            <span class="chart-sidebar-badge">{{ $root['children_count'] }}</span>
+                                        </button>
+                                        <div class="chart-sidebar-actions">
+                                            @if ($permissions['edit'])
+                                                <button type="button" class="chart-sidebar-edit" title="تعديل الحساب"
+                                                    data-level="1" data-id="{{ $root['id'] }}"
+                                                    data-code="{{ $root['code'] }}" data-name="{{ $root['name'] }}">
+                                                    <i class="fa fa-pencil-alt"></i>
+                                                </button>
+                                            @endif
+                                            @if ($permissions['delete'] && $root['code'] > 5 && $root['children_count'] === 0)
+                                                <button type="button" class="chart-sidebar-delete" title="حذف الحساب"
+                                                    data-level="1" data-id="{{ $root['id'] }}"
+                                                    data-code="{{ $root['code'] }}" data-name="{{ $root['name'] }}">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
 
-                        <div class="form-group">
-                            <label for="chartName">اسم الحساب <span class="tx-danger">*</span></label>
-                            <input type="text" class="form-control" id="chartName" name="name" maxlength="255">
-                            <div class="text-danger tx-12 mt-1" id="chartNameError"></div>
-                        </div>
+                            <div class="chart-sidebar-divider"></div>
 
-                        <div class="form-group" id="chartStatusWrap" style="display: none;">
-                            <label class="d-block mb-1">الحالة</label>
-                            <div class="custom-control custom-switch">
-                                <input type="checkbox" class="custom-control-input" id="chartStatus">
-                                <label class="custom-control-label" for="chartStatus"
-                                    id="chartStatusLabel">نشط</label>
+                            <div class="chart-sidebar-level2">
+                                @foreach ($level2 as $child)
+                                    <button type="button" class="chart-sidebar-node chart-sidebar-leaf"
+                                        data-level="2" data-id="{{ $child['id'] }}"
+                                        data-parent-id="{{ $child['parent_id'] }}" data-code="{{ $child['code'] }}"
+                                        data-name="{{ $child['name'] }}">
+                                        <span class="chart-sidebar-code">{{ $child['code'] }}</span>
+                                        <span class="chart-sidebar-name">{{ $child['name'] }}</span>
+                                        <span class="chart-sidebar-badge">{{ $child['children_count'] }}</span>
+                                    </button>
+                                @endforeach
                             </div>
                         </div>
-
-                        <div class="d-flex flex-wrap gap-2">
-                            <button type="submit" class="btn btn-primary">حفظ</button>
-                            <button type="button" class="btn btn-secondary" id="chartCancel">إلغاء</button>
+                    </div>
+                    @if ($permissions['add'])
+                        <div class="chart-sidebar-add-root">
+                            <button type="button" class="btn btn-outline-primary btn-sm btn-block" id="chartAddRoot">
+                                <i class="fa fa-plus"></i> إضافة حساب رئيسي
+                            </button>
                         </div>
-                    </form>
+                    @endif
                 </div>
-            </div>
+            </aside>
+
+            <main class="col-lg-9 chart-main-col">
+                <div class="card chart-main-card">
+                    <div class="chart-main-header">
+                        <div class="flex-grow-1">
+                            <nav id="chartPanelBreadcrumb" class="chart-breadcrumb"></nav>
+                            <h4 id="chartPanelTitle" class="mb-0">دليل الحسابات</h4>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm d-none" id="chartPanelAdd">
+                            <i class="fa fa-plus"></i> إضافة حساب فرعي
+                        </button>
+                    </div>
+
+                    <div class="chart-toolbar">
+                        <div class="chart-toolbar-search">
+                            <i class="fa fa-search"></i>
+                            <input type="text" class="form-control form-control-sm" id="chartPanelSearch"
+                                placeholder="ابحث بالاسم أو الكود..." autocomplete="off">
+                        </div>
+                        <label class="chart-inactive-toggle">
+                            <input type="checkbox" id="chartInactiveToggle"> عرض الموقوفة
+                        </label>
+                        <div class="chart-toolbar-stats">
+                            <span>الحسابات: <strong id="chartTotalCount">0</strong></span>
+                            <span>إجمالي الرصيد: <strong id="chartTotalBalance">0.00</strong></span>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table chart-table text-md-nowrap">
+                            <thead>
+                                <tr>
+                                    <th>الكود</th>
+                                    <th>اسم الحساب</th>
+                                    <th class="chart-contact-col chart-phone-col" style="display: none;">الهاتف</th>
+                                    <th class="chart-contact-col chart-address-col" style="display: none;">العنوان</th>
+                                    <th class="chart-balance">الرصيد</th>
+                                    <th class="chart-actions">العمليات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="chartRows"></tbody>
+                        </table>
+                    </div>
+
+                    <div id="chartEmpty" class="chart-empty d-none">
+                        <i class="fa fa-folder-open"></i>
+                        <div class="mb-2">لا توجد حسابات في هذا المستوى بعد.</div>
+                        <button type="button" class="btn btn-primary btn-sm d-none" id="chartEmptyAdd">
+                            <i class="fa fa-plus"></i> إضافة أول حساب
+                        </button>
+                    </div>
+
+                    <div id="chartLoadMoreWrap" class="chart-load-more-wrap d-none">
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="chartLoadMore">
+                            تحميل المزيد
+                        </button>
+                    </div>
+                </div>
+            </main>
         </div>
     </div>
 
-    <div id="chartChildrenTemplate" class="d-none">
-        <table class="table text-md-nowrap chart-tree-table">
-            <tbody></tbody>
-        </table>
+    <div class="modal fade" id="chartModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <form id="chartForm" autocomplete="off">
+                    @csrf
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="chartModalTitle">بيانات الحساب</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="إغلاق">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="chartFormLevel">
+                        <input type="hidden" id="chartFormParent">
+                        <input type="hidden" id="chartFormId">
+
+                        <div id="chartFormNote" class="alert alert-warning chart-form-note d-none"></div>
+
+                        <div class="form-group">
+                            <label>الكود</label>
+                            <input type="text" class="form-control" id="chartFormCode" readonly
+                                placeholder="يتم إنشاؤه تلقائياً">
+                        </div>
+
+                        <div class="form-group mb-1">
+                            <label for="chartFormName">اسم الحساب <span class="tx-danger">*</span></label>
+                            <input type="text" class="form-control" id="chartFormName" name="name" maxlength="255">
+                            <div class="tx-danger tx-12 mt-1" id="chartFormNameError"></div>
+                        </div>
+
+                        <div class="form-group mt-2 d-none" id="chartFormStatusWrap">
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input" id="chartFormStatus">
+                                <label class="custom-control-label" for="chartFormStatus"
+                                    id="chartFormStatusLabel">نشط</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light btn-sm" data-dismiss="modal">إلغاء</button>
+                        <button type="submit" class="btn btn-primary btn-sm" id="chartFormSave">حفظ</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 @endsection
 
 @section('js')
-    <script src="{{ URL::asset('assets/plugins/form_validation/jquery.validate.min.js') }}"></script>
     <script src="{{ URL::asset('assets/plugins/notify/js/notifIt.js') }}"></script>
     <script src="{{ URL::asset('assets/plugins/notify/js/notifit-custom.js') }}"></script>
     <script>
         $(function() {
             const CSRF = @json(csrf_token());
-            const LEVELS = @json($levels);
+            const INDEX_URL = @json(route('chart.index'));
             const CHILDREN_URL = @json(route('chart.children'));
-            const SEARCH_URL = @json(route('chart.search'));
+            const NEXT_CODE_URL = @json(route('chart.nextCode'));
             const STORE_URL = @json(route('chart.store'));
             const BASE_URL = @json(url('admin/chart'));
-            const STORAGE_KEY = 'chart-expanded-nodes';
+            const LEVELS = @json($levels);
+            const MSG = @json(config('chart_of_accounts.messages'));
+            const INITIAL = @json($initial);
 
+            const state = {
+                level: null,
+                id: null,
+                childLevel: null,
+                offset: 0,
+                total: 0,
+                pageBalance: 0,
+                hasMore: false,
+                loading: false,
+                request: null,
+                query: '',
+                inactive: false
+            };
+
+            const tbody = $('#chartRows');
+            const emptyBox = $('#chartEmpty');
+            const loadMoreWrap = $('#chartLoadMoreWrap');
+            const loadMoreButton = $('#chartLoadMore');
+            const panelAdd = $('#chartPanelAdd');
+            const emptyAdd = $('#chartEmptyAdd');
+            const modal = $('#chartModal');
             const form = $('#chartForm');
-            const emptyState = $('#chartFormEmpty');
-            const nameInput = $('#chartName');
-            const nameError = $('#chartNameError');
-            const statusSwitch = $('#chartStatus');
-            const statusLabel = $('#chartStatusLabel');
+            const nameInput = $('#chartFormName');
+            const nameError = $('#chartFormNameError');
+            const codeInput = $('#chartFormCode');
 
-            const validator = form.validate({
-                rules: {
-                    name: {
-                        required: true,
-                        maxlength: 255
-                    }
-                },
-                messages: {
-                    name: {
-                        required: @json(config('chart_of_accounts.messages.name_required')),
-                        maxlength: @json(config('chart_of_accounts.messages.name_max'))
-                    }
-                },
-                errorPlacement: function(error, element) {
-                    if (element.attr('name') === 'name') {
-                        nameError.text(error.text());
-                        element.addClass('is-invalid');
-                    }
-                },
-                success: function(label, element) {
-                    if (element.name === 'name') {
-                        nameError.text('');
-                        $(element).removeClass('is-invalid');
-                    }
-                }
-            });
+            function numberFormat(value) {
+                const number = Number(value) || 0;
 
-            function rowKey(level, id) {
-                return level + ':' + id;
+                return number.toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
             }
 
-            function levelOf(row) {
-                return Number(row.attr('data-level'));
-            }
-
-            function idOf(row) {
-                return Number(row.attr('data-id'));
-            }
-
-            function findRow(level, id) {
-                return $('.chart-node[data-level="' + level + '"][data-id="' + id + '"]').first();
-            }
-
-            function childSlot(row) {
-                return row.next('.chart-children-slot');
-            }
-
-            function setHasChildren(row, hasChildren) {
-                row.attr('data-has-children', hasChildren ? 1 : 0);
-                row.find('.chart-caret').toggleClass('d-none', !hasChildren);
-            }
-
-            function makeChildTable(html) {
-                const table = $('#chartChildrenTemplate').find('table').first().clone();
-                table.find('tbody').html(html);
-
-                return table;
+            function textOrDash(value) {
+                return value === null || value === undefined || value === '' ? '—' : value;
             }
 
             function notifySuccess(message) {
@@ -405,341 +787,547 @@
                 return fallback;
             }
 
-            function saveExpanded() {
-                try {
-                    const keys = [];
+            function updateUrl(level, id, push) {
+                const url = new URL(window.location.href);
 
-                    $('.chart-node.chart-expanded').each(function() {
-                        const row = $(this);
-                        keys.push(rowKey(levelOf(row), idOf(row)));
-                    });
+                url.searchParams.set('level', level);
+                url.searchParams.set('id', id);
 
-                    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(keys));
-                } catch (error) {}
-            }
-
-            function readExpanded() {
-                try {
-                    return JSON.parse(sessionStorage.getItem(STORAGE_KEY) || '[]');
-                } catch (error) {
-                    return [];
+                if (push) {
+                    window.history.pushState({
+                        level: level,
+                        id: id
+                    }, '', url);
+                } else {
+                    window.history.replaceState({
+                        level: level,
+                        id: id
+                    }, '', url);
                 }
             }
 
-            function loadChildren(row, offset) {
-                offset = offset || 0;
+            function highlightSidebar(level, id) {
+                $('.chart-sidebar-node').removeClass('active');
 
-                const level = levelOf(row);
-                const id = idOf(row);
-                const slot = childSlot(row);
-                const container = slot.find('.chart-children');
+                if (level === 1) {
+                    $('.chart-sidebar-root-btn[data-id="' + id + '"]').addClass('active');
+                } else {
+                    $('.chart-sidebar-leaf[data-id="' + id + '"]').addClass('active');
+                }
 
-                return $.ajax({
+                const value = level + ':' + id;
+
+                if ($('#chartMobileSelect option[value="' + value + '"]').length) {
+                    $('#chartMobileSelect').val(value);
+                }
+            }
+
+            function renderBreadcrumb(items) {
+                const box = $('#chartPanelBreadcrumb').empty();
+
+                items.forEach(function(item, index) {
+                    if (index > 0) {
+                        box.append($('<span>', {
+                            class: 'chart-breadcrumb-sep',
+                            text: '‹'
+                        }));
+                    }
+
+                    const isLast = index === items.length - 1;
+                    const hasCode = item.code !== null && item.code !== undefined && item.code !== '';
+                    const label = hasCode ? item.code + ' — ' + item.name : item.name;
+
+                    if (isLast) {
+                        box.append($('<span>', {
+                            class: 'chart-breadcrumb-current',
+                            text: label
+                        }));
+                    } else {
+                        box.append($('<button>', {
+                            type: 'button',
+                            text: label
+                        }).attr('data-level', item.level).attr('data-id', item.id));
+                    }
+                });
+            }
+
+            function toggleContactColumns(show) {
+                $('.chart-contact-col').toggle(show);
+            }
+
+            function buildActions(row) {
+                const actions = $('<td>', {
+                    class: 'chart-actions'
+                });
+
+                if (row.can_edit) {
+                    actions.append($('<button>', {
+                        type: 'button',
+                        class: 'btn btn-sm btn-outline-primary chart-row-edit',
+                        title: row.editable ? 'تعديل الحساب' : 'الحساب محمي'
+                    }).append($('<i>', {
+                        class: 'fa fa-pencil-alt'
+                    })));
+                }
+
+                if (row.level === 4 && row.statement_url) {
+                    actions.append($('<a>', {
+                        href: row.statement_url,
+                        target: '_blank',
+                        rel: 'noopener',
+                        class: 'btn btn-sm btn-outline-primary',
+                        title: 'كشف الحساب'
+                    }).append($('<i>', {
+                        class: 'fa fa-file-alt'
+                    })));
+                }
+
+                if (row.can_delete) {
+                    actions.append($('<button>', {
+                        type: 'button',
+                        class: 'btn btn-sm btn-outline-danger chart-row-delete',
+                        title: 'حذف الحساب'
+                    }).append($('<i>', {
+                        class: 'fa fa-trash'
+                    })));
+                }
+
+                return actions;
+            }
+
+            function buildRow(row) {
+                const tr = $('<tr>', {
+                    class: 'chart-row' + (row.is_folder ? ' chart-folder' : '') +
+                        (row.level === 4 && row.status === 0 ? ' chart-row-inactive' : '')
+                });
+
+                tr.attr('data-level', row.level)
+                    .attr('data-id', row.id)
+                    .attr('data-code', row.code)
+                    .attr('data-name', row.name)
+                    .data('row', row);
+
+                tr.append($('<td>').append($('<span>', {
+                    class: 'chart-code',
+                    text: textOrDash(row.code)
+                })));
+
+                const nameCell = $('<td>');
+
+                if (row.is_folder) {
+                    nameCell.append($('<i>', {
+                        class: 'fa fa-folder chart-folder-icon'
+                    }));
+                }
+
+                nameCell.append($('<span>', {
+                    class: 'chart-row-name',
+                    text: row.name
+                }));
+
+                if (row.is_folder && row.children_count > 0) {
+                    nameCell.append($('<span>', {
+                        class: 'chart-child-badge',
+                        text: '(' + row.children_count + ')'
+                    }));
+                }
+
+                if (row.is_system) {
+                    nameCell.append($('<span>', {
+                        class: 'chart-system-pill',
+                        text: 'نظام'
+                    }));
+                }
+
+                if (row.level === 4) {
+                    nameCell.append($('<span>', {
+                        class: 'badge ' + (row.status === 1 ? 'badge-success' : 'badge-secondary'),
+                        text: row.status === 1 ? 'نشط' : 'موقوف'
+                    }));
+                }
+
+                tr.append(nameCell);
+
+                tr.append($('<td>', {
+                    class: 'chart-contact-col chart-phone-col',
+                    style: 'display: none;',
+                    text: textOrDash(row.phone)
+                }));
+
+                tr.append($('<td>', {
+                    class: 'chart-contact-col chart-address-col',
+                    style: 'display: none;',
+                    text: textOrDash(row.address)
+                }));
+
+                tr.append($('<td>', {
+                    class: 'chart-balance',
+                    text: numberFormat(row.balance)
+                }));
+
+                tr.append(buildActions(row));
+
+                return tr;
+            }
+
+            function showLoadingRow() {
+                tbody.html($('<tr>').append($('<td>', {
+                    colspan: 6,
+                    class: 'text-center text-muted py-4',
+                    text: 'جار التحميل...'
+                })));
+            }
+
+            function updateSummary() {
+                $('#chartTotalCount').text(state.total);
+                $('#chartTotalBalance').text(numberFormat(state.pageBalance));
+            }
+
+            function renderPanel(payload, append) {
+                if (!append) {
+                    tbody.empty();
+
+                    state.childLevel = payload.child_level;
+                    state.offset = 0;
+                    state.total = payload.total;
+                    state.pageBalance = 0;
+                }
+
+                state.pageBalance += Number(payload.page_balance) || 0;
+                state.offset = payload.next_offset;
+                state.hasMore = payload.has_more;
+                state.total = payload.total;
+
+                (payload.rows || []).forEach(function(row) {
+                    tbody.append(buildRow(row));
+                });
+
+                toggleContactColumns(!!payload.show_contact);
+
+                renderBreadcrumb(payload.breadcrumb || []);
+
+                const account = payload.account;
+
+                const accountLabel = account.code !== null && account.code !== undefined && account.code !== '' ?
+                    account.code + ' — ' + account.name : account.name;
+                $('#chartPanelTitle').text(accountLabel);
+
+                const canAdd = !!account.can_add && payload.child_level <= 4;
+
+                panelAdd.toggleClass('d-none', !canAdd).prop('disabled', false).data('level', payload
+                    .child_level).data('parent', account.id);
+
+                emptyBox.toggleClass('d-none', state.total !== 0);
+                emptyAdd.toggleClass('d-none', !canAdd).data('level', payload.child_level).data('parent',
+                    account.id);
+
+                loadMoreWrap.toggleClass('d-none', !state.hasMore);
+
+                updateSummary();
+                highlightSidebar(state.level, state.id);
+            }
+
+            function loadPanel(level, id, options) {
+                options = options || {};
+
+                if (state.request) {
+                    state.request.abort();
+                    state.request = null;
+                }
+
+                state.level = Number(level);
+                state.id = Number(id);
+                state.query = '';
+                state.inactive = $('#chartInactiveToggle').is(':checked');
+                $('#chartPanelSearch').val('');
+
+                if (options.push) {
+                    updateUrl(state.level, state.id, true);
+                }
+
+                showLoadingRow();
+                emptyBox.addClass('d-none');
+                loadMoreWrap.addClass('d-none');
+                panelAdd.addClass('d-none');
+
+                state.request = $.ajax({
                     url: CHILDREN_URL,
                     method: 'GET',
                     data: {
-                        level: level,
-                        parent: id,
-                        offset: offset
+                        level: state.level,
+                        id: state.id,
+                        inactive: state.inactive ? 1 : 0
                     }
-                }).then(function(html) {
-                    if (offset === 0) {
-                        container.html(makeChildTable(html));
-                        container.data('loaded', true);
-                    } else {
-                        const tbody = container.find('table > tbody').first();
-                        tbody.find('.chart-load-more-row').remove();
-                        tbody.append(html);
+                }).then(function(payload) {
+                    state.request = null;
+                    renderPanel(payload, false);
+
+                    if (!options.push) {
+                        updateUrl(state.level, state.id, false);
                     }
-
-                    slot.show();
-                    row.addClass('chart-expanded').attr('aria-expanded', 'true');
-                    row.find('.chart-caret').attr('aria-expanded', 'true');
-                    setHasChildren(row, true);
-                    saveExpanded();
-
-                    return true;
                 }, function(xhr) {
-                    notifyError(extractError(xhr, 'تعذر تحميل الحسابات'));
+                    state.request = null;
 
-                    return false;
+                    if (xhr.statusText === 'abort') {
+                        return;
+                    }
+
+                    tbody.empty().append($('<tr>').append($('<td>', {
+                        colspan: 6,
+                        class: 'text-center text-danger py-4',
+                        text: extractError(xhr, 'تعذر تحميل الحسابات')
+                    })));
                 });
             }
 
-            function expandRow(row) {
-                const level = levelOf(row);
-
-                if (level >= 4 || Number(row.attr('data-has-children')) !== 1) {
-                    return Promise.resolve(false);
-                }
-
-                if (row.hasClass('chart-expanded')) {
-                    return Promise.resolve(true);
-                }
-
-                const slot = childSlot(row);
-
-                if (slot.find('.chart-children').data('loaded')) {
-                    slot.show();
-                    row.addClass('chart-expanded').attr('aria-expanded', 'true');
-                    row.find('.chart-caret').attr('aria-expanded', 'true');
-                    saveExpanded();
-
-                    return Promise.resolve(true);
-                }
-
-                return loadChildren(row, 0);
-            }
-
-            function collapseRow(row) {
-                row.removeClass('chart-expanded').attr('aria-expanded', 'false');
-                row.find('.chart-caret').attr('aria-expanded', 'false');
-                childSlot(row).slideUp();
-                saveExpanded();
-            }
-
-            function restoreKeys(keys) {
-                const sorted = keys.slice().sort(function(a, b) {
-                    return parseInt(a, 10) - parseInt(b, 10);
-                });
-
-                return sorted.reduce(function(chain, key) {
-                    return chain.then(function() {
-                        const parts = key.split(':');
-                        const row = findRow(Number(parts[0]), Number(parts[1]));
-
-                        if (!row.length) {
-                            return null;
-                        }
-
-                        return expandRow(row);
-                    });
-                }, Promise.resolve());
-            }
-
-            async function restoreExpanded() {
-                const keys = readExpanded().filter(Boolean);
-
-                if (!keys.length) {
-                    return;
-                }
-
-                await restoreKeys(keys);
-            }
-
-            function expandedChildKeys(row) {
-                const keys = [];
-
-                childSlot(row).find('.chart-node.chart-expanded').each(function() {
-                    const child = $(this);
-                    keys.push(rowKey(levelOf(child), idOf(child)));
-                });
-
-                return keys;
-            }
-
-            function refreshChildren(row) {
-                if (!row.length) {
+            function reloadCurrentPanel() {
+                if (state.level === null) {
                     return Promise.resolve();
                 }
 
-                setHasChildren(row, true);
-
-                const keys = expandedChildKeys(row);
-
-                return loadChildren(row, 0).then(function() {
-                    return restoreKeys(keys);
+                return loadPanel(state.level, state.id, {
+                    push: false
                 });
             }
 
-            function updateChildCount(row, delta) {
-                if (!row.length) {
+            function appendPage() {
+                if (!state.hasMore || state.loading) {
                     return;
                 }
 
-                const badge = row.find('.chart-child-count').first();
-                const value = Math.max(0, (Number(badge.text()) || 0) + delta);
-
-                badge.text(value).toggleClass('d-none', value === 0);
-                setHasChildren(row, value > 0);
-
-                if (value === 0) {
-                    collapseRow(row);
-                }
-            }
-
-            function updateRowName(row, name) {
-                row.attr('data-name', name);
-                row.find('.chart-name-text').first().text(name);
-            }
-
-            function updateRowStatus(row, status) {
-                if (!row.length) {
-                    return;
-                }
-
-                row.attr('data-active', status);
-                row.toggleClass('chart-inactive', status === 0);
-
-                const button = row.find('.chart-toggle');
-                button.removeClass('btn-outline-success btn-outline-secondary')
-                    .addClass(status ? 'btn-outline-success' : 'btn-outline-secondary')
-                    .attr('title', status ? 'تعطيل الحساب' : 'تنشيط الحساب');
-                button.find('i').removeClass('fa-toggle-on fa-toggle-off')
-                    .addClass(status ? 'fa-toggle-on' : 'fa-toggle-off');
-
-                const editingId = Number($('#chartNodeId').val());
-                const editingLevel = Number($('#chartLevel').val());
-
-                if (form.data('mode') === 'edit' && editingLevel === 4 && editingId === idOf(row)) {
-                    statusSwitch.prop('checked', status === 1);
-                    statusLabel.text(status ? 'نشط' : 'غير نشط');
-                }
-            }
-
-            function showForm() {
-                emptyState.addClass('d-none');
-                form.removeClass('d-none');
-            }
-
-            function resetForm() {
-                form.addClass('d-none').removeData('mode');
-                form[0].reset();
-                validator.resetForm();
-                emptyState.removeClass('d-none');
-                nameInput.removeClass('is-invalid');
-                nameError.text('');
-                $('#chartCode').val('').attr('placeholder', '');
-                $('#chartStatusWrap').hide();
-                statusLabel.text('نشط');
-            }
-
-            function showAddRoot() {
-                validator.resetForm();
-                showForm();
-                form.data('mode', 'add');
-                $('#chartLevel').val(1);
-                $('#chartNodeId').val('');
-                $('#chartParentId').val('');
-                $('#chartFormMode').text('إضافة حساب رئيسي جديد');
-                $('#chartFormLevel').text(LEVELS[1].label);
-                $('#chartCode').val('').attr('placeholder', 'يتم إنشاؤه تلقائياً');
-                nameInput.val('').removeClass('is-invalid').trigger('focus');
-                nameError.text('');
-                $('#chartStatusWrap').hide();
-                statusSwitch.prop('checked', false);
-            }
-
-            function showAdd(row) {
-                const parentLevel = levelOf(row);
-
-                if (parentLevel >= 4) {
-                    return;
-                }
-
-                const parentId = idOf(row);
-                const level = parentLevel + 1;
-
-                validator.resetForm();
-                showForm();
-                form.data('mode', 'add');
-                $('#chartLevel').val(level);
-                $('#chartNodeId').val('');
-                $('#chartParentId').val(parentId);
-                $('#chartFormMode').text('إضافة تحت: ' + row.attr('data-code') + ' - ' + row.attr('data-name'));
-                $('#chartFormLevel').text(LEVELS[level].label);
-                $('#chartCode').val('').attr('placeholder', 'يتم إنشاؤه تلقائياً');
-                nameInput.val('').removeClass('is-invalid').trigger('focus');
-                nameError.text('');
-                $('#chartStatusWrap').hide();
-                statusSwitch.prop('checked', false);
-            }
-
-            function showEdit(row) {
-                const level = levelOf(row);
-
-                validator.resetForm();
-                showForm();
-                form.data('mode', 'edit');
-                $('#chartLevel').val(level);
-                $('#chartNodeId').val(idOf(row));
-                $('#chartParentId').val('');
-                $('#chartFormMode').text('تعديل: ' + row.attr('data-code') + ' - ' + row.attr('data-name'));
-                $('#chartFormLevel').text(LEVELS[level].label);
-                $('#chartCode').val(row.attr('data-code')).attr('placeholder', '');
-                nameInput.val(row.attr('data-name')).removeClass('is-invalid').trigger('focus');
-                nameError.text('');
-                $('#chartStatusWrap').toggle(level === 4);
-
-                const active = Number(row.attr('data-active')) === 1;
-                statusSwitch.prop('checked', active);
-                statusLabel.text(active ? 'نشط' : 'غير نشط');
-            }
-
-            $(document).on('click', '.chart-caret', function(event) {
-                event.preventDefault();
-                event.stopPropagation();
-
-                const row = $(this).closest('tr.chart-node');
-
-                if (row.hasClass('chart-expanded')) {
-                    collapseRow(row);
-                } else {
-                    expandRow(row);
-                }
-            });
-
-            $(document).on('click', '.chart-add', function() {
-                showAdd($(this).closest('tr.chart-node'));
-            });
-
-            $(document).on('click', '.chart-edit', function() {
-                showEdit($(this).closest('tr.chart-node'));
-            });
-
-            $(document).on('click', '.chart-load-more', function() {
-                const button = $(this);
-                const owner = findRow(Number(button.attr('data-level')), Number(button.attr('data-parent')));
-
-                if (!owner.length) {
-                    return;
-                }
-
-                button.prop('disabled', true).text('جار التحميل...');
-                loadChildren(owner, Number(button.attr('data-offset')));
-            });
-
-            $(document).on('click', '.chart-toggle', function() {
-                const row = $(this).closest('tr.chart-node');
-                const button = row.find('.chart-toggle');
-
-                button.prop('disabled', true);
+                state.loading = true;
+                loadMoreButton.prop('disabled', true).text('جار التحميل...');
 
                 $.ajax({
-                    url: BASE_URL + '/tree4/' + idOf(row) + '/toggle-status',
-                    method: 'POST',
+                    url: CHILDREN_URL,
+                    method: 'GET',
                     data: {
-                        _token: CSRF
+                        level: state.level,
+                        id: state.id,
+                        offset: state.offset,
+                        q: state.query,
+                        inactive: state.inactive ? 1 : 0
                     }
-                }).then(function(response) {
-                    updateRowStatus(row, Number(response.status));
-                    notifySuccess(response.message);
-                    button.prop('disabled', false);
+                }).then(function(payload) {
+                    renderPanel(payload, true);
                 }, function(xhr) {
-                    notifyError(extractError(xhr, 'تعذر تحديث حالة الحساب'));
-                    button.prop('disabled', false);
+                    notifyError(extractError(xhr, 'تعذر تحميل المزيد من الحسابات'));
+                }).always(function() {
+                    state.loading = false;
+                    loadMoreButton.prop('disabled', false).text('تحميل المزيد');
+                });
+            }
+
+            function searchPanel() {
+                state.query = $('#chartPanelSearch').val().trim();
+                state.inactive = $('#chartInactiveToggle').is(':checked');
+
+                if (state.level === null) {
+                    return;
+                }
+
+                if (state.request) {
+                    state.request.abort();
+                    state.request = null;
+                }
+
+                showLoadingRow();
+                emptyBox.addClass('d-none');
+                loadMoreWrap.addClass('d-none');
+
+                state.request = $.ajax({
+                    url: CHILDREN_URL,
+                    method: 'GET',
+                    data: {
+                        level: state.level,
+                        id: state.id,
+                        q: state.query,
+                        inactive: state.inactive ? 1 : 0
+                    }
+                }).then(function(payload) {
+                    state.request = null;
+                    renderPanel(payload, false);
+                }, function(xhr) {
+                    state.request = null;
+
+                    if (xhr.statusText === 'abort') {
+                        return;
+                    }
+
+                    notifyError(extractError(xhr, 'تعذر البحث في الحسابات'));
+                });
+            }
+
+            function refreshSidebar() {
+                return $.ajax({
+                    url: INDEX_URL,
+                    method: 'GET'
+                }).then(function(html) {
+                    const wrapper = $('<div>').html(html);
+                    const fresh = wrapper.find('#chartSidebarBody');
+
+                    if (fresh.length) {
+                        $('#chartSidebarBody').html(fresh.html());
+                    }
+
+                    if (state.level !== null) {
+                        highlightSidebar(state.level, state.id);
+                    }
+                });
+            }
+
+            let searchTimer = null;
+
+            $('#chartPanelSearch').on('input', function() {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(searchPanel, 350);
+            });
+
+            $('#chartInactiveToggle').on('change', searchPanel);
+
+            $(document).on('click', '.chart-row.chart-folder', function(event) {
+                if ($(event.target).closest('button, a').length) {
+                    return;
+                }
+
+                const row = $(this).data('row');
+
+                if (row) {
+                    loadPanel(row.level, row.id, {
+                        push: true
+                    });
+                }
+            });
+
+            $(document).on('click', '.chart-breadcrumb button', function() {
+                loadPanel($(this).attr('data-level'), $(this).attr('data-id'), {
+                    push: true
                 });
             });
 
-            $(document).on('click', '.chart-delete', function() {
-                const row = $(this).closest('tr.chart-node');
-                const level = levelOf(row);
-                const id = idOf(row);
-                const parentId = Number(row.attr('data-parent-id'));
-                const parentRow = level > 1 ? findRow(level - 1, parentId) : $();
-                const button = row.find('.chart-delete');
+            $(document).on('click', '.chart-sidebar-node', function() {
+                loadPanel($(this).attr('data-level'), $(this).attr('data-id'), {
+                    push: true
+                });
+            });
 
-                if (!confirm('هل تريد حذف هذا الحساب؟')) {
+            $(document).on('change', '#chartMobileSelect', function() {
+                const parts = String($(this).val()).split(':');
+
+                if (parts.length === 2) {
+                    loadPanel(parts[0], parts[1], {
+                        push: true
+                    });
+                }
+            });
+
+            $('#chartLoadMore').on('click', appendPage);
+
+            function resetModal() {
+                form[0].reset();
+                form.removeData('mode');
+                nameInput.removeClass('is-invalid').val('');
+                nameError.text('');
+                codeInput.val('');
+                $('#chartFormId').val('');
+                $('#chartFormParent').val('');
+                $('#chartFormNote').addClass('d-none').text('');
+                $('#chartFormStatusWrap').addClass('d-none');
+                $('#chartFormStatus').prop('checked', true);
+                $('#chartFormStatusLabel').text('نشط');
+                $('#chartFormSave').show().prop('disabled', false).text('حفظ');
+                nameInput.prop('readonly', false);
+            }
+
+            function openAddModal(level, parentId, parentLabel) {
+                resetModal();
+                form.data('mode', 'add');
+                modal.data('mode', 'add');
+                $('#chartModalTitle').text(level === 1 ? 'إضافة حساب رئيسي' : 'إضافة حساب فرعي');
+                $('#chartFormLevel').val(level);
+                $('#chartFormParent').val(parentId || '');
+                $('#chartFormStatusWrap').toggleClass('d-none', Number(level) !== 4);
+
+                if (parentLabel) {
+                    $('#chartFormNote').removeClass('d-none alert-warning').addClass('alert-light')
+                        .text('سيتم إضافة الحساب تحت: ' + parentLabel);
+                }
+
+                codeInput.val('').attr('placeholder', 'جار إنشاء الكود...');
+
+                modal.modal('show');
+
+                $.getJSON(NEXT_CODE_URL, {
+                    level: level,
+                    parent_id: parentId || ''
+                }).done(function(response) {
+                    codeInput.val(response.code);
+                }).fail(function(xhr) {
+                    codeInput.val('').attr('placeholder', 'يتم إنشاؤه تلقائياً');
+                    notifyError(extractError(xhr, 'تعذر إنشاء كود الحساب'));
+                });
+
+                setTimeout(function() {
+                    nameInput.trigger('focus');
+                }, 300);
+            }
+
+            function openEditModal(data) {
+                resetModal();
+                form.data('mode', 'edit');
+                modal.data('mode', 'edit');
+                $('#chartModalTitle').text('تعديل الحساب');
+                $('#chartFormLevel').val(data.level);
+                $('#chartFormId').val(data.id);
+                codeInput.val(data.code);
+                nameInput.val(data.name);
+                nameError.text('');
+
+                const editable = data.editable === undefined ? true : !!data.editable;
+
+                if (!editable) {
+                    nameInput.prop('readonly', true);
+                    $('#chartFormSave').hide();
+                    $('#chartFormNote').removeClass('d-none alert-light').addClass('alert-warning')
+                        .text('هذا الحساب محمي؛ يمكن عرض بياناته فقط.');
+                }
+
+                if (Number(data.level) === 4) {
+                    $('#chartFormStatusWrap').removeClass('d-none');
+                    const active = Number(data.status) === 1;
+                    $('#chartFormStatus').prop('checked', active);
+                    $('#chartFormStatusLabel').text(active ? 'نشط' : 'غير نشط');
+                }
+
+                modal.modal('show');
+
+                setTimeout(function() {
+                    nameInput.trigger('focus');
+                }, 300);
+            }
+
+            $(document).on('click', '.chart-sidebar-edit', function(event) {
+                event.stopPropagation();
+
+                openEditModal({
+                    level: Number($(this).attr('data-level')),
+                    id: Number($(this).attr('data-id')),
+                    code: $(this).attr('data-code'),
+                    name: $(this).attr('data-name'),
+                    editable: true
+                });
+            });
+
+            $(document).on('click', '.chart-sidebar-delete', function(event) {
+                event.stopPropagation();
+
+                const button = $(this);
+                const level = Number(button.attr('data-level'));
+                const id = Number(button.attr('data-id'));
+                const code = button.attr('data-code');
+                const name = button.attr('data-name');
+
+                if (!confirm('هل تريد حذف الحساب: ' + code + ' — ' + name + '؟')) {
                     return;
                 }
 
@@ -754,306 +1342,185 @@
                     }
                 }).then(function(response) {
                     notifySuccess(response.message);
-
-                    if (form.data('mode') === 'edit' && Number($('#chartNodeId').val()) === id && Number($(
-                            '#chartLevel').val()) === level) {
-                        resetForm();
-                    }
-
-                    if (level === 1) {
-                        window.location.reload();
-                        return;
-                    }
-
-                    row.next('.chart-children-slot').remove();
-                    row.remove();
-                    updateChildCount(parentRow, -1);
+                    window.location.reload();
                 }, function(xhr) {
                     notifyError(extractError(xhr, 'تعذر حذف الحساب'));
                     button.prop('disabled', false);
                 });
             });
 
-            $('#chartAddRoot').on('click', function() {
-                showAddRoot();
+            $(document).on('click', '.chart-row-edit', function(event) {
+                event.stopPropagation();
+
+                const row = $(this).closest('tr').data('row');
+
+                if (row) {
+                    openEditModal(row);
+                }
             });
 
-            $('#chartCancel').on('click', function() {
-                resetForm();
-            });
+            $(document).on('click', '.chart-row-delete', function(event) {
+                event.stopPropagation();
 
-            $('#chartStatus').on('change', function() {
-                const input = this;
-                const checked = input.checked;
+                const row = $(this).closest('tr').data('row');
 
-                if (form.data('mode') !== 'edit') {
+                if (!row) {
                     return;
                 }
 
-                const level = Number($('#chartLevel').val());
-                const id = Number($('#chartNodeId').val());
-
-                if (level !== 4 || !id) {
+                if (!confirm('هل تريد حذف الحساب: ' + row.code + ' — ' + row.name + '؟')) {
                     return;
                 }
 
-                const row = findRow(4, id);
+                $(this).prop('disabled', true);
 
                 $.ajax({
-                    url: BASE_URL + '/tree4/' + id + '/toggle-status',
+                    url: BASE_URL + '/' + row.level + '/' + row.id,
                     method: 'POST',
                     data: {
-                        _token: CSRF
+                        _token: CSRF,
+                        _method: 'DELETE'
                     }
                 }).then(function(response) {
-                    updateRowStatus(row, Number(response.status));
                     notifySuccess(response.message);
+
+                    if (row.level === 1) {
+                        window.location.reload();
+                        return;
+                    }
+
+                    refreshSidebar();
+                    reloadCurrentPanel();
                 }, function(xhr) {
-                    input.checked = !checked;
-                    notifyError(extractError(xhr, 'تعذر تحديث حالة الحساب'));
+                    notifyError(extractError(xhr, 'تعذر حذف الحساب'));
+                }).always(function() {
+                    $('.chart-row-delete').prop('disabled', false);
                 });
             });
+
+            $('#chartAddRoot').on('click', function() {
+                openAddModal(1, null, null);
+            });
+
+            function openAddForCurrent() {
+                if (state.level === null) {
+                    return;
+                }
+
+                const level = state.childLevel;
+                const title = $('#chartPanelTitle').text();
+
+                openAddModal(level, state.id, title);
+            }
+
+            $('#chartPanelAdd').on('click', openAddForCurrent);
+            $('#chartEmptyAdd').on('click', openAddForCurrent);
 
             form.on('submit', function(event) {
                 event.preventDefault();
 
-                if (!form.valid()) {
-                    return;
-                }
-
                 const mode = form.data('mode');
+                const level = Number($('#chartFormLevel').val());
                 const name = nameInput.val().trim();
-                const submitButton = form.find('button[type="submit"]');
+                const saveButton = $('#chartFormSave');
 
-                if (!mode) {
+                nameError.text('');
+                nameInput.removeClass('is-invalid');
+
+                if (!name) {
+                    nameInput.addClass('is-invalid');
+                    nameError.text(MSG.name_required);
+
                     return;
                 }
 
-                submitButton.prop('disabled', true).text('جار الحفظ...');
+                if (mode === 'edit' && nameInput.prop('readonly')) {
+                    return;
+                }
+
+                const payload = {
+                    _token: CSRF,
+                    name: name
+                };
+
+                if (level === 4) {
+                    payload.status = $('#chartFormStatus').is(':checked') ? 1 : 0;
+                }
+
+                let request;
+
+                saveButton.prop('disabled', true).text('جار الحفظ...');
 
                 if (mode === 'add') {
-                    const level = Number($('#chartLevel').val());
-                    const parentId = Number($('#chartParentId').val());
-                    const parentRow = level > 1 ? findRow(level - 1, parentId) : $();
-                    const data = {
-                        _token: CSRF,
-                        level: level,
-                        name: name
-                    };
+                    payload.level = level;
 
                     if (level > 1) {
-                        data.parent_id = parentId;
+                        payload.parent_id = $('#chartFormParent').val();
                     }
 
-                    $.ajax({
+                    request = $.ajax({
                         url: STORE_URL,
                         method: 'POST',
-                        data: data
-                    }).then(function(response) {
-                        notifySuccess(response.message);
-
-                        if (level === 1) {
-                            window.location.reload();
-                            return;
-                        }
-
-                        updateChildCount(parentRow, 1);
-                        refreshChildren(parentRow);
-                        resetForm();
-                    }, function(xhr) {
-                        const errors = xhr.responseJSON && xhr.responseJSON.errors;
-
-                        if (errors && errors.name) {
-                            nameInput.addClass('is-invalid');
-                            nameError.text(errors.name[0]);
-                        } else {
-                            notifyError(extractError(xhr, 'تعذر حفظ البيانات'));
-                        }
-                    }).always(function() {
-                        submitButton.prop('disabled', false).text('حفظ');
+                        data: payload
                     });
                 } else {
-                    const level = Number($('#chartLevel').val());
-                    const id = Number($('#chartNodeId').val());
-                    const row = findRow(level, id);
+                    payload._method = 'PUT';
 
-                    $.ajax({
-                        url: BASE_URL + '/' + level + '/' + id,
+                    request = $.ajax({
+                        url: BASE_URL + '/' + level + '/' + $('#chartFormId').val(),
                         method: 'POST',
-                        data: {
-                            _token: CSRF,
-                            _method: 'PUT',
-                            name: name
-                        }
-                    }).then(function(response) {
-                        updateRowName(row, response.name);
-                        notifySuccess(response.message);
-                        resetForm();
-                    }, function(xhr) {
-                        const errors = xhr.responseJSON && xhr.responseJSON.errors;
-
-                        if (errors && errors.name) {
-                            nameInput.addClass('is-invalid');
-                            nameError.text(errors.name[0]);
-                        } else {
-                            notifyError(extractError(xhr, 'تعذر تحديث البيانات'));
-                        }
-                    }).always(function() {
-                        submitButton.prop('disabled', false).text('حفظ');
+                        data: payload
                     });
                 }
-            });
 
-            $('#chartCollapseAll').on('click', function() {
-                $('.chart-node').removeClass('chart-expanded').attr('aria-expanded', 'false');
-                $('.chart-node .chart-caret').attr('aria-expanded', 'false');
-                $('.chart-children-slot').slideUp();
-                saveExpanded();
-            });
+                request.then(function(response) {
+                    notifySuccess(response.message);
+                    modal.modal('hide');
 
-            $('#chartExpandAll').on('click', async function() {
-                const button = $(this);
-
-                button.prop('disabled', true);
-
-                try {
-                    for (const level of [1, 2, 3]) {
-                        const rows = $('.chart-node[data-level="' + level + '"][data-has-children="1"]').toArray();
-
-                        for (const element of rows) {
-                            if (!document.body.contains(element)) {
-                                continue;
-                            }
-
-                            await expandRow($(element));
-                        }
-                    }
-                } finally {
-                    button.prop('disabled', false);
-                }
-            });
-
-            let searchTimer = null;
-            let searchRequest = null;
-
-            function hideSearchResults() {
-                $('#chartSearchResults').empty().hide();
-            }
-
-            function renderSearchResults(results) {
-                const box = $('#chartSearchResults').empty();
-
-                if (!results.length) {
-                    box.append($('<div>', {
-                        class: 'p-2 text-muted',
-                        text: 'لا توجد نتائج'
-                    })).show();
-
-                    return;
-                }
-
-                const fragment = document.createDocumentFragment();
-
-                results.forEach(function(item) {
-                    const button = $('<button>', {
-                        type: 'button',
-                        class: 'chart-search-item'
-                    }).attr('data-level', item.level)
-                        .attr('data-id', item.id)
-                        .append($('<span>', {
-                            class: 'chart-search-code',
-                            text: item.code
-                        }))
-                        .append($('<span>', {
-                            class: 'chart-search-name',
-                            text: item.name
-                        }));
-
-                    button.data('searchResult', item);
-                    fragment.appendChild(button[0]);
-                });
-
-                box.append(fragment).show();
-            }
-
-            function performSearch(query) {
-                if (searchRequest) {
-                    searchRequest.abort();
-                }
-
-                searchRequest = $.getJSON(SEARCH_URL, {
-                    q: query
-                }).done(function(response) {
-                    renderSearchResults(response.data || []);
-                }).fail(function(xhr) {
-                    if (xhr.statusText !== 'abort') {
-                        hideSearchResults();
-                    }
-                });
-            }
-
-            $('#chartSearch').on('input', function() {
-                const query = $(this).val().trim();
-
-                clearTimeout(searchTimer);
-
-                if (!query) {
-                    hideSearchResults();
-
-                    return;
-                }
-
-                searchTimer = setTimeout(function() {
-                    performSearch(query);
-                }, 300);
-            });
-
-            $(document).on('click', '.chart-search-item', async function() {
-                const item = $(this).data('searchResult');
-
-                hideSearchResults();
-
-                if (!item) {
-                    return;
-                }
-
-                for (const ancestor of item.ancestors) {
-                    const ancestorRow = findRow(Number(ancestor.level), Number(ancestor.id));
-
-                    if (!ancestorRow.length) {
-                        notifyError('تعذر الوصول إلى الحساب داخل الشجرة');
-
+                    if (mode === 'add' && level === 1) {
+                        window.location.reload();
                         return;
                     }
 
-                    await expandRow(ancestorRow);
-                }
+                    refreshSidebar();
+                    reloadCurrentPanel();
+                }, function(xhr) {
+                    const errors = xhr.responseJSON && xhr.responseJSON.errors;
 
-                const target = findRow(Number(item.level), Number(item.id));
-
-                if (!target.length) {
-                    notifyError('تعذر العثور على الحساب داخل الشجرة');
-
-                    return;
-                }
-
-                $('html, body').animate({
-                    scrollTop: Math.max(0, target.offset().top - 120)
-                }, 200);
-
-                clearTimeout(target.data('highlightTimer'));
-                target.addClass('chart-highlight').data('highlightTimer', setTimeout(function() {
-                    target.removeClass('chart-highlight');
-                }, 3000));
+                    if (errors && errors.name) {
+                        nameInput.addClass('is-invalid');
+                        nameError.text(errors.name[0]);
+                    } else {
+                        notifyError(extractError(xhr, 'تعذر حفظ البيانات'));
+                    }
+                }).always(function() {
+                    saveButton.prop('disabled', false).text('حفظ');
+                });
             });
 
-            $(document).on('click', function(event) {
-                if (!$(event.target).closest('.chart-search-wrap').length) {
-                    hideSearchResults();
+            window.addEventListener('popstate', function() {
+                const params = new URLSearchParams(window.location.search);
+                const level = Number(params.get('level'));
+                const id = Number(params.get('id'));
+
+                if (level > 0 && id > 0) {
+                    loadPanel(level, id, {
+                        push: false
+                    });
                 }
             });
 
-            setTimeout(restoreExpanded, 150);
+            if (INITIAL && INITIAL.level && INITIAL.id) {
+                loadPanel(INITIAL.level, INITIAL.id, {
+                    push: false
+                });
+            } else {
+                tbody.empty().append($('<tr>').append($('<td>', {
+                    colspan: 6,
+                    class: 'text-center text-muted py-4',
+                    text: 'لا توجد حسابات بعد. ابدأ بإضافة حساب رئيسي.'
+                })));
+            }
         });
     </script>
 @endsection

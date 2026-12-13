@@ -2,248 +2,395 @@
 
 namespace Database\Seeders;
 
+use App\Models\Tree1;
+use App\Models\Tree2;
+use App\Models\Tree3;
+use App\Models\Tree4;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 class AccountTreeSeeder extends Seeder
 {
-    /**
-     * Seed the chart of accounts (levels 1 to 4).
-     */
     public function run(): void
     {
-        DB::table('tree1s')->insert([
-            ['id' => 1, 'tree1_name' => 'الاصول', 'tree1_code' => 1, 'created_at' => '2025-09-29 09:27:20', 'updated_at' => '2025-09-29 09:27:20'],
-            ['id' => 2, 'tree1_name' => 'الخصوم', 'tree1_code' => 2, 'created_at' => '2025-09-29 09:27:20', 'updated_at' => '2025-09-29 09:27:20'],
-            ['id' => 3, 'tree1_name' => 'حقوق الملكية', 'tree1_code' => 3, 'created_at' => '2025-09-29 09:27:20', 'updated_at' => '2025-09-29 09:27:20'],
-            ['id' => 4, 'tree1_name' => 'ايرادات', 'tree1_code' => 4, 'created_at' => '2025-09-29 09:27:20', 'updated_at' => '2025-09-29 09:27:20'],
-            ['id' => 5, 'tree1_name' => 'منصرفات', 'tree1_code' => 5, 'created_at' => '2025-09-29 09:27:20', 'updated_at' => '2025-09-29 09:27:20'],
-        ]);
+        DB::transaction(function () {
+            $accounts = $this->accounts();
 
-        DB::table('tree2s')->insert([
-            [
-                'id' => 1,
-                'tree2_name' => 'اصول ثابتة',
-                'tree2_code' => 11,
-                'tree1_id' => 1,
-                'tree1_code' => 1,
-                'created_at' => '2025-09-29 09:27:20',
-                'updated_at' => '2025-09-29 09:27:20',
-            ],
-            [
-                'id' => 2,
-                'tree2_name' => 'اصول متداولة',
-                'tree2_code' => 12,
-                'tree1_id' => 1,
-                'tree1_code' => 1,
-                'created_at' => '2025-09-29 09:27:20',
-                'updated_at' => '2025-09-29 09:27:20',
-            ],
-            [
-                'id' => 3,
-                'tree2_name' => 'مرتبات الموظفين',
-                'tree2_code' => 21,
-                'tree1_id' => 2,
-                'tree1_code' => 2,
-                'created_at' => '2025-09-29 09:27:20',
-                'updated_at' => '2025-09-29 09:27:20',
-            ],
-            [
-                'id' => 4,
-                'tree2_name' => 'دائنون حكوميون',
-                'tree2_code' => 22,
-                'tree1_id' => 2,
-                'tree1_code' => 2,
-                'created_at' => '2025-09-29 09:27:20',
-                'updated_at' => '2025-09-29 09:27:20',
-            ],
-            [
-                'id' => 5,
-                'tree2_name' => 'ايرادات اخرى ',
-                'tree2_code' => 41,
-                'tree1_id' => 4,
-                'tree1_code' => 4,
-                'created_at' => '2025-09-29 09:27:20',
-                'updated_at' => '2025-09-29 09:27:20',
-            ],
-            [
-                'id' => 6,
-                'tree2_name' => 'منصرفات اخرى',
-                'tree2_code' => 51,
-                'tree1_id' => 5,
-                'tree1_code' => 5,
-                'created_at' => '2025-09-29 09:27:20',
-                'updated_at' => '2025-09-29 09:27:20',
-            ],
-            [
-                'id' => 7,
-                'tree2_name' => 'المبيعات',
-                'tree2_code' => 42,
-                'tree1_id' => 4,
-                'tree1_code' => 4,
-                'created_at' => '2025-09-29 09:27:20',
-                'updated_at' => '2025-09-29 09:27:20',
-            ],
-            [
-                'id' => 8,
-                'tree2_name' => 'المشتريات',
-                'tree2_code' => 52,
-                'tree1_id' => 5,
-                'tree1_code' => 5,
-                'created_at' => '2025-09-29 09:27:20',
-                'updated_at' => '2025-09-29 09:27:20',
-            ],
-            [
-                'id' => 9,
-                'tree2_name' => 'الموردين',
-                'tree2_code' => 23,
-                'tree1_id' => 2,
-                'tree1_code' => 2,
-                'created_at' => '2025-09-29 09:27:20',
-                'updated_at' => '2025-09-29 09:27:20',
-            ],
-        ]);
+            foreach ($accounts as $tree1Data) {
 
-        DB::table('tree3s')->insert([
-            [
-                'id' => 1,
-                'tree3_name' => 'الوكلاء',
-                'tree3_code' => 1201,
-                'tree2_id' => 2,
-                'tree2_code' => 12,
-                'created_at' => '2025-09-29 09:27:20',
-                'updated_at' => '2025-09-29 09:27:20',
-            ],
-            [
-                'id' => 2,
-                'tree3_name' => 'نقدية بالخزينة',
-                'tree3_code' => 1202,
-                'tree2_id' => 2,
-                'tree2_code' => 12,
-                'created_at' => '2025-09-29 09:27:20',
-                'updated_at' => '2025-09-29 09:27:20',
-            ],
-            [
-                'id' => 3,
-                'tree3_name' => 'نقدية بالبنوك',
-                'tree3_code' => 1203,
-                'tree2_id' => 2,
-                'tree2_code' => 12,
-                'created_at' => '2025-09-29 09:27:20',
-                'updated_at' => '2025-09-29 09:27:20',
-            ],
-            [
-                'id' => 6,
-                'tree3_name' => 'دائنون حكوميون',
-                'tree3_code' => 2201,
-                'tree2_id' => 4,
-                'tree2_code' => 22,
-                'created_at' => '2025-09-29 09:27:20',
-                'updated_at' => '2025-09-29 09:27:20',
-            ],
-            [
-                'id' => 7,
-                'tree3_name' => 'ايرادات اخري',
-                'tree3_code' => 4101,
-                'tree2_id' => 5,
-                'tree2_code' => 41,
-                'created_at' => '2025-09-29 09:27:20',
-                'updated_at' => '2025-09-29 09:27:20',
-            ],
-            [
-                'id' => 8,
-                'tree3_name' => 'منصرفات اخري',
-                'tree3_code' => 5101,
-                'tree2_id' => 6,
-                'tree2_code' => 51,
-                'created_at' => '2025-09-29 09:27:20',
-                'updated_at' => '2025-09-29 09:27:20',
-            ],
-            [
-                'id' => 9,
-                'tree3_name' => 'المبيعات',
-                'tree3_code' => 4201,
-                'tree2_id' => 7,
-                'tree2_code' => 42,
-                'created_at' => '2025-09-29 09:27:20',
-                'updated_at' => '2025-09-29 09:27:20',
-            ],
-            [
-                'id' => 10,
-                'tree3_name' => 'المشتريات',
-                'tree3_code' => 5201,
-                'tree2_id' => 8,
-                'tree2_code' => 52,
-                'created_at' => '2025-09-29 09:27:20',
-                'updated_at' => '2025-09-29 09:27:20',
-            ],
-            [
-                'id' => 28,
-                'tree3_name' => 'مرتجع مبيعات',
-                'tree3_code' => 5901,
-                'tree2_id' => 18,
-                'tree2_code' => 59,
-                'created_at' => '2026-01-28 08:29:55',
-                'updated_at' => '2026-01-28 08:29:55',
-            ],
-        ]);
+                // Level 1
+                $tree1 = Tree1::updateOrCreate(
+                    ['tree1_code' => $tree1Data['code']],
+                    [
+                        'tree1_name' => $tree1Data['name'],
+                    ]
+                );
 
-        DB::table('tree4s')->insert([
+                foreach ($tree1Data['children'] as $tree2Data) {
+
+                    // Level 2
+                    $tree2 = Tree2::updateOrCreate(
+                        ['tree2_code' => $tree2Data['code']],
+                        [
+                            'tree2_name' => $tree2Data['name'],
+                            'tree1_id' => $tree1->getKey(),
+                            'tree1_code' => $tree1->tree1_code,
+                        ]
+                    );
+
+                    foreach ($tree2Data['children'] as $tree3Data) {
+
+                        // Level 3
+                        $tree3 = Tree3::updateOrCreate(
+                            ['tree3_code' => $tree3Data['code']],
+                            [
+                                'tree3_name' => $tree3Data['name'],
+                                'tree2_id' => $tree2->getKey(),
+                                'tree2_code' => $tree2->tree2_code,
+                            ]
+                        );
+
+                        foreach ($tree3Data['children'] as $tree4Data) {
+
+                            // Level 4
+                            Tree4::updateOrCreate(
+                                ['tree4_code' => $tree4Data['code']],
+                                [
+                                    'tree4_name' => $tree4Data['name'],
+                                    'tree3_id' => $tree3->getKey(),
+                                    'tree3_code' => $tree3->tree3_code,
+                                    'user_id' => 1,
+                                ]
+                            );
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    private function accounts(): array
+    {
+        return [
+
+            // ==========================================
+            // 1 - الاصول
+            // ==========================================
+
             [
-                'id' => 2,
-                'tree4_name' => 'منصرفات اليوم',
-                'tree4_code' => 510100001,
-                'tree3_id' => 8,
-                'tree3_code' => 5101,
-                'status' => 1,
-                'user_id' => 1,
-                'created_at' => '2025-09-29 09:27:20',
-                'updated_at' => '2025-09-29 09:27:20',
+                'code' => 1,
+                'name' => 'الاصول',
+                'children' => [
+
+                    [
+                        'code' => 11,
+                        'name' => 'اصول ثابتة',
+                        'children' => [],
+                    ],
+
+                    [
+                        'code' => 12,
+                        'name' => 'اصول متداولة',
+                        'children' => [
+
+                            [
+                                'code' => 1201,
+                                'name' => 'الوكلاء',
+                                'children' => [],
+                            ],
+
+                            [
+                                'code' => 1202,
+                                'name' => 'نقدية بالخزينة',
+                                'children' => [],
+                            ],
+
+                            [
+                                'code' => 1203,
+                                'name' => 'نقدية بالبنوك',
+                                'children' => [],
+                            ],
+
+                            [
+                                'code' => 1204,
+                                'name' => 'سلفيات الموظفين',
+                                'children' => [],
+                            ],
+
+                            [
+                                'code' => 1205,
+                                'name' => 'المدينون العملاء',
+                                'children' => [],
+                            ],
+
+                            [
+                                'code' => 1206,
+                                'name' => 'مدينون المناديب ',
+                                'children' => [],
+                            ],
+
+                        ],
+                    ],
+
+                ],
             ],
+
+            // ==========================================
+            // 2 - الخصوم
+            // ==========================================
+
             [
-                'id' => 3,
-                'tree4_name' => 'المبيعات',
-                'tree4_code' => 420100001,
-                'tree3_id' => 9,
-                'tree3_code' => 4201,
-                'status' => 1,
-                'user_id' => 1,
-                'created_at' => '2025-09-29 09:27:20',
-                'updated_at' => '2025-09-29 09:27:20',
+                'code' => 2,
+                'name' => 'الخصوم',
+                'children' => [
+
+                    [
+                        'code' => 21,
+                        'name' => 'مرتبات الموظفين',
+                        'children' => [
+
+                            [
+                                'code' => 2101,
+                                'name' => 'الموظفين',
+                                'children' => [],
+                            ],
+
+                        ],
+                    ],
+
+                    [
+                        'code' => 22,
+                        'name' => 'دائنون حكوميون',
+                        'children' => [
+
+                            [
+                                'code' => 2201,
+                                'name' => 'دائنون حكوميون',
+                                'children' => [],
+                            ],
+
+                        ],
+                    ],
+
+                    [
+                        'code' => 23,
+                        'name' => 'الموردين',
+                        'children' => [
+
+                            [
+                                'code' => 2301,
+                                'name' => 'الموردين',
+                                'children' => [],
+                            ],
+
+                        ],
+                    ],
+
+                ],
             ],
+
+            // ==========================================
+            // 3 - حقوق الملكية
+            // ==========================================
+
             [
-                'id' => 4,
-                'tree4_name' => 'المشتريات',
-                'tree4_code' => 520100001,
-                'tree3_id' => 10,
-                'tree3_code' => 5201,
-                'status' => 1,
-                'user_id' => 1,
-                'created_at' => '2025-09-29 09:27:20',
-                'updated_at' => '2025-09-29 09:27:20',
+                'code' => 3,
+                'name' => 'حقوق الملكية',
+                'children' => [
+
+                    [
+                        'code' => 31,
+                        'name' => 'راس المال',
+                        'children' => [
+
+                            [
+                                'code' => 3101,
+                                'name' => 'راس المال',
+                                'children' => [
+
+                                    [
+                                        'code' => 310100001,
+                                        'name' => 'راس المال',
+                                    ],
+
+                                ],
+                            ],
+
+                        ],
+                    ],
+
+                ],
             ],
+
+            // ==========================================
+            // 4 - ايرادات
+            // ==========================================
+
             [
-                'id' => 332,
-                'tree4_name' => 'مرتجع مبيعات',
-                'tree4_code' => 590100001,
-                'tree3_id' => 28,
-                'tree3_code' => 5901,
-                'status' => 1,
-                'user_id' => 7,
-                'created_at' => '2026-01-28 08:30:28',
-                'updated_at' => '2026-01-28 08:30:28',
+                'code' => 4,
+                'name' => 'ايرادات',
+                'children' => [
+
+                    [
+                        'code' => 41,
+                        'name' => 'ايرادات اخرى ',
+                        'children' => [
+
+                            [
+                                'code' => 4101,
+                                'name' => 'ايرادات اخري',
+                                'children' => [
+
+                                    [
+                                        'code' => 410100001,
+                                        'name' => 'العمولات',
+                                    ],
+
+                                    [
+                                        'code' => 410100002,
+                                        'name' => 'إيرادات النقل',
+                                    ],
+
+                                ],
+                            ],
+
+                        ],
+                    ],
+
+                    [
+                        'code' => 42,
+                        'name' => 'المبيعات',
+                        'children' => [
+
+                            [
+                                'code' => 4201,
+                                'name' => 'المبيعات',
+                                'children' => [
+
+                                    [
+                                        'code' => 420100001,
+                                        'name' => 'المبيعات',
+                                    ],
+
+                                ],
+                            ],
+
+                        ],
+                    ],
+
+                ],
             ],
+
+            // ==========================================
+            // 5 - منصرفات
+            // ==========================================
+
             [
-                'id' => 845,
-                'tree4_name' => 'الخزنة الرئيسية',
-                'tree4_code' => 590100005,
-                'tree3_id' => 28,
-                'tree3_code' => 5901,
-                'status' => 1,
-                'user_id' => 9,
-                'created_at' => '2026-11-18 12:02:19',
-                'updated_at' => '2026-11-18 12:02:19',
+                'code' => 5,
+                'name' => 'منصرفات',
+                'children' => [
+
+                    [
+                        'code' => 51,
+                        'name' => 'منصرفات اخرى',
+                        'children' => [
+
+                            [
+                                'code' => 5101,
+                                'name' => 'منصرفات اخري',
+                                'children' => [
+
+                                    [
+                                        'code' => 510100001,
+                                        'name' => 'منصرفات اليوم',
+                                    ],
+
+                                ],
+                            ],
+
+                        ],
+                    ],
+
+                    [
+                        'code' => 52,
+                        'name' => 'المشتريات',
+                        'children' => [
+
+                            [
+                                'code' => 5201,
+                                'name' => 'المشتريات',
+                                'children' => [
+
+                                    [
+                                        'code' => 520100001,
+                                        'name' => 'المشتريات',
+                                    ],
+
+                                ],
+                            ],
+
+                        ],
+                    ],
+
+                    [
+                        'code' => 53,
+                        'name' => 'منصرفات مشتريات خارجية',
+                        'children' => [
+
+                            [
+                                'code' => 5301,
+                                'name' => 'منصرفات مشتريات خارجية',
+                                'children' => [
+
+                                    [
+                                        'code' => 530100001,
+                                        'name' => 'تامين',
+                                    ],
+
+                                    [
+                                        'code' => 530100002,
+                                        'name' => 'رسوم جمركية',
+                                    ],
+
+                                    [
+                                        'code' => 530100003,
+                                        'name' => 'تخليص جمركي',
+                                    ],
+
+                                    [
+                                        'code' => 530100004,
+                                        'name' => 'تفريغ ومناولة',
+                                    ],
+
+                                    [
+                                        'code' => 530100005,
+                                        'name' => 'نقل داخلي',
+                                    ],
+
+                                    [
+                                        'code' => 530100006,
+                                        'name' => 'عمولات بنكية',
+                                    ],
+
+                                    [
+                                        'code' => 530100007,
+                                        'name' => 'فروقات عملة',
+                                    ],
+
+                                    [
+                                        'code' => 530100008,
+                                        'name' => 'رسوم صيدلة',
+                                    ],
+
+                                ],
+                            ],
+
+                        ],
+                    ],
+
+                ],
             ],
-        ]);
+
+        ];
     }
 }

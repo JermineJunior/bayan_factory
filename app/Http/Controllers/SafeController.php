@@ -37,14 +37,13 @@ class SafeController extends Controller
                 ],
             );
 
-            $tree4 = Tree4::whereTree3_code(1202)->orderBy('id', 'DESC')->first();
-            $tree4_code = $tree4 ? $tree4->tree4_code + 1 : '120200001';
+            $maxCode = (int) Tree4::where('tree3_code', 1202)->max('tree4_code');
 
             Tree4::create(
                 attributes: [
                     'tree4_name' => $safe->name,
-                    'tree4_code' => $tree4_code,
-                    'tree3_id' => 2,
+                    'tree4_code' => $maxCode ? $maxCode + 1 : 120200001,
+                    'tree3_id' => Tree4::tree3IdForCode(1202),
                     'tree3_code' => 1202,
                     'user_id' => Auth::id(),
                 ],

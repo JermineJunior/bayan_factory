@@ -326,7 +326,7 @@ Route::put('sarf-kham-update/{id}', [SarfKhamEntagController::class, 'update'])
         // Chart Of Accounts Routes
         Route::get('chart', [ChartOfAccountsController::class, 'index'])->name('chart.index');
         Route::get('chart/children', [ChartOfAccountsController::class, 'children'])->name('chart.children');
-        Route::get('chart/search', [ChartOfAccountsController::class, 'search'])->name('chart.search');
+        Route::get('chart/next-code', [ChartOfAccountsController::class, 'nextCode'])->name('chart.nextCode');
         Route::post('chart', [ChartOfAccountsController::class, 'store'])->name('chart.store');
         Route::put('chart/{level}/{id}', [ChartOfAccountsController::class, 'update'])
             ->whereNumber('level')->whereNumber('id')->name('chart.update');
@@ -336,13 +336,13 @@ Route::put('sarf-kham-update/{id}', [SarfKhamEntagController::class, 'update'])
             ->whereNumber('id')->name('chart.tree4.toggleStatus');
 
         Route::get('tree1', \Illuminate\Routing\RedirectController::class)
-            ->defaults('destination', '/admin/chart')->defaults('status', 302);
+            ->defaults('destination', '/admin/chart')->defaults('status', 302)->name('tree1.index');
         Route::get('tree2', \Illuminate\Routing\RedirectController::class)
-            ->defaults('destination', '/admin/chart')->defaults('status', 302);
+            ->defaults('destination', '/admin/chart')->defaults('status', 302)->name('tree2.index');
         Route::get('tree3', \Illuminate\Routing\RedirectController::class)
-            ->defaults('destination', '/admin/chart')->defaults('status', 302);
+            ->defaults('destination', '/admin/chart')->defaults('status', 302)->name('tree3.index');
         Route::get('tree4', \Illuminate\Routing\RedirectController::class)
-            ->defaults('destination', '/admin/chart')->defaults('status', 302);
+            ->defaults('destination', '/admin/chart')->defaults('status', 302)->name('tree4.index');
 
         Route::get('/tree4/filter', [Tree4Controller::class, 'filter'])->name('tree4.filter');
 

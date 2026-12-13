@@ -1,8 +1,7 @@
 <?php
 
 return [
-    'page_size' => 200,
-    'search_limit' => 30,
+    'page_size' => 50,
 
     'levels' => [
         1 => [
@@ -53,6 +52,12 @@ return [
     'locked_account_note' => 'حساب محمي',
 
     'root_limit' => 9,
+
+    'contact_groups' => [
+        1205 => 'customers',
+        2301 => 'suppliers',
+        1206 => 'representatives',
+    ],
 
     'messages' => [
         'full' => 'هذه المجموعة ممتلئة، لا يمكن إضافة المزيد في هذا المستوى',

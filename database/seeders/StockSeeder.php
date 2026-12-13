@@ -13,7 +13,7 @@ class StockSeeder extends Seeder
     public function run(): void
     {
         DB::table('stocks')->insert([
-            ['id' => 7, 'name' => 'المخزن الرئيسي', 'status' => 1, 'created_at' => '2026-11-18 12:12:39', 'updated_at' => '2026-11-18 12:12:39'],
+            ['id' => 1, 'name' => 'المخزن الرئيسي', 'status' => 1, 'created_at' => '2026-11-18 12:12:39', 'updated_at' => '2026-11-18 12:12:39'],
         ]);
     }
 }

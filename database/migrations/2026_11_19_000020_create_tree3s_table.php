@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('tree3s', function (Blueprint $table) {
-            $table->id()->from(33);
+            $table->id();
             $table->string('tree3_name')->unique();
             $table->integer('tree3_code')->unique();
             $table->foreignId('tree2_id')->index('tree3s_tree2_id_foreign');
