@@ -70,13 +70,13 @@
                             @endcan
 
                             @can('تحديث اسعار المنتجات')
-                                <form action="{{ route('exchange-rate.update-product-prices') }}" method="post"
+                               {{--  <form action="{{ route('exchange-rate.update-product-prices') }}" method="post"
                                     onsubmit="return confirm('سيتم إعادة حساب أسعار المنتجات بسعر الدولار الحالي. هل تريد المتابعة؟')">
                                     @csrf
                                     <button class="btn btn-info" type="submit">
                                         <i class="fa fa-refresh"></i>&nbsp;&nbsp;تحديث أسعار المنتجات بسعر الدولار
                                     </button>
-                                </form>
+                                </form> --}}
                             @endcan
                         </div>
 

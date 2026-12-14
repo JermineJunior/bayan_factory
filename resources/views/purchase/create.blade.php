@@ -331,12 +331,12 @@
                                     </div>
                                 </div>
                                 <div class="col-md-2">
-                                    <div class="form-group mb-2">
-                                        <button type="button" id="btn-fill-recipe" class="btn btn-primary btn-block">
+                                    <div class="form-group mb-2 text-sm">
+                                        <button type="button" id="btn-fill-recipe" class="btn btn-primary btn-sm mx-[2px] btn-block">
                                             تعبئة حسب الوصفة
                                         </button>
-                                        <button type="button" id="btn-clear-items" class="btn btn-secondary btn-block mt-1">
-                                            مسح الأصناف
+                                        <button type="button" id="btn-clear-items" class="btn btn-sm btn-danger  btn-block">
+                                            حذف
                                         </button>
                                     </div>
                                 </div>
