@@ -13,76 +13,7 @@
     <link href="{{ URL::asset('assets/plugins/datatable/css/responsive.dataTables.min.css') }}" rel="stylesheet">
           
    
-   <style>
-        .scrollable-card {
-            max-height: 400px;
-            /* أو أي ارتفاع يناسبك */
-            overflow-y: hidden;
-            /* نخفي الاسكرول افتراضيًا */
-            scrollbar-width: none;
-            /* لإخفاء الأسهم في فايرفوكس */
-        }
-
-        /* إظهار الاسكرول عند الـ hover */
-        .scrollable-card:hover {
-            overflow-y: auto;
-            /* نعيده عند تمرير الماوس */
-            scrollbar-width: thin;
-            /* فايرفوكس */
-            scrollbar-color: #888 #f1f1f1;
-            /* ألوان الاسكرول */
-        }
-
-        /* تنسيق الاسكرول في كروم وباقي المتصفحات */
-        .scrollable-card::-webkit-scrollbar {
-            width: 8px;
-            display: none;
-            /* نخفيه افتراضيًا */
-        }
-
-        .scrollable-card:hover::-webkit-scrollbar {
-            display: block;
-            /* نظهره عند hover */
-        }
-
-        .scrollable-card::-webkit-scrollbar-track {
-            background: #f1f1f1;
-        }
-
-        .scrollable-card::-webkit-scrollbar-thumb {
-            background: #888;
-            border-radius: 4px;
-        }
-
-        .scrollable-card::-webkit-scrollbar-thumb:hover {
-            background: #555;
-        }
-
-        .content-info{
-        height: 30vh;
-        background: #ECF0FA63;
-        overflow: scroll;
-        }
-
-        .content-total{
-        font-size: 16px;
-        padding: 6px 0;
-        display: grid;
-        }
-
-        .content-total input ,.content-info input{
-        /* height: 35px; */
-        }
-
-        .display-table{
-        display: inline-table;
-        } 
-        
-    .dataTables_filter label{
-        margin: 0 !important;
-        padding: 0 !important;
-    }          
-    </style>
+   
     @include('invoices.partials.styles')
 @endsection
 
@@ -195,9 +126,9 @@
                             <div class="col-md-4">
                                 <div class="form-group">
                                     <label for="supplier_id">المورد</label>
-                                    <div class="d-flex align-items-start gap-1">
+                                    <div class="entity-field">
                                         {{-- زر الإضافة --}}
-                                        <a class="modal-effect btn btn-outline-info" data-target="#supplierModal"
+                                        <a class="modal-effect btn btn-outline-primary add-entity-btn" data-target="#supplierModal"
                                             data-toggle="modal" href="#supplierModal" data-id=""
                                             title="اضافة مورد جديد">
                                             <i class="fa fa-plus"></i>
@@ -226,8 +157,8 @@
                             <div class="col-md-4">
                                 <div class="form-group">
                                     <label for="representative_id">المندوب</label>
-                                    <div class="d-flex">
-                                        <a class="modal-effect btn btn-outline-info" data-target="#representativeModal"
+                                    <div class="entity-field">
+                                        <a class="modal-effect btn btn-outline-primary add-entity-btn" data-target="#representativeModal"
                                             data-toggle="modal" href="#representativeModal" data-id=""
                                             title="اضافة مندوب جديد">
                                             <i class="fa fa-plus">
@@ -266,13 +197,13 @@
                                 <tbody id="body_search">
                                     @foreach ($products as $product)
                                         <tr>
-                                            <th style="width: 7%;">{{ $loop->iteration }}</th>
+                                            <th>{{ $loop->iteration }}</th>
                                             <th>{{ $product->name }}</th>
                                             {{-- <th>{{ $product->convertQuantity($product->stocks()->first()->pivot->quantity) }}
                                             </th> --}}
                                             {{-- <th>{{ $product->convertQuantity($product->stocks->sum('pivot.quantity')) }} --}}
                                             </th>
-                                            <th style="width: 10%; padding:4px"><a href="#" class="btn btn-primary btn-add-invoice "
+                                            <th><a href="#" class="btn btn-primary btn-add-invoice "
                                                     data-id="{{ $product->id }}"><i class="fa fa-plus"></i></a>
                                             </th>
                                         </tr>
@@ -293,7 +224,7 @@
                         <div id="error-message" class="error-message"></div>
                          <div class="col-md-12 content-info">
                             <div class="table-responsive" style="padding-top: 5px;">
-                            <table class="table">
+                            <table class="table items-table">
                                 <thead>
                                     <tr>
                                         <th>#</th>
@@ -311,8 +242,7 @@
                                         <tr>
                                             <td>{{ $loop->iteration }}</td>
                                             <td>
-                                                <input type="text" id="product_name_{{ $loop->iteration }}"
-                                                    style="width:130px" name="product_name[{{ $loop->iteration }}]"
+                                                <input type="text" id="product_name_{{ $loop->iteration }}" name="product_name[{{ $loop->iteration }}]"
                                                     class="form-control product_name" value="{{ $item->product->name }}"
                                                     readonly>
                                                 <input type="hidden" id="product_id_{{ $loop->iteration }}"
@@ -320,8 +250,7 @@
                                                     value="{{ $item->product_id }}">
                                             </td>
                                             <td>
-                                                <select id="unit_id_{{ $loop->iteration }}" class="form-control unit_id"
-                                                    style="width:120px" name="unit_id[{{ $loop->iteration }}]"
+                                                <select id="unit_id_{{ $loop->iteration }}" class="form-control unit_id" name="unit_id[{{ $loop->iteration }}]"
                                                     data-product-id="{{ $item->product_id }}"
                                                     data-unit_id="{{ $item->unit_id }}">
                                                     @foreach ($item->product->units as $unit)
@@ -335,14 +264,14 @@
                                             </td>
                                             <td>
                                                 <input type="text" id="qty_{{ $loop->iteration }}"
-                                                    class="form-control qty" style="width:90px"
+                                                    class="form-control qty"
                                                     name="qty[{{ $loop->iteration }}]"
                                                     value="{{ number_format($item->qty) }}"
                                                     data-qty="{{ $item->qty }}">
                                             </td>
                                             <td>
                                                 <input type="text" id="bounce_{{ $loop->iteration }}"
-                                                    class="form-control bounce" style="width:90px"
+                                                    class="form-control bounce"
                                                     name="bounce[{{ $loop->iteration }}]"
                                                     value="{{ number_format($item->bounce) }}"
                                                     data-bounce="{{ $item->bounce }}">
@@ -355,13 +284,13 @@
                                             </td> --}}
                                             <td>
                                                 <input type="text" id="price_{{ $loop->iteration }}"
-                                                    class="form-control price" style="width:120px"
+                                                    class="form-control price"
                                                     name="price[{{ $loop->iteration }}]"
                                                     value="{{ number_format($item->price, 2) }}">
                                             </td>
                                             <td>
                                                 <input type="text" id="row_sub_total_{{ $loop->iteration }}"
-                                                    class="form-control row_sub_total" style="width:130px"
+                                                    class="form-control row_sub_total"
                                                     name="row_sub_total[{{ $loop->iteration }}]"
                                                     value="{{ number_format($item->row_sub_total, 2) }}" readonly>
                                             </td>
@@ -430,8 +359,7 @@
                                     <tr>
                                         <td></td>
                                         <th colspan="2">المدفوع كاش</th>
-                                        <td><select name="cash_name" id="cash_name" class="form-control"
-                                                style="width:100%">
+                                        <td><select name="cash_name" id="cash_name" class="form-control">
                                                 @foreach ($safes as $safe)
                                                     <option @selected($safe->id == $purchase_invoice->cash_name) value="{{ $safe->id }}">
                                                         {{ $safe->tree4_name }}
@@ -447,8 +375,7 @@
                                     <tr>
                                         <td></td>
                                         <th colspan="2">المدفوع بالبنك</th>
-                                        <td><select name="bank_name" id="bank_name" class="form-control"
-                                                style="width:100%">
+                                        <td><select name="bank_name" id="bank_name" class="form-control">
                                                 @foreach ($banks as $bank)
                                                     <option @selected($bank->id == $purchase_invoice->bank_name) value="{{ $bank->id }}">
                                                         {{ $bank->tree4_name }} - {{ $bank->no_bank }}
@@ -487,7 +414,6 @@
                                 style="">  معاينه
 
                                 <input type="checkbox" class="form-check-input"
-                                 style="width:20px"
                                     name="invoice_save_type">
                                 </span>                                
                                 <button type="submit" class="btn btn-primary" id="save-invoice">حفظ
@@ -613,28 +539,28 @@
                                         <tr>
                                             <td>${rowCount}</td>
                                             <td>
-                                                <input type="text" id="product_name_${unitIndex}" style="width:130px" name="product_name[${unitIndex}]" class="form-control product_name" value="${data.product.name}" readonly>
+                                                <input type="text" id="product_name_${unitIndex}" name="product_name[${unitIndex}]" class="form-control product_name" value="${data.product.name}" readonly>
                                                 <input type="hidden" id="product_id_${unitIndex}" name="product_id[${unitIndex}]" class="product_id" value="${data.product.id}">
                                             </td>
                                             <td>
-                                                <select id="unit_id_${unitIndex}" class="form-control unit_id" style="width:120px" name="unit_id[${unitIndex}]" data-product-id="${data.product.id}">
+                                                <select id="unit_id_${unitIndex}" class="form-control unit_id" name="unit_id[${unitIndex}]" data-product-id="${data.product.id}">
                                                     ${data.units.map(unit => `<option value="${unit.id}">${unit.name}</option>`).join('')}
                                                 </select>
                                             </td>
                                             <td>
-                                                <input type="text" id="qty_${unitIndex}" class="form-control qty" style="width:90px" name="qty[${unitIndex}]" value="1">
+                                                <input type="text" id="qty_${unitIndex}" class="form-control qty" name="qty[${unitIndex}]" value="1">
                                             </td>
                                             <td>
-                                                <input type="text" id="bounce_${unitIndex}" class="form-control bounce" style="width:90px" name="bounce[${unitIndex}]" value="1">
+                                                <input type="text" id="bounce_${unitIndex}" class="form-control bounce" name="bounce[${unitIndex}]" value="1">
                                             </td>
                                             {{-- <td>
                                                 <input type="date" name="expire_date[${unitIndex}]" id="expire_date${unitIndex}" class="form-control" value="${data.product.expire_date}">
                                             </td> --}}
                                             <td>
-                                                <input type="text" id="price_${unitIndex}" class="form-control price" style="width:120px" name="price[${unitIndex}]" value="${Number(data.units[0].pivot.price_purchase).toLocaleString('en-US', {minimumFractionDigits: 2,maximumFractionDigits: 2})}">
+                                                <input type="text" id="price_${unitIndex}" class="form-control price" name="price[${unitIndex}]" value="${Number(data.units[0].pivot.price_purchase).toLocaleString('en-US', {minimumFractionDigits: 2,maximumFractionDigits: 2})}">
                                             </td>
                                             <td>
-                                                <input type="text" id="row_sub_total_${unitIndex}" class="form-control row_sub_total" style="width:130px" name="row_sub_total[${unitIndex}]" value="${Number(data.units[0].pivot.price_purchase).toLocaleString('en-US', {minimumFractionDigits: 2,maximumFractionDigits: 2})}" readonly>
+                                                <input type="text" id="row_sub_total_${unitIndex}" class="form-control row_sub_total" name="row_sub_total[${unitIndex}]" value="${Number(data.units[0].pivot.price_purchase).toLocaleString('en-US', {minimumFractionDigits: 2,maximumFractionDigits: 2})}" readonly>
                                             </td>
                                             <td>
                                                 <button type="button" class="btn btn-danger remove-product"><i class="fa fa-trash"></i></button>
@@ -1181,28 +1107,28 @@
                                 <tr>
                                     <td>${rowCount}</td>
                                     <td>
-                                        <input type="text" id="product_name_${unitIndex}" style="width:130px" name="product_name[${unitIndex}]" class="form-control product_name" value="${data.product.name}" readonly>
+                                        <input type="text" id="product_name_${unitIndex}" name="product_name[${unitIndex}]" class="form-control product_name" value="${data.product.name}" readonly>
                                         <input type="hidden" id="product_id_${unitIndex}" name="product_id[${unitIndex}]" class="product_id" value="${data.product.id}">
                                     </td>
                                     <td>
-                                        <select id="unit_id_${unitIndex}" class="form-control unit_id" style="width:120px" name="unit_id[${unitIndex}]" data-product-id="${data.product.id}">
+                                        <select id="unit_id_${unitIndex}" class="form-control unit_id" name="unit_id[${unitIndex}]" data-product-id="${data.product.id}">
                                             ${data.units.map(unit => `<option value="${unit.id}">${unit.name}</option>`).join('')}
                                         </select>
                                     </td>
                                     <td>
-                                        <input type="text" id="qty_${unitIndex}" class="form-control qty" style="width:90px" name="qty[${unitIndex}]" value="1">
+                                        <input type="text" id="qty_${unitIndex}" class="form-control qty" name="qty[${unitIndex}]" value="1">
                                     </td>
                                     <td>
-                                        <input type="text" id="bounce_${unitIndex}" class="form-control bounce" style="width:90px" name="bounce[${unitIndex}]" value="0">
+                                        <input type="text" id="bounce_${unitIndex}" class="form-control bounce" name="bounce[${unitIndex}]" value="0">
                                     </td>
                                     {{-- <td>
                                         <input type="date" name="expire_date[${unitIndex}]" id="expire_date${unitIndex}" class="form-control" value="${data.product.expire_date}">
                                     </td> --}}
                                     <td>
-                                        <input type="text" id="price_${unitIndex}" class="form-control price" style="width:120px" name="price[${unitIndex}]"  value="${Number(data.units[0].pivot.price_purchase).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}">
+                                        <input type="text" id="price_${unitIndex}" class="form-control price" name="price[${unitIndex}]"  value="${Number(data.units[0].pivot.price_purchase).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}">
                                     </td>
                                     <td>
-                                        <input type="text" id="row_sub_total_${unitIndex}" class="form-control row_sub_total" style="width:130px" name="row_sub_total[${unitIndex}]" value="${Number(data.units[0].pivot.price_purchase).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}" readonly>
+                                        <input type="text" id="row_sub_total_${unitIndex}" class="form-control row_sub_total" name="row_sub_total[${unitIndex}]" value="${Number(data.units[0].pivot.price_purchase).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}" readonly>
                                     </td>
                                     <td>
                                         <button type="button" class="btn btn-danger remove-product"><i class="fa fa-trash"></i></button>
@@ -1547,4 +1473,5 @@
             }
         }
     </script>
+    @include('invoices.partials.items-scroll-js')
 @endsection

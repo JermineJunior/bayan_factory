@@ -205,11 +205,21 @@
         border-radius: 12px;
     }
 
+    .invoice-page-shell .select2-container {
+        width: 100% !important;
+        max-width: 100%;
+        min-width: 0;
+    }
+
     .invoice-page-shell .select2-container--default .select2-selection--single .select2-selection__rendered {
         line-height: 42px;
         padding-right: 12px;
+        padding-left: 30px;
+        overflow: hidden;
         color: var(--sc-ink);
         font-size: 13px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .invoice-page-shell .select2-container--default .select2-selection--single .select2-selection__arrow {
@@ -220,6 +230,16 @@
         display: flex;
         align-items: stretch;
         gap: 8px;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .invoice-page-shell .entity-field > .flex-grow-1,
+    .invoice-page-shell .entity-field > select,
+    .invoice-page-shell .entity-field > .select2-container {
+        flex: 1 1 auto;
+        width: auto;
+        min-width: 0;
     }
 
     .invoice-page-shell .entity-field .add-entity-btn {
@@ -228,9 +248,14 @@
         justify-content: center;
         flex: 0 0 44px;
         width: 44px;
+        min-width: 44px;
         height: 44px;
         padding: 0;
         border-radius: 12px;
+    }
+
+    .invoice-page-shell .invoice-meta-card .row > [class*="col-"] {
+        min-width: 0;
     }
 
     .invoice-page-shell .products-card > .card-body,
@@ -322,14 +347,27 @@
         min-height: 0;
     }
 
-    .invoice-page-shell .content-info {
+    .invoice-page-shell .items-card,
+    .invoice-page-shell .items-card > .card-body {
         height: auto;
-        max-height: 47vh;
+        overflow: visible;
+    }
+
+    .invoice-page-shell .content-info,
+    .invoice-page-shell .items-scroll {
+        height: auto;
+        min-height: 220px;
+        max-height: 45vh;
         margin: 0 20px;
         overflow: auto;
+        overscroll-behavior: contain;
         border: 1px solid #edf0f7;
         border-radius: 14px;
         background: #fff;
+    }
+
+    .invoice-page-shell .content-info > .table-responsive {
+        overflow: visible;
     }
 
     .invoice-page-shell .scrollable-card {
@@ -343,7 +381,7 @@
     }
 
     .invoice-page-shell .items-table {
-        min-width: 760px;
+        min-width: 980px;
         margin-bottom: 0;
     }
 
@@ -360,43 +398,105 @@
         vertical-align: middle;
     }
 
+    .invoice-page-shell .items-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+    }
+
     .invoice-page-shell .items-table tbody td,
     .invoice-page-shell .table tbody td {
         padding: 8px;
         vertical-align: middle;
         border-color: #f0f2f8;
+        white-space: nowrap;
+    }
+
+    .invoice-page-shell .items-table tbody td {
+        background: #fff;
     }
 
     .invoice-page-shell .table tbody tr:hover {
         background: #f8faff;
     }
 
+    .invoice-page-shell .items-table th:nth-child(1),
+    .invoice-page-shell .items-table td:nth-child(1) {
+        width: 44px;
+        min-width: 44px;
+        text-align: center;
+    }
+
+    .invoice-page-shell .items-table th:nth-child(2),
+    .invoice-page-shell .items-table td:nth-child(2) {
+        width: 260px;
+        min-width: 240px;
+    }
+
+    .invoice-page-shell .items-table th:nth-child(3),
+    .invoice-page-shell .items-table td:nth-child(3) {
+        width: 140px;
+        min-width: 140px;
+    }
+
+    .invoice-page-shell .items-table th:nth-child(4),
+    .invoice-page-shell .items-table td:nth-child(4),
+    .invoice-page-shell .items-table th:nth-child(5),
+    .invoice-page-shell .items-table td:nth-child(5) {
+        width: 92px;
+        min-width: 92px;
+    }
+
+    .invoice-page-shell .items-table th:nth-child(6),
+    .invoice-page-shell .items-table td:nth-child(6),
+    .invoice-page-shell .items-table th:nth-child(7),
+    .invoice-page-shell .items-table td:nth-child(7) {
+        width: 112px;
+        min-width: 112px;
+    }
+
+    .invoice-page-shell .items-table th:nth-child(8),
+    .invoice-page-shell .items-table td:nth-child(8) {
+        width: 60px;
+        min-width: 60px;
+        text-align: center;
+    }
+
     .invoice-page-shell .items-table .form-control {
-        height: 38px;
-        min-width: 75px;
+        width: 100%;
+        min-width: 0;
+        height: 40px;
         border-radius: 10px;
     }
 
+    .invoice-page-shell .items-table .select2-container {
+        width: 100% !important;
+        min-width: 0;
+    }
+
     .invoice-page-shell .items-table .select2-container--default .select2-selection--single {
-        height: 38px;
+        height: 40px;
         border-radius: 10px;
     }
 
     .invoice-page-shell .items-table .select2-container--default .select2-selection--single .select2-selection__rendered {
-        line-height: 36px;
+        line-height: 38px;
+        padding-right: 10px;
+        padding-left: 26px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .invoice-page-shell .items-table .select2-container--default .select2-selection--single .select2-selection__arrow {
-        height: 36px;
+        height: 38px;
     }
 
     .invoice-page-shell .items-table .product_name {
-        min-width: 130px;
         background: #f8faff;
     }
 
     .invoice-page-shell .items-table .row_sub_total {
-        min-width: 105px;
         background: #f8faff;
         font-weight: 700;
     }
@@ -634,6 +734,36 @@
     .invoice-page-shell .alert {
         border: 0;
         border-radius: 14px;
+    }
+
+    @media (max-width: 991.98px) {
+        .invoice-page-shell .content-info,
+        .invoice-page-shell .items-scroll {
+            min-height: 180px;
+            max-height: 42vh;
+        }
+
+        .invoice-page-shell .entity-field {
+            width: 100%;
+        }
+    }
+
+    @media (max-width: 767.98px) {
+        .invoice-page-shell .content-info,
+        .invoice-page-shell .items-scroll {
+            margin-right: 12px;
+            margin-left: 12px;
+            max-height: 45vh;
+        }
+
+        .invoice-page-shell .summary-row {
+            gap: 8px;
+        }
+
+        .invoice-page-shell .payment-fields {
+            grid-template-columns: 1fr;
+            max-width: none;
+        }
     }
 
     @media (max-width: 575.98px) {

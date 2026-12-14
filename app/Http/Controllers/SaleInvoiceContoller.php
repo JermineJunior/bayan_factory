@@ -423,6 +423,9 @@ class SaleInvoiceContoller extends Controller
         $customers = Tree4::whereTree3_code(1205)->whereStatus(1)->get();
         $stocks = Stock::statusActive()->get();
         $representatives = Tree4::where('tree3_code', '1206')->get();
+        $customerRepresentativeMap = Customer::whereNotNull('tree4_id')
+            ->whereNotNull('representative_id')
+            ->pluck('representative_id', 'tree4_id');
         $safes = Tree4::where('tree3_code', '1202')->get();
         $banks = Tree4::where('tree3_code', '1203')->get();
         
@@ -448,7 +451,7 @@ class SaleInvoiceContoller extends Controller
         $currencies = Currency::active()->orderBy('code')->get();
         $baseCurrency = Currency::base();
 
-        return view('sale.edit', compact('sale_invoice', 'customers', 'representatives', 'stocks', 'safes', 'banks', 'products', 'currencies', 'baseCurrency'));
+        return view('sale.edit', compact('sale_invoice', 'customers', 'representatives', 'customerRepresentativeMap', 'stocks', 'safes', 'banks', 'products', 'currencies', 'baseCurrency'));
     }
 
     public function update(UpdateSaleInvoiceRequest $request, SaleInvoice $sale_invoice): RedirectResponse
